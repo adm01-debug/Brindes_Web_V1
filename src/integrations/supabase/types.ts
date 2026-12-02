@@ -1619,6 +1619,10 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      get_admin_daily_series: {
+        Args: { _days?: number };
+        Returns: { day: string; leads: number; products: number }[];
+      };
       get_company_daily_series: {
         Args: { _company_id: string; _days?: number };
         Returns: { day: string; leads: number; views: number }[];

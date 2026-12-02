@@ -72,8 +72,6 @@ function AdminDashboard() {
       const countOf = async (build: () => PromiseLike<{ count: number | null }>) =>
         (await build()).count ?? 0;
 
-      const since30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-
       const [
         companiesPending,
         companiesApproved,
@@ -89,8 +87,7 @@ function AdminDashboard() {
         leadsNew,
         leadsLast7d,
         reviewsPending,
-        leadsSeriesRes,
-        productsSeriesRes,
+        serieRes,
       ] = await Promise.all([
         countOf(() => supabase.from("companies").select("id", COUNT).eq("status", "pending")),
         countOf(() => supabase.from("companies").select("id", COUNT).eq("status", "approved")),
@@ -130,28 +127,15 @@ function AdminDashboard() {
         countOf(() => supabase.from("leads").select("id", COUNT).eq("status", "new")),
         countOf(() => supabase.from("leads").select("id", COUNT).gte("created_at", since)),
         countOf(() => supabase.from("company_reviews").select("id", COUNT).eq("status", "pending")),
-        supabase.from("leads").select("created_at").gte("created_at", since30).limit(5000),
-        supabase
-          .from("products")
-          .select("created_at")
-          .gte("created_at", since30)
-          .is("deleted_at", null)
-          .limit(5000),
+        // Série agregada NO BANCO. Antes eram duas consultas baixando
+        // `created_at` com `.limit(5000)` e a contagem feita em JavaScript —
+        // mesmo padrão que truncava os números do painel do vendedor. E o
+        // `.data ?? []` descartava o erro, então queda de banco virava gráfico
+        // zerado em vez de erro visível.
+        supabase.rpc("get_admin_daily_series", { _days: 30 }),
       ]);
 
-      const days: Record<string, { date: string; leads: number; products: number }> = {};
-      for (let i = 29; i >= 0; i--) {
-        const d = new Date(Date.now() - i * 24 * 3600 * 1000).toISOString().slice(0, 10);
-        days[d] = { date: d, leads: 0, products: 0 };
-      }
-      (leadsSeriesRes.data ?? []).forEach((r: { created_at: string }) => {
-        const d = r.created_at.slice(0, 10);
-        if (days[d]) days[d].leads++;
-      });
-      (productsSeriesRes.data ?? []).forEach((r: { created_at: string }) => {
-        const d = r.created_at.slice(0, 10);
-        if (days[d]) days[d].products++;
-      });
+      if (serieRes.error) throw serieRes.error;
 
       return {
         companiesPending,
@@ -168,7 +152,11 @@ function AdminDashboard() {
         leadsNew,
         leadsLast7d,
         reviewsPending,
-        series: Object.values(days),
+        series: (serieRes.data ?? []).map((d) => ({
+          date: d.day,
+          leads: Number(d.leads),
+          products: Number(d.products),
+        })),
       };
     },
   });
