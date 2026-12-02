@@ -33,64 +33,53 @@ function DashboardPage() {
     queryKey: ["dashboard-stats", company?.id],
     enabled: !!company?.id,
     queryFn: async () => {
-      const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
-      const [
-        { count: totalProducts },
-        { count: activeProducts },
-        { data: views },
-        { data: leads },
-        { count: newLeads },
-      ] = await Promise.all([
-        supabase
-          .from("products")
-          .select("id", { count: "exact", head: true })
-          .eq("company_id", company!.id)
-          .is("deleted_at", null),
-        supabase
-          .from("products")
-          .select("id", { count: "exact", head: true })
-          .eq("company_id", company!.id)
-          .eq("is_active", true)
-          .is("deleted_at", null),
-        supabase
-          .from("product_views")
-          .select("viewed_at, products!inner(company_id)")
-          .eq("products.company_id", company!.id)
-          .gte("viewed_at", since)
-          .limit(5000),
-        supabase
-          .from("leads")
-          .select("created_at")
-          .eq("company_id", company!.id)
-          .gte("created_at", since)
-          .limit(2000),
-        supabase
-          .from("leads")
-          .select("id", { count: "exact", head: true })
-          .eq("company_id", company!.id)
-          .eq("status", "new"),
-      ]);
-      // Build 30-day series
-      const days: Record<string, { date: string; views: number; leads: number }> = {};
-      for (let i = 29; i >= 0; i--) {
-        const d = new Date(Date.now() - i * 24 * 3600 * 1000).toISOString().slice(0, 10);
-        days[d] = { date: d, views: 0, leads: 0 };
-      }
-      views?.forEach((v: { viewed_at: string }) => {
-        const d = v.viewed_at.slice(0, 10);
-        if (days[d]) days[d].views++;
-      });
-      leads?.forEach((l: { created_at: string }) => {
-        const d = l.created_at.slice(0, 10);
-        if (days[d]) days[d].leads++;
-      });
+      // Agregação no banco, não no cliente.
+      //
+      // Antes esta função baixava até 5.000 linhas de `product_views` e 2.000
+      // de `leads` e contava em JavaScript — até 7.000 linhas trafegadas a cada
+      // abertura do painel para virarem 30 números. E os totais exibidos eram
+      // `views.length` e `leads.length`, ou seja TRUNCADOS pelos próprios
+      // `.limit()`: uma empresa com mais de 5.000 visualizações em 30 dias via
+      // exatamente "5.000", para sempre, sem saber que era um teto do código.
+      //
+      // A RPC `get_company_daily_series` devolve a série já agregada (e com os
+      // dias sem movimento preenchidos com zero), e os contadores de produto e
+      // de leads novos continuam como `count` exato, que é barato.
+      const [{ count: totalProducts }, { count: activeProducts }, { count: newLeads }, serieRes] =
+        await Promise.all([
+          supabase
+            .from("products")
+            .select("id", { count: "exact", head: true })
+            .eq("company_id", company!.id)
+            .is("deleted_at", null),
+          supabase
+            .from("products")
+            .select("id", { count: "exact", head: true })
+            .eq("company_id", company!.id)
+            .eq("is_active", true)
+            .is("deleted_at", null),
+          supabase
+            .from("leads")
+            .select("id", { count: "exact", head: true })
+            .eq("company_id", company!.id)
+            .eq("status", "new"),
+          supabase.rpc("get_company_daily_series", { _company_id: company!.id, _days: 30 }),
+        ]);
+
+      if (serieRes.error) throw serieRes.error;
+      const serie = serieRes.data ?? [];
+
       return {
         totalProducts: totalProducts ?? 0,
         activeProducts: activeProducts ?? 0,
-        totalViews: views?.length ?? 0,
-        totalLeads: leads?.length ?? 0,
+        totalViews: serie.reduce((acc, d) => acc + Number(d.views), 0),
+        totalLeads: serie.reduce((acc, d) => acc + Number(d.leads), 0),
         newLeads: newLeads ?? 0,
-        series: Object.values(days),
+        series: serie.map((d) => ({
+          date: d.day,
+          views: Number(d.views),
+          leads: Number(d.leads),
+        })),
       };
     },
   });
