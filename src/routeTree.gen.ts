@@ -76,6 +76,7 @@ import { Route as AuthenticatedPainelProdutosNovoRouteImport } from './routes/_a
 import { Route as AuthenticatedPainelMensagensIdRouteImport } from './routes/_authenticated/painel.mensagens.$id'
 import { Route as AuthenticatedPainelAdminProdutosRouteImport } from './routes/_authenticated/painel.admin.produtos'
 import { Route as AuthenticatedPainelAdminObservabilidadeRouteImport } from './routes/_authenticated/painel.admin.observabilidade'
+import { Route as AuthenticatedPainelAdminKitsRouteImport } from './routes/_authenticated/painel.admin.kits'
 import { Route as AuthenticatedPainelAdminEmpresasRouteImport } from './routes/_authenticated/painel.admin.empresas'
 import { Route as AuthenticatedPainelAdminCategoriasRouteImport } from './routes/_authenticated/painel.admin.categorias'
 import { Route as AuthenticatedPainelAdminAvaliacoesRouteImport } from './routes/_authenticated/painel.admin.avaliacoes'
@@ -431,6 +432,12 @@ const AuthenticatedPainelAdminObservabilidadeRoute =
     path: '/admin/observabilidade',
     getParentRoute: () => AuthenticatedPainelRoute,
   } as any)
+const AuthenticatedPainelAdminKitsRoute =
+  AuthenticatedPainelAdminKitsRouteImport.update({
+    id: '/admin/kits',
+    path: '/admin/kits',
+    getParentRoute: () => AuthenticatedPainelRoute,
+  } as any)
 const AuthenticatedPainelAdminEmpresasRoute =
   AuthenticatedPainelAdminEmpresasRouteImport.update({
     id: '/admin/empresas',
@@ -526,6 +533,7 @@ export interface FileRoutesByFullPath {
   '/painel/admin/avaliacoes': typeof AuthenticatedPainelAdminAvaliacoesRoute
   '/painel/admin/categorias': typeof AuthenticatedPainelAdminCategoriasRoute
   '/painel/admin/empresas': typeof AuthenticatedPainelAdminEmpresasRoute
+  '/painel/admin/kits': typeof AuthenticatedPainelAdminKitsRoute
   '/painel/admin/observabilidade': typeof AuthenticatedPainelAdminObservabilidadeRoute
   '/painel/admin/produtos': typeof AuthenticatedPainelAdminProdutosRoute
   '/painel/mensagens/$id': typeof AuthenticatedPainelMensagensIdRoute
@@ -598,6 +606,7 @@ export interface FileRoutesByTo {
   '/painel/admin/avaliacoes': typeof AuthenticatedPainelAdminAvaliacoesRoute
   '/painel/admin/categorias': typeof AuthenticatedPainelAdminCategoriasRoute
   '/painel/admin/empresas': typeof AuthenticatedPainelAdminEmpresasRoute
+  '/painel/admin/kits': typeof AuthenticatedPainelAdminKitsRoute
   '/painel/admin/observabilidade': typeof AuthenticatedPainelAdminObservabilidadeRoute
   '/painel/admin/produtos': typeof AuthenticatedPainelAdminProdutosRoute
   '/painel/mensagens/$id': typeof AuthenticatedPainelMensagensIdRoute
@@ -674,6 +683,7 @@ export interface FileRoutesById {
   '/_authenticated/painel/admin/avaliacoes': typeof AuthenticatedPainelAdminAvaliacoesRoute
   '/_authenticated/painel/admin/categorias': typeof AuthenticatedPainelAdminCategoriasRoute
   '/_authenticated/painel/admin/empresas': typeof AuthenticatedPainelAdminEmpresasRoute
+  '/_authenticated/painel/admin/kits': typeof AuthenticatedPainelAdminKitsRoute
   '/_authenticated/painel/admin/observabilidade': typeof AuthenticatedPainelAdminObservabilidadeRoute
   '/_authenticated/painel/admin/produtos': typeof AuthenticatedPainelAdminProdutosRoute
   '/_authenticated/painel/mensagens/$id': typeof AuthenticatedPainelMensagensIdRoute
@@ -750,6 +760,7 @@ export interface FileRouteTypes {
     | '/painel/admin/avaliacoes'
     | '/painel/admin/categorias'
     | '/painel/admin/empresas'
+    | '/painel/admin/kits'
     | '/painel/admin/observabilidade'
     | '/painel/admin/produtos'
     | '/painel/mensagens/$id'
@@ -822,6 +833,7 @@ export interface FileRouteTypes {
     | '/painel/admin/avaliacoes'
     | '/painel/admin/categorias'
     | '/painel/admin/empresas'
+    | '/painel/admin/kits'
     | '/painel/admin/observabilidade'
     | '/painel/admin/produtos'
     | '/painel/mensagens/$id'
@@ -897,6 +909,7 @@ export interface FileRouteTypes {
     | '/_authenticated/painel/admin/avaliacoes'
     | '/_authenticated/painel/admin/categorias'
     | '/_authenticated/painel/admin/empresas'
+    | '/_authenticated/painel/admin/kits'
     | '/_authenticated/painel/admin/observabilidade'
     | '/_authenticated/painel/admin/produtos'
     | '/_authenticated/painel/mensagens/$id'
@@ -1441,6 +1454,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelAdminObservabilidadeRouteImport
       parentRoute: typeof AuthenticatedPainelRoute
     }
+    '/_authenticated/painel/admin/kits': {
+      id: '/_authenticated/painel/admin/kits'
+      path: '/admin/kits'
+      fullPath: '/painel/admin/kits'
+      preLoaderRoute: typeof AuthenticatedPainelAdminKitsRouteImport
+      parentRoute: typeof AuthenticatedPainelRoute
+    }
     '/_authenticated/painel/admin/empresas': {
       id: '/_authenticated/painel/admin/empresas'
       path: '/admin/empresas'
@@ -1494,6 +1514,7 @@ interface AuthenticatedPainelRouteChildren {
   AuthenticatedPainelAdminAvaliacoesRoute: typeof AuthenticatedPainelAdminAvaliacoesRoute
   AuthenticatedPainelAdminCategoriasRoute: typeof AuthenticatedPainelAdminCategoriasRoute
   AuthenticatedPainelAdminEmpresasRoute: typeof AuthenticatedPainelAdminEmpresasRoute
+  AuthenticatedPainelAdminKitsRoute: typeof AuthenticatedPainelAdminKitsRoute
   AuthenticatedPainelAdminObservabilidadeRoute: typeof AuthenticatedPainelAdminObservabilidadeRoute
   AuthenticatedPainelAdminProdutosRoute: typeof AuthenticatedPainelAdminProdutosRoute
   AuthenticatedPainelMensagensIdRoute: typeof AuthenticatedPainelMensagensIdRoute
@@ -1514,6 +1535,7 @@ const AuthenticatedPainelRouteChildren: AuthenticatedPainelRouteChildren = {
   AuthenticatedPainelAdminCategoriasRoute:
     AuthenticatedPainelAdminCategoriasRoute,
   AuthenticatedPainelAdminEmpresasRoute: AuthenticatedPainelAdminEmpresasRoute,
+  AuthenticatedPainelAdminKitsRoute: AuthenticatedPainelAdminKitsRoute,
   AuthenticatedPainelAdminObservabilidadeRoute:
     AuthenticatedPainelAdminObservabilidadeRoute,
   AuthenticatedPainelAdminProdutosRoute: AuthenticatedPainelAdminProdutosRoute,

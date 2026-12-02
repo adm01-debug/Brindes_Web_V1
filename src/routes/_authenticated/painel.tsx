@@ -2,20 +2,21 @@ import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tansta
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
-  LayoutDashboard,
-  Package2,
-  User,
-  LogOut,
-  Package,
+  Activity,
   ArrowLeft,
-  ShieldCheck,
-  Tag,
   Gauge,
   Inbox,
-  Activity,
-  Star,
-  MessageSquare,
+  LayoutDashboard,
+  LogOut,
   MessageCircle,
+  MessageSquare,
+  Package,
+  Package2,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Tag,
+  User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsAdmin } from "@/hooks/use-is-admin";
@@ -42,6 +43,7 @@ const ADMIN_NAV: NavItem[] = [
   { to: "/painel/admin/empresas", label: "Admin: empresas", icon: ShieldCheck },
   { to: "/painel/admin/produtos", label: "Admin: produtos", icon: Package },
   { to: "/painel/admin/categorias", label: "Admin: categorias", icon: Tag },
+  { to: "/painel/admin/kits", label: "Admin: kits", icon: Sparkles },
   { to: "/painel/admin/avaliacoes", label: "Admin: avaliações", icon: Star },
   { to: "/painel/admin/observabilidade", label: "Admin: observabilidade", icon: Activity },
 ];

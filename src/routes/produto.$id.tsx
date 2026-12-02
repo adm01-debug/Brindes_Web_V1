@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { variantLabel } from "@/lib/product-variants";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,7 +47,7 @@ const productQueryOptions = (id: string) =>
           *,
           company:companies!inner(id, slug, name, status, whatsapp, phone, email, logo_url),
           images:product_images(id, url, sort_order),
-          variants:product_variants(id, name, attributes),
+          variants:product_variants(id, name, attributes, price_adjustment),
           tiers:product_price_tiers(id, min_qty, max_qty, unit_price)
         `,
         )
@@ -278,7 +279,7 @@ function ProductPage() {
           *,
           company:companies!inner(id, slug, name, status, whatsapp, phone, email, logo_url),
           images:product_images(id, url, sort_order),
-          variants:product_variants(id, name, attributes)
+          variants:product_variants(id, name, attributes, price_adjustment)
         `,
         )
         .eq("id", id)
@@ -610,11 +611,16 @@ function ProductPage() {
                   <CardContent className="p-5">
                     <h2 className="font-semibold">Variações disponíveis</h2>
                     <div className="mt-2 flex flex-wrap gap-2">
-                      {product.variants.map((v: { id: string; name: string }) => (
-                        <Badge key={v.id} variant="secondary">
-                          {v.name}
-                        </Badge>
-                      ))}
+                      {product.variants.map(
+                        (v: { id: string; name: string; price_adjustment: number | null }) => (
+                          <Badge key={v.id} variant="secondary">
+                            {/* O ajuste de preço era gravado e nunca mostrado:
+                                o comprador não tinha como saber que a variação
+                                custa diferente. */}
+                            {variantLabel(v.name, v.price_adjustment)}
+                          </Badge>
+                        ),
+                      )}
                     </div>
                   </CardContent>
                 </Card>

@@ -1,4 +1,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { VariantsEditor } from "@/components/variants-editor";
+import {
+  CommemorativeDatesPicker,
+  MAX_DATES_PER_PRODUCT,
+} from "@/components/commemorative-dates-picker";
+import {
+  draftsToVariants,
+  validateVariants,
+  type ProductVariantDraft,
+} from "@/lib/product-variants";
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useForm, Controller } from "react-hook-form";
@@ -139,6 +149,8 @@ export function ProductForm({
   const [images, setImages] = useState<ImageState[]>([]);
   const [tierDrafts, setTierDrafts] = useState<PriceTierDraft[]>([]);
   const [facetIds, setFacetIds] = useState<string[]>([]);
+  const [variantDrafts, setVariantDrafts] = useState<ProductVariantDraft[]>([]);
+  const [dateIds, setDateIds] = useState<string[]>([]);
   const [initialLoaded, setInitialLoaded] = useState(!productId);
 
   const {
@@ -158,7 +170,7 @@ export function ProductForm({
   useEffect(() => {
     if (!productId) return;
     (async () => {
-      const [imagesRes, tiersRes, facetsRes] = await Promise.all([
+      const [imagesRes, tiersRes, facetsRes, variantsRes, datesRes] = await Promise.all([
         supabase
           .from("product_images")
           .select("id, url, sort_order")
@@ -170,6 +182,12 @@ export function ProductForm({
           .eq("product_id", productId)
           .order("min_qty"),
         supabase.from("product_facets").select("term_id").eq("product_id", productId),
+        supabase
+          .from("product_variants")
+          .select("id, name, price_adjustment")
+          .eq("product_id", productId)
+          .order("sort_order"),
+        supabase.from("product_commemorative_dates").select("date_id").eq("product_id", productId),
       ]);
       const rows = imagesRes.data ?? [];
       const withUrls = await Promise.all(
@@ -190,6 +208,15 @@ export function ProductForm({
         })),
       );
       setFacetIds((facetsRes.data ?? []).map((f) => f.term_id));
+      setVariantDrafts(
+        (variantsRes.data ?? []).map((v) => ({
+          key: v.id,
+          id: v.id,
+          name: v.name,
+          price_adjustment: v.price_adjustment == null ? "" : String(v.price_adjustment),
+        })),
+      );
+      setDateIds((datesRes.data ?? []).map((d) => d.date_id));
       setInitialLoaded(true);
     })();
   }, [productId]);
@@ -319,6 +346,14 @@ export function ProductForm({
 
     // Facetas: deduplica (a PK é composta) e valida o limite antes de chamar
     // o banco, para o vendedor receber a mensagem sem uma ida ao servidor.
+    // Variações: mesma estratégia das faixas — valida antes de ir ao banco,
+    // espelhando as constraints (nome 1..100, único por nome, ajuste no limite).
+    const variants = draftsToVariants(variantDrafts);
+    const variantsError = variants.length > 0 ? validateVariants(variants) : null;
+    if (variantsError) return toast.error(variantsError);
+
+    const dates = [...new Set(dateIds)].slice(0, MAX_DATES_PER_PRODUCT);
+
     const facets = dedupeFacetIds(facetIds);
     const facetsParsed = facetSelectionSchema.safeParse(facets);
     if (!facetsParsed.success) {
@@ -350,6 +385,31 @@ export function ProductForm({
           .from("product_price_tiers")
           .insert(tiers.map((t) => ({ ...t, product_id: finalProductId! })));
         if (tierErr) throw tierErr;
+      }
+
+      // Variações: substituição do estado final, como nas faixas. A UNIQUE por
+      // (product_id, lower(name)) torna o delete-then-insert mais simples e
+      // previsível que tentar casar linha por linha.
+      await supabase.from("product_variants").delete().eq("product_id", finalProductId!);
+      if (variants.length > 0) {
+        const { error: varErr } = await supabase.from("product_variants").insert(
+          variants.map((v) => ({
+            product_id: finalProductId!,
+            name: v.name,
+            price_adjustment: v.price_adjustment,
+            sort_order: v.sort_order,
+          })),
+        );
+        if (varErr) throw varErr;
+      }
+
+      // Datas comemorativas marcadas para este produto.
+      await supabase.from("product_commemorative_dates").delete().eq("product_id", finalProductId!);
+      if (dates.length > 0) {
+        const { error: dateErr } = await supabase
+          .from("product_commemorative_dates")
+          .insert(dates.map((date_id) => ({ product_id: finalProductId!, date_id })));
+        if (dateErr) throw dateErr;
       }
 
       // Mesma estratégia para as facetas: estado final substitui o anterior.
@@ -667,6 +727,10 @@ export function ProductForm({
         disabled={isSubmitting}
         suggestText={`${watch("name") ?? ""} ${watch("description") ?? ""}`}
       />
+
+      <VariantsEditor drafts={variantDrafts} onChange={setVariantDrafts} />
+
+      <CommemorativeDatesPicker value={dateIds} onChange={setDateIds} disabled={isSubmitting} />
 
       <Card>
         <CardHeader>
