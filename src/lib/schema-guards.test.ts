@@ -93,6 +93,37 @@ describe("guardas de UPDATE nas migrations", () => {
   }
 });
 
+describe("handle_new_user — geração do slug da empresa", () => {
+  const corpo = corpoDaUltimaDefinicao(SQL, "handle_new_user");
+
+  /**
+   * O bug: `lower(regexp_replace(unaccent_safe(nome), '[^a-z0-9]+', '-', 'g'))`.
+   * A classe `[^a-z0-9]` não inclui maiúsculas, então com o `lower()` por fora
+   * toda maiúscula era tratada como separador e apagada — "Brindes ABC" virava
+   * "rindes" e "ACME" virava "empresa". O slug é a URL pública da empresa.
+   */
+  it("minuscula ANTES de aplicar a classe [^a-z0-9]", () => {
+    expect(
+      corpo,
+      "o lower() tem de ficar DENTRO do regexp_replace; por fora, maiúsculas são apagadas do slug",
+    ).toMatch(/regexp_replace\(\s*lower\(/i);
+  });
+
+  it("não volta ao padrão quebrado de lower() por fora", () => {
+    expect(corpo).not.toMatch(/lower\(\s*regexp_replace\(/i);
+  });
+
+  it("trata colisão de slug no INSERT, não num SELECT antes dele", () => {
+    // `WHILE EXISTS (SELECT ...)` antes do INSERT é corrida: dois cadastros
+    // simultâneos passam os dois e o segundo derruba o signup.
+    expect(corpo).toMatch(/EXCEPTION\s+WHEN\s+unique_violation/i);
+  });
+
+  it("tem limite de tentativas para não girar para sempre", () => {
+    expect(corpo).toMatch(/counter\s*>\s*\d+/);
+  });
+});
+
 describe("RLS habilitada em toda tabela de public", () => {
   const criadas = [
     ...SQL.matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?"?([a-z_]+)"?/gi),

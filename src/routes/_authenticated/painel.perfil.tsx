@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getSignedUrl, uploadFile, slugify } from "@/lib/portal";
+import { getSignedUrl, uploadFile } from "@/lib/portal";
 import { pgErrorMessage } from "@/lib/pg-errors";
 import { Building2, Loader2, Upload, ImageIcon } from "lucide-react";
 
@@ -43,9 +43,15 @@ function PerfilPage() {
     setSaving(true);
     const form = new FormData(e.currentTarget);
     const name = String(form.get("name") ?? "").trim();
+    // O slug NAO vai no update: ele e a URL publica da empresa e e imutavel por
+    // design — a trigger `companies_guard_owner_update` rejeita qualquer
+    // alteracao. Envia-lo aqui, recalculado a partir do nome, fazia o salvar
+    // falhar com "Alteracao de slug nao permitida" sempre que o slug gravado
+    // divergisse do nome: era o caso de praticamente toda empresa, por causa do
+    // bug de geracao de slug no cadastro, e tambem de qualquer empresa com
+    // sufixo de desduplicacao (`nome-1`).
     const updates = {
       name,
-      slug: slugify(name) || company.slug,
       tagline: String(form.get("tagline") ?? "").trim() || null,
       description: String(form.get("description") ?? "").trim() || null,
       email: String(form.get("email") ?? "").trim() || null,
@@ -93,6 +99,19 @@ function PerfilPage() {
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Perfil da empresa</h1>
         <p className="mt-1 text-muted-foreground">
           Essas informações aparecem na sua página pública.
+        </p>
+        {/* O endereço público é derivado do nome no cadastro e é fixo: mudá-lo
+            quebraria links já compartilhados e o que o Google indexou. Mostrar
+            aqui evita que o vendedor procure onde editar algo que não muda. */}
+        <p className="mt-2 text-sm text-muted-foreground">
+          Endereço público:{" "}
+          <a
+            href={`/empresa/${company.slug}`}
+            className="font-medium text-foreground underline underline-offset-2"
+          >
+            /empresa/{company.slug}
+          </a>{" "}
+          <span className="text-xs">(fixo — fale com o suporte para alterar)</span>
         </p>
       </div>
 
