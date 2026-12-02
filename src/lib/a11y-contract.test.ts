@@ -53,3 +53,28 @@ describe("link 'Pular para o conteúdo'", () => {
     ).toContain('id="conteudo"');
   });
 });
+
+describe("shell das páginas públicas", () => {
+  /**
+   * Seis páginas institucionais (/sobre, /como-funciona, /contato, /faq,
+   * /privacidade, /termos) renderizavam apenas `<main>`: sem cabeçalho e sem
+   * rodapé. Quem chegava nelas pela busca do Google ficava num beco sem saída
+   * — nenhum caminho para o catálogo, para as empresas ou para o orçamento.
+   *
+   * Rotas sob `_authenticated` ficam fora: o painel tem layout próprio, com
+   * navegação lateral.
+   */
+  const PUBLICAS_COM_MAIN = COM_MAIN.filter((a) => !a.nome.startsWith("_authenticated/"));
+
+  it("há páginas públicas para verificar", () => {
+    expect(PUBLICAS_COM_MAIN.length).toBeGreaterThan(10);
+  });
+
+  it.each(PUBLICAS_COM_MAIN.map((a) => a.nome))("%s renderiza cabeçalho e rodapé", (nome) => {
+    const arquivo = PUBLICAS_COM_MAIN.find((a) => a.nome === nome)!;
+    expect(arquivo.conteudo, `${nome} sem SiteHeader: página pública sem navegação`).toContain(
+      "SiteHeader",
+    );
+    expect(arquivo.conteudo, `${nome} sem SiteFooter`).toContain("SiteFooter");
+  });
+});

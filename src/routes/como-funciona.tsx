@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import {
   Search,
   MessageSquare,
@@ -95,86 +97,91 @@ export const Route = createFileRoute("/como-funciona")({
 
 function HowItWorksPage() {
   return (
-    <main id="conteudo" className="mx-auto max-w-5xl px-4 py-12 md:py-16">
-      <header className="text-center">
-        <p className="text-sm font-medium uppercase tracking-wider text-primary">Passo a passo</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
-          Como funciona o BrindesHub
-        </h1>
-        <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
-          Uma plataforma simples para conectar quem precisa de brindes a quem produz. Veja o fluxo
-          dos dois lados.
-        </p>
-      </header>
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+      <main id="conteudo" className="flex-1 mx-auto max-w-5xl px-4 py-12 md:py-16">
+        <header className="text-center">
+          <p className="text-sm font-medium uppercase tracking-wider text-primary">Passo a passo</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
+            Como funciona o BrindesHub
+          </h1>
+          <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
+            Uma plataforma simples para conectar quem precisa de brindes a quem produz. Veja o fluxo
+            dos dois lados.
+          </p>
+        </header>
 
-      <section aria-labelledby="buyers" className="mt-12">
-        <div className="flex items-center gap-3">
-          <div className="rounded-full bg-primary/10 p-2 text-primary">
-            <Package className="h-5 w-5" aria-hidden />
+        <section aria-labelledby="buyers" className="mt-12">
+          <div className="flex items-center gap-3">
+            <div className="rounded-full bg-primary/10 p-2 text-primary">
+              <Package className="h-5 w-5" aria-hidden />
+            </div>
+            <h2 id="buyers" className="text-2xl font-semibold tracking-tight">
+              Para compradores
+            </h2>
           </div>
-          <h2 id="buyers" className="text-2xl font-semibold tracking-tight">
-            Para compradores
-          </h2>
-        </div>
-        <div className="mt-5 grid gap-4 md:grid-cols-3">
-          {buyerSteps.map(({ icon: Icon, title, text }) => (
-            <Card key={title}>
-              <CardContent className="p-5">
-                <div className="mb-3 inline-flex rounded-lg bg-primary/10 p-2 text-primary">
-                  <Icon className="h-5 w-5" aria-hidden />
-                </div>
-                <h3 className="font-semibold">{title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{text}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-        <div className="mt-6">
-          <Button asChild>
-            <Link to="/buscar">Começar a buscar</Link>
-          </Button>
-        </div>
-      </section>
-
-      <section aria-labelledby="suppliers" className="mt-16">
-        <div className="flex items-center gap-3">
-          <div className="rounded-full bg-primary/10 p-2 text-primary">
-            <Building2 className="h-5 w-5" aria-hidden />
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            {buyerSteps.map(({ icon: Icon, title, text }) => (
+              <Card key={title}>
+                <CardContent className="p-5">
+                  <div className="mb-3 inline-flex rounded-lg bg-primary/10 p-2 text-primary">
+                    <Icon className="h-5 w-5" aria-hidden />
+                  </div>
+                  <h3 className="font-semibold">{title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+                </CardContent>
+              </Card>
+            ))}
           </div>
-          <h2 id="suppliers" className="text-2xl font-semibold tracking-tight">
-            Para fornecedores
-          </h2>
-        </div>
-        <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {supplierSteps.map(({ icon: Icon, title, text }) => (
-            <Card key={title}>
-              <CardContent className="p-5">
-                <div className="mb-3 inline-flex rounded-lg bg-primary/10 p-2 text-primary">
-                  <Icon className="h-5 w-5" aria-hidden />
-                </div>
-                <h3 className="font-semibold">{title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{text}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-        <div className="mt-6 flex flex-wrap gap-2">
-          <Button asChild>
-            <Link to="/auth">Cadastrar empresa</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/faq">Ver perguntas frequentes</Link>
-          </Button>
-        </div>
-      </section>
+          <div className="mt-6">
+            <Button asChild>
+              <Link to="/buscar">Começar a buscar</Link>
+            </Button>
+          </div>
+        </section>
 
-      <section className="mt-16 rounded-lg border bg-muted/30 p-6 md:p-8">
-        <h2 className="text-lg font-semibold">Sem taxas escondidas</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          O BrindesHub não cobra comissão sobre negócios fechados. Compradores usam a plataforma
-          gratuitamente e fornecedores contam com cadastro básico sem custo, com upgrades opcionais.
-        </p>
-      </section>
-    </main>
+        <section aria-labelledby="suppliers" className="mt-16">
+          <div className="flex items-center gap-3">
+            <div className="rounded-full bg-primary/10 p-2 text-primary">
+              <Building2 className="h-5 w-5" aria-hidden />
+            </div>
+            <h2 id="suppliers" className="text-2xl font-semibold tracking-tight">
+              Para fornecedores
+            </h2>
+          </div>
+          <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {supplierSteps.map(({ icon: Icon, title, text }) => (
+              <Card key={title}>
+                <CardContent className="p-5">
+                  <div className="mb-3 inline-flex rounded-lg bg-primary/10 p-2 text-primary">
+                    <Icon className="h-5 w-5" aria-hidden />
+                  </div>
+                  <h3 className="font-semibold">{title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Button asChild>
+              <Link to="/auth">Cadastrar empresa</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/faq">Ver perguntas frequentes</Link>
+            </Button>
+          </div>
+        </section>
+
+        <section className="mt-16 rounded-lg border bg-muted/30 p-6 md:p-8">
+          <h2 className="text-lg font-semibold">Sem taxas escondidas</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            O BrindesHub não cobra comissão sobre negócios fechados. Compradores usam a plataforma
+            gratuitamente e fornecedores contam com cadastro básico sem custo, com upgrades
+            opcionais.
+          </p>
+        </section>
+      </main>
+      <SiteFooter />
+    </div>
   );
 }

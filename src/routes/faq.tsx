@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 
 const URL_CANONICAL = "https://brinde-gallery.lovable.app/faq";
 const TITLE = "Perguntas Frequentes — BrindesHub";
@@ -79,58 +81,64 @@ function FaqPage() {
   const [open, setOpen] = useState<number | null>(0);
 
   return (
-    <main id="conteudo" className="mx-auto max-w-3xl px-4 py-12 md:py-16">
-      <header className="text-center">
-        <p className="text-sm font-medium uppercase tracking-wider text-primary">Ajuda</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">Perguntas Frequentes</h1>
-        <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
-          Não encontrou o que procurava?{" "}
-          <Link to="/contato" className="font-medium text-primary underline">
-            Fale com a gente
-          </Link>
-          .
-        </p>
-      </header>
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+      <main id="conteudo" className="flex-1 mx-auto max-w-3xl px-4 py-12 md:py-16">
+        <header className="text-center">
+          <p className="text-sm font-medium uppercase tracking-wider text-primary">Ajuda</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
+            Perguntas Frequentes
+          </h1>
+          <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
+            Não encontrou o que procurava?{" "}
+            <Link to="/contato" className="font-medium text-primary underline">
+              Fale com a gente
+            </Link>
+            .
+          </p>
+        </header>
 
-      <ul className="mt-10 divide-y rounded-lg border bg-card">
-        {FAQ.map((item, idx) => {
-          const isOpen = open === idx;
-          const panelId = `faq-panel-${idx}`;
-          const btnId = `faq-btn-${idx}`;
-          return (
-            <li key={item.q}>
-              <h2>
-                <button
-                  id={btnId}
-                  type="button"
-                  aria-expanded={isOpen}
-                  aria-controls={panelId}
-                  onClick={() => setOpen(isOpen ? null : idx)}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        <ul className="mt-10 divide-y rounded-lg border bg-card">
+          {FAQ.map((item, idx) => {
+            const isOpen = open === idx;
+            const panelId = `faq-panel-${idx}`;
+            const btnId = `faq-btn-${idx}`;
+            return (
+              <li key={item.q}>
+                <h2>
+                  <button
+                    id={btnId}
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpen(isOpen ? null : idx)}
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-foreground transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span>{item.q}</span>
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
+                        isOpen && "rotate-180",
+                      )}
+                      aria-hidden
+                    />
+                  </button>
+                </h2>
+                <div
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={btnId}
+                  hidden={!isOpen}
+                  className="px-5 pb-5 text-sm text-muted-foreground"
                 >
-                  <span>{item.q}</span>
-                  <ChevronDown
-                    className={cn(
-                      "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
-                      isOpen && "rotate-180",
-                    )}
-                    aria-hidden
-                  />
-                </button>
-              </h2>
-              <div
-                id={panelId}
-                role="region"
-                aria-labelledby={btnId}
-                hidden={!isOpen}
-                className="px-5 pb-5 text-sm text-muted-foreground"
-              >
-                {item.a}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </main>
+                  {item.a}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </main>
+      <SiteFooter />
+    </div>
   );
 }
