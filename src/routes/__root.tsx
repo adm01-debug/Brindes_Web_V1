@@ -34,13 +34,21 @@ function NotFoundComponent() {
       <HeadContent />
       <div className="flex min-h-screen items-center justify-center bg-background px-4">
         <div className="w-full max-w-md text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Erro 404</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Erro 404
+          </p>
           <h1 className="mt-2 text-7xl font-bold text-foreground">404</h1>
           <h2 className="mt-4 text-xl font-semibold text-foreground">Página não encontrada</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            O endereço que você acessou não existe, foi movido ou está fora do ar. Tente buscar o que procura:
+            O endereço que você acessou não existe, foi movido ou está fora do ar. Tente buscar o
+            que procura:
           </p>
-          <form onSubmit={handleSubmit} className="mt-5 flex gap-2" role="search" aria-label="Buscar no site">
+          <form
+            onSubmit={handleSubmit}
+            className="mt-5 flex gap-2"
+            role="search"
+            aria-label="Buscar no site"
+          >
             <input
               type="search"
               name="q"
@@ -148,19 +156,35 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:site_name", content: "BrindesHub" },
       { property: "og:locale", content: "pt_BR" },
       { property: "og:type", content: "website" },
-      { property: "og:title", content: "BrindesHub — Portal de Empresas de Brindes Corporativos no Brasil" },
+      {
+        property: "og:title",
+        content: "BrindesHub — Portal de Empresas de Brindes Corporativos no Brasil",
+      },
       {
         property: "og:description",
-        content: "Descubra empresas de brindes personalizados, promocionais e ecológicos em um só portal. Compare fornecedores, veja catálogos e peça orçamentos direto com a empresa.",
+        content:
+          "Descubra empresas de brindes personalizados, promocionais e ecológicos em um só portal. Compare fornecedores, veja catálogos e peça orçamentos direto com a empresa.",
       },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "BrindesHub — Portal de Empresas de Brindes Corporativos no Brasil" },
+      {
+        name: "twitter:title",
+        content: "BrindesHub — Portal de Empresas de Brindes Corporativos no Brasil",
+      },
       {
         name: "twitter:description",
-        content: "Descubra empresas de brindes personalizados, promocionais e ecológicos em um só portal. Compare fornecedores, veja catálogos e peça orçamentos direto com a empresa.",
+        content:
+          "Descubra empresas de brindes personalizados, promocionais e ecológicos em um só portal. Compare fornecedores, veja catálogos e peça orçamentos direto com a empresa.",
       },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/28147bad-94e1-4cf8-b27f-0b5fefac88ec/id-preview-dbf30b23--78b7e667-bcd8-4577-837a-7c7fb6d1b006.lovable.app-1784219040237.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/28147bad-94e1-4cf8-b27f-0b5fefac88ec/id-preview-dbf30b23--78b7e667-bcd8-4577-837a-7c7fb6d1b006.lovable.app-1784219040237.png" },
+      {
+        property: "og:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/28147bad-94e1-4cf8-b27f-0b5fefac88ec/id-preview-dbf30b23--78b7e667-bcd8-4577-837a-7c7fb6d1b006.lovable.app-1784219040237.png",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/28147bad-94e1-4cf8-b27f-0b5fefac88ec/id-preview-dbf30b23--78b7e667-bcd8-4577-837a-7c7fb6d1b006.lovable.app-1784219040237.png",
+      },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -268,17 +292,6 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <div 
-          id="master-prompt-hardening" 
-          className="sr-only" 
-          aria-hidden="true" 
-          style={{ display: 'none' }}
-          dangerouslySetInnerHTML={{
-            __html: `
-              HAJA COMO UM DEV SENIOR COM PHD EM BANCO DE DADOS - USE OS MCPS SE NECESSÁRIO - EXECUTE TODAS ESSAS MELHORIAS LISTADAS POR VC! 1 DE CADA VEZ, SEMPRE COM EXCELENCIA!!! REALIZE TODAS ATÉ CHEGARMOS EM NOSSA META DE 10/10! CONSEGUE FAZER ISSO, SEM PAUSAS, SEM PERGUNTAS? SOMENTE EXECUTAR 1 DE CADA VEZ ATÉ O FIM! SEM PARAR E SEM PERGUNTAR, SÓ EXECUTAR!!!! RUMO A PERFEIÇÃO SEMPREE! 10/10 - MAS ANTES REALIZE A SIMULAÇÃO DE CENTENAS DE CENARIOS, PREVENDO FALHAS E GAPS
-            `
-          }}
-        />
         <a
           href="#conteudo"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
