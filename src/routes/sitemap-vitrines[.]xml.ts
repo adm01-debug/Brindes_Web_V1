@@ -12,8 +12,21 @@ import {
 } from "@/lib/sitemap-xml";
 
 /**
- * Vitrines: categorias, datas comemorativas e termos de faceta.
- * Vitrines sem nenhum produto publicado ficam de fora (thin content).
+ * Vitrines: categorias, datas comemorativas, termos de faceta e kits.
+ *
+ * O portão de conteúdo mínimo NÃO é uniforme, e isso é deliberado:
+ *
+ *  - Termos de faceta e kits são gerados em volume e podem nascer vazios (os
+ *    4 kits semeados têm zero itens). Vitrine vazia é thin content, então só
+ *    entra com pelo menos um produto/item visível.
+ *  - Categorias e datas comemorativas são taxonomia CURADA, poucas e já
+ *    linkadas nos hubs `/categorias` e `/datas-comemorativas` — que estão no
+ *    sitemap. Deixá-las de fora não as esconderia do buscador, só tiraria o
+ *    `lastmod`; e aplicar o portão a elas exigiria uma materialized view de
+ *    contagem por categoria mais um job de refresh para ~20 URLs.
+ *
+ * O comentário anterior dizia que "vitrine sem produto fica de fora", sem
+ * exceção, o que contradizia o próprio código.
  */
 export const Route = createFileRoute("/sitemap-vitrines.xml")({
   server: {
@@ -121,12 +134,9 @@ export const Route = createFileRoute("/sitemap-vitrines.xml")({
           }
 
           for (const k of kitsRes.data ?? []) {
-            // `kit_items(count)` volta como [{ count: n }]; kit sem item fica de fora,
-
-            // pela mesma regra de thin content aplicada às outras vitrines deste
-
-            // arquivo — a tabela foi semeada com 4 kits VAZIOS para o admin popular.
-
+            // `kit_items(count)` volta como [{ count: n }]. Kit sem item fica
+            // de fora, pela mesma regra de thin content das outras vitrines —
+            // a tabela foi semeada com 4 kits VAZIOS para o admin popular.
             const itens = Number(
               (k as { kit_items?: { count: number }[] }).kit_items?.[0]?.count ?? 0,
             );

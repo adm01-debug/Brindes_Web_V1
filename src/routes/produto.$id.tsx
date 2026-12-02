@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { mediaUrl, formatBRL } from "@/lib/portal";
+
+const SITE_ORIGIN = "https://brinde-gallery.lovable.app";
 import {
   MessageCircle,
   Building2,
@@ -105,7 +107,20 @@ export const Route = createFileRoute("/produto/$id")({
       .map((i) => mediaUrl("product-images", i.url))
       .filter((u): u is string => !!u)
       .slice(0, 5)
-      .map((u) => `https://brinde-gallery.lovable.app${u}`);
+      // Prefixa o host SÓ quando a URL é relativa. `mediaUrl` devolve a URL
+      // original quando o registro já guarda uma URL completa (formato legado),
+      // e concatenar o host nela gerava
+      // "https://site.comhttps://xxx.supabase.co/..." no JSON-LD.
+      .map((u) => (u.startsWith("http") ? u : `${SITE_ORIGIN}${u}`));
+    // Preload do LCP derivado do PATH, não da URL já prefixada: assim o href do
+    // preload é igual por construção ao `src` que a galeria renderiza, em vez
+    // de depender de um replace de string.
+    const lcpImage =
+      ((product as { images?: { url: string; sort_order: number }[] }).images ?? [])
+        .slice()
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((i) => mediaUrl("product-images", i.url, 1200))
+        .filter((u): u is string => !!u)[0] ?? null;
     const isPublic =
       product.is_active === true &&
       product.moderation_status === "approved" &&
@@ -113,6 +128,7 @@ export const Route = createFileRoute("/produto/$id")({
       product.company?.status === "approved";
 
     return {
+      lcpImage,
       isPublic,
       title: product.name,
       companyName: product.company?.name ?? "BrindesHub",
@@ -250,12 +266,12 @@ export const Route = createFileRoute("/produto/$id")({
         { rel: "canonical", href: url },
         // Preload do candidato a LCP: a primeira imagem da galeria. Caminho
         // relativo (mesmo origin) para reaproveitar a conexão já aberta.
-        ...(loaderData?.images?.[0]
+        ...((loaderData?.lcpImage ?? loaderData?.images?.[0])
           ? [
               {
                 rel: "preload",
                 as: "image",
-                href: `${loaderData.images[0].replace("https://brinde-gallery.lovable.app", "")}?w=1200`,
+                href: loaderData.lcpImage ?? loaderData.images[0],
                 fetchpriority: "high",
               },
             ]
@@ -268,7 +284,7 @@ export const Route = createFileRoute("/produto/$id")({
 
 function ProductPage() {
   const { id } = Route.useParams();
-  const { data: product, isLoading, isError } = useQuery(productQueryOptions(id));
+  const { data: product, isLoading, isError, error } = useQuery(productQueryOptions(id));
 
   const { track } = useRecentlyViewed();
 
@@ -316,7 +332,12 @@ function ProductPage() {
       </div>
     );
   }
-  if (isError || !product) throw notFound();
+  // Falha de rede não é 404. Antes as duas viravam `notFound()`, então uma queda
+  // do banco era apresentada ao visitante (e ao crawler) como "esta página não
+  // existe" — e o buscador remove do índice o que responde 404. O erro vai para
+  // o boundary, que mostra "não carregou" com botão de tentar de novo.
+  if (isError) throw error;
+  if (!product) throw notFound();
 
   const tiers = normalizeTiers((product as { tiers?: unknown }).tiers);
   const tierLow = lowestTierPrice(tiers);

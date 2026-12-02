@@ -154,7 +154,7 @@ export const ARTICLES: Article[] = [
         a: "Sim, especialmente em contas estratégicas (ABM). O ROI vem da retenção e da percepção de marca.",
       },
     ],
-    related: ["brindes-tecnologia", "brindes-para-eventos"],
+    related: ["brindes-de-tecnologia", "brindes-para-eventos"],
   },
   {
     slug: "tendencias-brindes-2026",
@@ -209,7 +209,7 @@ export const ARTICLES: Article[] = [
         a: "Não. O físico ainda gera memória tátil. Combine com experiências digitais para maximizar impacto.",
       },
     ],
-    related: ["brindes-sustentaveis", "brindes-tecnologia"],
+    related: ["brindes-sustentaveis", "brindes-de-tecnologia"],
   },
 ];
 

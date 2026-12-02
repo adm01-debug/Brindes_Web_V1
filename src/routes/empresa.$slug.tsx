@@ -10,6 +10,9 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { Card, CardContent } from "@/components/ui/card";
 import { CompanyReviews, CompanyRatingSummary } from "@/components/company-reviews";
 import { mediaUrl } from "@/lib/portal";
+import { companyProductsQO } from "@/lib/company-queries";
+import { PaginationNav } from "@/components/pagination-nav";
+import { z } from "@/lib/zod";
 import { isHttpUrl, socialUrl } from "@/lib/safe-url";
 import {
   Building2,
@@ -57,11 +60,23 @@ const companyQueryOptions = (slug: string) =>
 
 export const Route = createFileRoute("/empresa/$slug")({
   component: CompanyPage,
-  loader: async ({ params, context }) => {
+  // Paginação em search param: indexável, compartilhável e resolvida no SSR.
+  validateSearch: z.object({ page: z.coerce.number().int().min(1).optional() }),
+  loaderDeps: ({ search }) => ({ page: search.page ?? 1 }),
+  loader: async ({ params, context, deps }) => {
     const company = await context.queryClient.ensureQueryData(companyQueryOptions(params.slug));
     if (!company) throw notFound();
+    // A grade também é pré-carregada: sem isso o HTML da página da empresa
+    // saía sem nenhum produto, e o catálogo dela não era descoberto por
+    // crawler que não executa JavaScript.
+    const pagina = await context.queryClient.ensureQueryData(
+      companyProductsQO(company.id, deps.page),
+    );
     return {
       title: company.name,
+      page: pagina.page,
+      pageCount: pagina.pageCount,
+      total: pagina.total,
       description:
         company.tagline ??
         company.description?.slice(0, 155) ??
@@ -77,13 +92,24 @@ export const Route = createFileRoute("/empresa/$slug")({
     };
   },
   head: ({ params, loaderData }) => {
-    const url = `https://brinde-gallery.lovable.app/empresa/${params.slug}`;
-    const title = loaderData ? `${loaderData.title} — BrindesHub` : "Empresa — BrindesHub";
+    const base = `https://brinde-gallery.lovable.app/empresa/${params.slug}`;
+    // Cada página do catálogo é seu próprio canonical, e prev/next descrevem a
+    // série — mesma convenção das vitrines de faceta. Sem isso, /empresa/x e
+    // /empresa/x?page=2 competem pelo mesmo canonical e o buscador escolhe uma.
+    const pagina = loaderData?.page ?? 1;
+    const totalPaginas = loaderData?.pageCount ?? 1;
+    const url = pagina > 1 ? `${base}?page=${pagina}` : base;
+    const title = loaderData
+      ? `${loaderData.title}${pagina > 1 ? ` — página ${pagina}` : ""} — BrindesHub`
+      : "Empresa — BrindesHub";
     const description = loaderData?.description ?? "Empresa não encontrada no BrindesHub.";
     const SITE = "https://brinde-gallery.lovable.app";
     const abs = (p: string | null | undefined) => {
       const rel = mediaUrl("company-assets", p);
-      return rel ? `${SITE}${rel}` : null;
+      if (!rel) return null;
+      // URL já absoluta (registro legado) não leva host na frente, senão sai
+      // "https://site.comhttps://..." no og:image e no JSON-LD.
+      return rel.startsWith("http") ? rel : `${SITE}${rel}`;
     };
     const logoAbs = abs(loaderData?.logoPath);
     const bannerAbs = abs(loaderData?.bannerPath);
@@ -161,6 +187,10 @@ export const Route = createFileRoute("/empresa/$slug")({
       ],
       links: [
         { rel: "canonical", href: url },
+        ...(pagina > 1
+          ? [{ rel: "prev", href: pagina === 2 ? base : `${base}?page=${pagina - 1}` }]
+          : []),
+        ...(pagina < totalPaginas ? [{ rel: "next", href: `${base}?page=${pagina + 1}` }] : []),
         // Preload do candidato a LCP da página de empresa: o banner (ou o
         // logotipo, quando não há banner). Relativo para evitar novo handshake.
         ...((bannerAbs ?? logoAbs)
@@ -168,7 +198,14 @@ export const Route = createFileRoute("/empresa/$slug")({
               {
                 rel: "preload",
                 as: "image",
-                href: `${(bannerAbs ?? logoAbs)!.replace(SITE, "")}?w=${bannerAbs ? 1600 : 240}`,
+                // Derivado do path com a largura certa, em vez de remover o
+                // host por replace — que não funcionava para URL legada.
+                href:
+                  mediaUrl(
+                    "company-assets",
+                    bannerAbs ? loaderData?.bannerPath : loaderData?.logoPath,
+                    bannerAbs ? 1600 : 240,
+                  ) ?? (bannerAbs ?? logoAbs)!,
                 fetchpriority: "high",
               },
             ]
@@ -181,32 +218,14 @@ export const Route = createFileRoute("/empresa/$slug")({
 
 function CompanyPage() {
   const { slug } = Route.useParams();
-  const { data: company, isLoading, isError } = useQuery(companyQueryOptions(slug));
+  const { data: company, isLoading, isError, error } = useQuery(companyQueryOptions(slug));
 
-  const { data: products } = useQuery({
-    queryKey: ["company-products", company?.id],
+  const { page = 1 } = Route.useSearch();
+  const { data: catalogo } = useQuery({
+    ...companyProductsQO(company?.id ?? "", page),
     enabled: !!company?.id,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("products")
-        .select(
-          `
-          id, name, price, price_on_request, short_description,
-          promo_price, is_clearance, is_unusual, video_url,
-          price_tiers:product_price_tiers(min_qty, max_qty, unit_price),
-          company:companies!inner(id, slug, name, status, plan, featured_until),
-          images:product_images(url, sort_order)
-        `,
-        )
-        .eq("company_id", company!.id)
-        .eq("is_active", true)
-        .eq("moderation_status", "approved")
-        .is("deleted_at", null)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data ?? [];
-    },
   });
+  const products = catalogo?.items;
 
   // URLs estáveis resolvidas no servidor: banner/logo já saem no HTML de SSR.
   // As larguras casam com os `rel=preload` do head — sem download duplicado.
@@ -222,9 +241,12 @@ function CompanyPage() {
     );
   }
 
-  if (isError || !company) {
-    throw notFound();
-  }
+  // Falha de rede não é 404. Antes as duas viravam `notFound()`, então uma queda
+  // do banco era apresentada ao visitante (e ao crawler) como "esta página não
+  // existe" — e o buscador remove do índice o que responde 404. O erro vai para
+  // o boundary, que mostra "não carregou" com botão de tentar de novo.
+  if (isError) throw error;
+  if (!company) throw notFound();
 
   const whatsappLink = company.whatsapp
     ? `https://wa.me/${company.whatsapp.replace(/\D/g, "")}`
@@ -301,7 +323,11 @@ function CompanyPage() {
             <section>
               <h2 className="text-xl font-bold tracking-tight">Catálogo</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                {products?.length ?? 0} {products?.length === 1 ? "produto" : "produtos"}
+                {/* TOTAL, não o tamanho da página: antes a página mostrava
+                    "24 produtos" para uma empresa com 300. */}
+                {catalogo?.total ?? 0} {catalogo?.total === 1 ? "produto" : "produtos"}
+                {(catalogo?.pageCount ?? 1) > 1 &&
+                  ` — página ${catalogo?.page} de ${catalogo?.pageCount}`}
               </p>
               <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {products?.map((p) => (
@@ -316,6 +342,13 @@ function CompanyPage() {
                   </div>
                 )}
               </div>
+
+              <PaginationNav
+                basePath={`/empresa/${slug}`}
+                page={catalogo?.page ?? 1}
+                pageCount={catalogo?.pageCount ?? 1}
+                label="Paginação do catálogo da empresa"
+              />
             </section>
 
             {/* Sidebar: contact + about */}

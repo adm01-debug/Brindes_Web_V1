@@ -16,6 +16,7 @@ function EditProductPage() {
     data: product,
     isLoading,
     isError,
+    error,
   } = useQuery({
     queryKey: ["edit-product", id],
     queryFn: async () => {
@@ -31,7 +32,12 @@ function EditProductPage() {
   });
 
   if (isLoading) return <div className="h-64 animate-pulse rounded-lg bg-card" />;
-  if (isError || !product) throw notFound();
+  // Falha de rede não é 404. Antes as duas viravam `notFound()`, então uma queda
+  // do banco era apresentada ao visitante (e ao crawler) como "esta página não
+  // existe" — e o buscador remove do índice o que responde 404. O erro vai para
+  // o boundary, que mostra "não carregou" com botão de tentar de novo.
+  if (isError) throw error;
+  if (!product) throw notFound();
 
   const initial: Partial<ProductInput> = {
     ...product,

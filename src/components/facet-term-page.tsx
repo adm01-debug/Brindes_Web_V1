@@ -9,7 +9,7 @@ import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { facetProductsQO } from "@/lib/facet-queries";
 import { FacetRelated } from "@/components/facet-related";
 import { FACET_AXIS_HUB, type FacetAxisSlug, type FacetTerm } from "@/lib/facets";
-import { cn } from "@/lib/utils";
+import { PaginationNav } from "@/components/pagination-nav";
 
 export type FacetTermPageProps = {
   term: FacetTerm;
@@ -72,9 +72,10 @@ export function FacetTermPage({ term, hubPath, hubLabel, page = 1 }: FacetTermPa
               {data.page > 1 ? (
                 <>
                   Não há produtos nesta página.{" "}
-                  <PageLink to={termPath} page={1} className="underline">
+                  {/* Página 1 não leva `?page`, então um Link simples basta. */}
+                  <Link to={termPath as never} className="underline">
                     Voltar ao início da vitrine
-                  </PageLink>
+                  </Link>
                   .
                 </>
               ) : (
@@ -95,34 +96,12 @@ export function FacetTermPage({ term, hubPath, hubLabel, page = 1 }: FacetTermPa
             </div>
           )}
 
-          {data.pageCount > 1 && (
-            <nav
-              aria-label="Paginação da vitrine"
-              className="mt-10 flex items-center justify-center gap-2"
-            >
-              <PageLink
-                to={termPath}
-                page={data.page - 1}
-                disabled={data.page <= 1}
-                className="inline-flex items-center gap-1 rounded-md border bg-background px-3 py-2 text-sm"
-                rel="prev"
-              >
-                <ChevronLeft className="h-4 w-4" /> Anterior
-              </PageLink>
-              <span className="px-2 text-sm text-muted-foreground">
-                {data.page} / {data.pageCount}
-              </span>
-              <PageLink
-                to={termPath}
-                page={data.page + 1}
-                disabled={data.page >= data.pageCount}
-                className="inline-flex items-center gap-1 rounded-md border bg-background px-3 py-2 text-sm"
-                rel="next"
-              >
-                Próxima <ChevronRight className="h-4 w-4" />
-              </PageLink>
-            </nav>
-          )}
+          <PaginationNav
+            basePath={termPath}
+            page={data.page}
+            pageCount={data.pageCount}
+            label="Paginação da vitrine"
+          />
 
           {currentAxisSlug && (
             <FacetRelated
@@ -135,38 +114,5 @@ export function FacetTermPage({ term, hubPath, hubLabel, page = 1 }: FacetTermPa
       </main>
       <SiteFooter />
     </div>
-  );
-}
-
-type PageLinkProps = {
-  to: string;
-  page: number;
-  disabled?: boolean;
-  className?: string;
-  rel?: string;
-  children: React.ReactNode;
-};
-
-/**
- * Link de paginação. O destino é montado dinamicamente a partir do hub, por
- * isso o cast — as três rotas de termo existem e são estáticas no route tree.
- */
-function PageLink({ to, page, disabled, className, rel, children }: PageLinkProps) {
-  if (disabled) {
-    return (
-      <span aria-disabled className={cn(className, "pointer-events-none opacity-50")}>
-        {children}
-      </span>
-    );
-  }
-  return (
-    <Link
-      to={to as never}
-      search={{ page: page > 1 ? page : undefined } as never}
-      rel={rel}
-      className={className}
-    >
-      {children}
-    </Link>
   );
 }

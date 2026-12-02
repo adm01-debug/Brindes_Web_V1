@@ -47,7 +47,12 @@ export const Route = createFileRoute("/api/public/og/produto/$id")({
                 .from("product_images")
                 .select("url, product:products!inner(id, is_active, deleted_at, moderation_status)")
                 .eq("product_id", params.id)
-                .eq("is_primary", true)
+                // Ordenar em vez de exigir `is_primary = true`: cobre também
+                // linha legada sem primária (anteriores à migration que passou
+                // a garantir uma), e usa idx_product_images_primary_lookup.
+                .order("is_primary", { ascending: false })
+                .order("sort_order", { ascending: true })
+                .limit(1)
                 .maybeSingle();
               if (error) throw error;
               return data;
@@ -55,7 +60,7 @@ export const Route = createFileRoute("/api/public/og/produto/$id")({
             { retries: 1, timeoutMs: 3_000, totalBudgetMs: 6_000, label: "og.produto.select" },
           );
 
-          let path = (img as { url?: string } | null)?.url ?? null;
+          const path = (img as { url?: string } | null)?.url ?? null;
           const prod = (
             img as {
               product?: {
@@ -66,24 +71,10 @@ export const Route = createFileRoute("/api/public/og/produto/$id")({
             } | null
           )?.product;
 
-          if (!path) {
-            const any1 = await withRetry(
-              async () => {
-                const { data, error } = await supabaseAdmin
-                  .from("product_images")
-                  .select("url")
-                  .eq("product_id", params.id)
-                  .order("sort_order", { ascending: true })
-                  .limit(1)
-                  .maybeSingle();
-                if (error) throw error;
-                return data;
-              },
-              { retries: 1, timeoutMs: 3_000, totalBudgetMs: 5_000, label: "og.produto.fallback" },
-            );
-            path = (any1 as { url?: string } | null)?.url ?? null;
-          }
-
+          // O fallback que existia aqui era código morto: buscava só `url`,
+          // sem o embed de `products`, então `prod` continuava undefined e a
+          // guarda abaixo caía no placeholder de qualquer forma. Com a consulta
+          // já ordenada acima, ele também deixou de ser necessário.
           if (
             !path ||
             !prod ||
