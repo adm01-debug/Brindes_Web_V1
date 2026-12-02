@@ -3,32 +3,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MAX_PRICE_TIERS, validateTiers, type PriceTier } from "@/lib/price-tiers";
+import {
+  MAX_PRICE_TIERS,
+  validateTiers,
+  draftsToTiers,
+  newTierDraft,
+  type PriceTierDraft,
+} from "@/lib/price-tiers";
 
-/**
- * Linha em edição: mantemos strings para não brigar com input parcialmente
- * digitado ("1", "10", "100"). A conversão para número acontece no submit.
- */
-export type PriceTierDraft = {
-  key: string;
-  min_qty: string;
-  max_qty: string;
-  unit_price: string;
-};
-
-export function newTierDraft(): PriceTierDraft {
-  return { key: crypto.randomUUID(), min_qty: "", max_qty: "", unit_price: "" };
-}
-
-export function draftsToTiers(drafts: PriceTierDraft[]): PriceTier[] {
-  return drafts
-    .filter((d) => d.min_qty.trim() !== "" || d.unit_price.trim() !== "")
-    .map((d) => ({
-      min_qty: Number(d.min_qty.replace(/\D/g, "")),
-      max_qty: d.max_qty.trim() === "" ? null : Number(d.max_qty.replace(/\D/g, "")),
-      unit_price: Number(d.unit_price.replace(",", ".").trim()),
-    }));
-}
+// Reexportados daqui para não quebrar os imports existentes. A lógica vive em
+// src/lib/price-tiers.ts, que é puro e por isso testável sem montar a UI.
+export { draftsToTiers, newTierDraft, type PriceTierDraft };
 
 export function PriceTiersEditor({
   drafts,
@@ -73,6 +58,11 @@ export function PriceTiersEditor({
                     id={`tier-min-${d.key}`}
                     inputMode="numeric"
                     placeholder="100"
+                    // O <Label> visível só aparece na primeira linha, porque
+                    // funciona como cabeçalho da coluna. Sem este aria-label,
+                    // os inputs das outras faixas chegam ao leitor de tela sem
+                    // nome nenhum ("campo de edição, em branco").
+                    aria-label={`Faixa ${i + 1}: quantidade inicial`}
                     value={d.min_qty}
                     onChange={(e) => update(d.key, { min_qty: e.target.value.replace(/\D/g, "") })}
                   />
@@ -87,6 +77,7 @@ export function PriceTiersEditor({
                     id={`tier-max-${d.key}`}
                     inputMode="numeric"
                     placeholder="499"
+                    aria-label={`Faixa ${i + 1}: quantidade final`}
                     value={d.max_qty}
                     onChange={(e) => update(d.key, { max_qty: e.target.value.replace(/\D/g, "") })}
                   />
@@ -101,6 +92,7 @@ export function PriceTiersEditor({
                     id={`tier-price-${d.key}`}
                     inputMode="decimal"
                     placeholder="12.90"
+                    aria-label={`Faixa ${i + 1}: preço unitário em reais`}
                     value={d.unit_price}
                     onChange={(e) => update(d.key, { unit_price: e.target.value })}
                   />

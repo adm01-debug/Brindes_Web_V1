@@ -107,3 +107,34 @@ export function validateTiers(tiers: PriceTier[]): string | null {
   }
   return null;
 }
+
+/**
+ * Linha em edição: mantemos strings para não brigar com input parcialmente
+ * digitado ("1", "10", "100"). A conversão para número acontece no submit.
+ */
+export type PriceTierDraft = {
+  key: string;
+  min_qty: string;
+  max_qty: string;
+  unit_price: string;
+};
+
+export function newTierDraft(): PriceTierDraft {
+  return { key: crypto.randomUUID(), min_qty: "", max_qty: "", unit_price: "" };
+}
+
+export function draftsToTiers(drafts: PriceTierDraft[]): PriceTier[] {
+  return drafts
+    .filter((d) => d.min_qty.trim() !== "" || d.unit_price.trim() !== "")
+    .map((d) => ({
+      // Campo vazio vira NaN, e NÃO zero. `Number("")` é 0 em JavaScript, e era
+      // isso que fazia uma linha com quantidade preenchida e preço EM BRANCO
+      // ser salva, em silêncio, como R$ 0,00 — aparecendo no catálogo como
+      // "a partir de R$ 0,00". Com NaN, o `priceTierSchema` recusa e o vendedor
+      // recebe "Preço unitário inválido." em vez de um preço errado publicado.
+      min_qty: d.min_qty.trim() === "" ? Number.NaN : Number(d.min_qty.replace(/\D/g, "")),
+      max_qty: d.max_qty.trim() === "" ? null : Number(d.max_qty.replace(/\D/g, "")),
+      unit_price:
+        d.unit_price.trim() === "" ? Number.NaN : Number(d.unit_price.replace(",", ".").trim()),
+    }));
+}

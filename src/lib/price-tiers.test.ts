@@ -8,6 +8,7 @@ import {
   tierForQuantity,
   tierRangeLabel,
   validateTiers,
+  draftsToTiers,
   type PriceTier,
 } from "@/lib/price-tiers";
 
@@ -131,5 +132,61 @@ describe("validateTiers", () => {
       unit_price: 10,
     }));
     expect(validateTiers(many)).toMatch(/Máximo/);
+  });
+});
+
+describe("draftsToTiers", () => {
+  const d = (min_qty: string, max_qty: string, unit_price: string) => ({
+    key: `${min_qty}-${max_qty}-${unit_price}`,
+    min_qty,
+    max_qty,
+    unit_price,
+  });
+
+  it("converte linha completa", () => {
+    expect(draftsToTiers([d("100", "499", "12,90")])).toEqual([
+      { min_qty: 100, max_qty: 499, unit_price: 12.9 },
+    ]);
+  });
+
+  it("aceita vírgula e ponto como separador decimal", () => {
+    expect(draftsToTiers([d("10", "", "9,50")])[0].unit_price).toBe(9.5);
+    expect(draftsToTiers([d("10", "", "9.50")])[0].unit_price).toBe(9.5);
+  });
+
+  it("trata quantidade final vazia como 'desta quantidade em diante'", () => {
+    expect(draftsToTiers([d("500", "", "8")])[0].max_qty).toBe(null);
+  });
+
+  it("descarta linha totalmente vazia", () => {
+    expect(draftsToTiers([d("", "", ""), d("", "   ", "")])).toEqual([]);
+  });
+
+  /**
+   * O bug: `Number("")` é 0 em JavaScript. Uma linha com quantidade preenchida
+   * e PREÇO EM BRANCO virava `unit_price: 0`, passava pelo `priceTierSchema`
+   * (que aceita `min(0)`) e ia para o banco — o catálogo passava a anunciar
+   * "a partir de R$ 0,00". Agora vira NaN, que o schema recusa com
+   * "Preço unitário inválido.".
+   */
+  it("NÃO transforma preço em branco em zero", () => {
+    const [t] = draftsToTiers([d("100", "499", "")]);
+    expect(t.unit_price).not.toBe(0);
+    expect(Number.isNaN(t.unit_price)).toBe(true);
+  });
+
+  it("NÃO transforma quantidade inicial em branco em zero", () => {
+    const [t] = draftsToTiers([d("", "499", "12,90")]);
+    expect(Number.isNaN(t.min_qty)).toBe(true);
+  });
+
+  it("preço zero digitado de propósito segue sendo zero (não é o caso do bug)", () => {
+    expect(draftsToTiers([d("100", "", "0")])[0].unit_price).toBe(0);
+  });
+
+  it("ignora separador de milhar na quantidade", () => {
+    expect(draftsToTiers([d("1.000", "4.999", "7,50")])).toEqual([
+      { min_qty: 1000, max_qty: 4999, unit_price: 7.5 },
+    ]);
   });
 });

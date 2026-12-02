@@ -17,7 +17,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { getSignedUrl, uploadFile, deleteFile } from "@/lib/portal";
+import {
+  getSignedUrl,
+  uploadFile,
+  deleteFile,
+  MAX_UPLOAD_BYTES,
+  ALLOWED_IMAGE_MIME,
+} from "@/lib/portal";
 import { productSchema, priceTierSchema, type ProductInput } from "@/lib/schemas";
 import { pgErrorMessage } from "@/lib/pg-errors";
 import {
@@ -30,6 +36,9 @@ import { dedupeFacetIds, facetSelectionSchema } from "@/lib/facets";
 import { validateTiers } from "@/lib/price-tiers";
 import { Loader2, Upload, X } from "lucide-react";
 
+/** Limite de fotos por produto, para a grade não virar um catálogo inteiro. */
+const MAX_IMAGES = 10;
+
 type ImageState = {
   id?: string;
   path: string;
@@ -37,7 +46,23 @@ type ImageState = {
   sort_order: number;
   isNew?: boolean;
   file?: File;
+  /**
+   * Marcada para remoção, aplicada só no salvar. Antes o clique no X apagava a
+   * linha e o arquivo do storage NA HORA: "Cancelar" não desfazia nada, e um
+   * erro depois disso deixava o produto sem a foto sem nenhum aviso.
+   */
+  removed?: boolean;
 };
+
+/** Mensagem de erro ligada ao campo (e não só num toast que some). */
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+      {message}
+    </p>
+  );
+}
 
 type FormValues = {
   name: string;
@@ -114,6 +139,8 @@ export function ProductForm({
     handleSubmit,
     control,
     watch,
+    setError,
+    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     defaultValues: toFormValues(initial),
@@ -162,8 +189,34 @@ export function ProductForm({
 
   const handleAddImages = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
-    const startOrder = images.length;
-    const newOnes: ImageState[] = files.map((file, i) => ({
+    e.target.value = "";
+
+    // Validação NA ESCOLHA do arquivo. Antes o tamanho e o formato só eram
+    // checados dentro do `uploadFile`, durante o salvamento — e o produto já
+    // tinha sido criado nesse ponto. O vendedor via "Arquivo excede o limite",
+    // não sabia que o produto havia sido salvo, e cadastrava de novo.
+    const visiveis = images.filter((i) => !i.removed);
+    const aceitos: File[] = [];
+    for (const file of files) {
+      if (visiveis.length + aceitos.length >= MAX_IMAGES) {
+        toast.error(`Máximo de ${MAX_IMAGES} fotos por produto.`);
+        break;
+      }
+      if (!ALLOWED_IMAGE_MIME.includes(file.type as (typeof ALLOWED_IMAGE_MIME)[number])) {
+        toast.error(`"${file.name}": formato não suportado. Use JPG, PNG, WebP, AVIF ou GIF.`);
+        continue;
+      }
+      if (file.size > MAX_UPLOAD_BYTES) {
+        const mb = (MAX_UPLOAD_BYTES / 1024 / 1024).toFixed(0);
+        toast.error(`"${file.name}": acima de ${mb} MB.`);
+        continue;
+      }
+      aceitos.push(file);
+    }
+    if (aceitos.length === 0) return;
+
+    const startOrder = visiveis.length;
+    const newOnes: ImageState[] = aceitos.map((file, i) => ({
       path: `${companyId}/${crypto.randomUUID()}.${file.name.split(".").pop() ?? "jpg"}`,
       previewUrl: URL.createObjectURL(file),
       sort_order: startOrder + i,
@@ -171,19 +224,26 @@ export function ProductForm({
       file,
     }));
     setImages((prev) => [...prev, ...newOnes]);
-    e.target.value = "";
   };
 
-  const removeImage = async (idx: number) => {
-    const img = images[idx];
-    if (img.id) {
-      await supabase.from("product_images").delete().eq("id", img.id);
-      await deleteFile("product-images", img.path);
-    }
-    setImages((prev) => prev.filter((_, i) => i !== idx));
+  const removeImage = (idx: number) => {
+    setImages((prev) => {
+      const img = prev[idx];
+      if (!img) return prev;
+      // Foto nova (ainda não subiu): sai da lista e o object URL é revogado,
+      // senão o blob fica preso na memória até a aba fechar.
+      if (img.isNew) {
+        if (img.previewUrl) URL.revokeObjectURL(img.previewUrl);
+        return prev.filter((_, i) => i !== idx);
+      }
+      // Foto já salva: marcada para remover, aplicada no salvar. Assim
+      // "Cancelar" de fato desfaz.
+      return prev.map((it, i) => (i === idx ? { ...it, removed: true } : it));
+    });
   };
 
   const onSubmit = handleSubmit(async (values) => {
+    clearErrors();
     const priceRaw = values.price.replace(",", ".").trim();
     const priceNum = values.price_on_request || !priceRaw ? null : Number(priceRaw);
     if (priceNum !== null && (Number.isNaN(priceNum) || priceNum < 0)) {
@@ -224,6 +284,16 @@ export function ProductForm({
     });
 
     if (!parsed.success) {
+      // Cada issue do zod vai para o SEU campo, além do toast. Antes só o
+      // primeiro erro aparecia, num toast que sumia, e o `errors` do
+      // react-hook-form nunca era preenchido — a mensagem embaixo do campo
+      // (e o aria-invalid) eram código morto, porque o form não tem resolver.
+      for (const issue of parsed.error.issues) {
+        const campo = issue.path[0];
+        if (typeof campo === "string") {
+          setError(campo as keyof FormValues, { type: "validate", message: issue.message });
+        }
+      }
       const first = parsed.error.issues[0];
       return toast.error(first?.message ?? "Dados inválidos");
     }
@@ -265,23 +335,6 @@ export function ProductForm({
         finalProductId = data.id;
       }
 
-      for (const img of images) {
-        if (img.isNew && img.file) {
-          await uploadFile("product-images", img.path, img.file);
-          await supabase.from("product_images").insert({
-            product_id: finalProductId!,
-            url: img.path,
-            sort_order: img.sort_order,
-            is_primary: img.sort_order === 0,
-          });
-        } else if (img.id) {
-          await supabase
-            .from("product_images")
-            .update({ sort_order: img.sort_order })
-            .eq("id", img.id);
-        }
-      }
-
       // Substituição atômica do ponto de vista do usuário: apaga as faixas
       // antigas e reinsere as atuais em uma única ida ao banco.
       await supabase.from("product_price_tiers").delete().eq("product_id", finalProductId!);
@@ -301,8 +354,56 @@ export function ProductForm({
         if (facetErr) throw facetErr;
       }
 
-      toast.success(productId ? "Produto atualizado!" : "Produto criado!");
+      // As fotos vêm DEPOIS das faixas e das facetas, de propósito. Antes era o
+      // contrário: o produto era inserido, as fotos subiam, e um erro de upload
+      // caía no catch — deixando o produto salvo SEM faixa de preço e SEM
+      // faceta. O vendedor via a mensagem de erro, não percebia que o produto
+      // já existia, e cadastrava de novo. Agora o que é dado estruturado é
+      // gravado primeiro, e falha de imagem não desfaz nem bloqueia o resto.
+
+      // Remoções pedidas no formulário são aplicadas só aqui.
+      const paraRemover = images.filter((i) => i.removed && i.id);
+      for (const img of paraRemover) {
+        const { error } = await supabase.from("product_images").delete().eq("id", img.id!);
+        if (!error) await deleteFile("product-images", img.path);
+      }
+
+      // `sort_order` recalculado pela posição atual, para não ficar com buraco
+      // nem valor repetido depois de uma remoção.
+      const visiveis = images.filter((i) => !i.removed);
+      const falhas: string[] = [];
+      for (const [ordem, img] of visiveis.entries()) {
+        try {
+          if (img.isNew && img.file) {
+            await uploadFile("product-images", img.path, img.file);
+            const { error } = await supabase.from("product_images").insert({
+              product_id: finalProductId!,
+              url: img.path,
+              sort_order: ordem,
+              is_primary: ordem === 0,
+            });
+            if (error) throw error;
+          } else if (img.id) {
+            const { error } = await supabase
+              .from("product_images")
+              .update({ sort_order: ordem })
+              .eq("id", img.id);
+            if (error) throw error;
+          }
+        } catch (imgErr: unknown) {
+          falhas.push(pgErrorMessage(imgErr, "falha ao enviar foto"));
+        }
+      }
+
       qc.invalidateQueries({ queryKey: ["my-products"] });
+      if (falhas.length > 0) {
+        toast.warning(
+          `Produto ${productId ? "atualizado" : "criado"}, mas ${falhas.length} foto(s) não subiram.`,
+          { description: `${falhas[0]} Você pode tentar de novo editando o produto.` },
+        );
+      } else {
+        toast.success(productId ? "Produto atualizado!" : "Produto criado!");
+      }
       navigate({ to: "/painel/produtos" });
     } catch (err: unknown) {
       toast.error(pgErrorMessage(err, "Erro ao salvar produto"));
@@ -320,35 +421,37 @@ export function ProductForm({
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
-            {images.map((img, i) => (
-              <div
-                key={i}
-                className="group relative aspect-square overflow-hidden rounded-lg border bg-muted"
-              >
-                {img.previewUrl && (
-                  <img
-                    loading="lazy"
-                    decoding="async"
-                    src={img.previewUrl}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                )}
-                {i === 0 && (
-                  <span className="absolute left-1 top-1 rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
-                    Capa
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => removeImage(i)}
-                  className="absolute right-1 top-1 rounded-full bg-background/90 p-1 opacity-0 shadow transition-opacity group-hover:opacity-100"
-                  aria-label="Remover"
+            {images.map((img, i) =>
+              img.removed ? null : (
+                <div
+                  key={i}
+                  className="group relative aspect-square overflow-hidden rounded-lg border bg-muted"
                 >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            ))}
+                  {img.previewUrl && (
+                    <img
+                      loading="lazy"
+                      decoding="async"
+                      src={img.previewUrl}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                  {i === 0 && (
+                    <span className="absolute left-1 top-1 rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
+                      Capa
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => removeImage(i)}
+                    className="absolute right-1 top-1 rounded-full bg-background/90 p-1 opacity-0 shadow transition-opacity group-hover:opacity-100"
+                    aria-label="Remover"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ),
+            )}
             <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed text-muted-foreground hover:border-primary hover:text-primary">
               <input
                 type="file"
@@ -372,8 +475,14 @@ export function ProductForm({
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="name">Nome</Label>
-            <Input id="name" maxLength={200} {...register("name")} aria-invalid={!!errors.name} />
-            {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
+            <Input
+              id="name"
+              maxLength={200}
+              {...register("name")}
+              aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? "name-error" : undefined}
+            />
+            <FieldError id="name" message={errors.name?.message} />
           </div>
 
           <div className="space-y-1.5">
@@ -408,12 +517,22 @@ export function ProductForm({
               rows={2}
               maxLength={300}
               {...register("short_description")}
+              aria-invalid={!!errors.short_description}
+              aria-describedby={errors.short_description ? "short_description-error" : undefined}
             />
+            <FieldError id="short_description" message={errors.short_description?.message} />
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="description">Descrição completa</Label>
-            <Textarea id="description" rows={6} {...register("description")} />
+            <Textarea
+              id="description"
+              rows={6}
+              {...register("description")}
+              aria-invalid={!!errors.description}
+              aria-describedby={errors.description ? "description-error" : undefined}
+            />
+            <FieldError id="description" message={errors.description?.message} />
           </div>
         </CardContent>
       </Card>
@@ -442,7 +561,16 @@ export function ProductForm({
           {!priceOnRequest && (
             <div className="space-y-1.5">
               <Label htmlFor="price">Preço (R$)</Label>
-              <Input id="price" type="text" placeholder="Ex: 15.90" {...register("price")} />
+              <Input
+                id="price"
+                type="text"
+                inputMode="decimal"
+                placeholder="Ex: 15.90"
+                {...register("price")}
+                aria-invalid={!!errors.price}
+                aria-describedby={errors.price ? "price-error" : undefined}
+              />
+              <FieldError id="price" message={errors.price?.message} />
             </div>
           )}
           {!priceOnRequest && (
@@ -451,9 +579,13 @@ export function ProductForm({
               <Input
                 id="promo_price"
                 type="text"
+                inputMode="decimal"
                 placeholder="Ex: 12.90"
                 {...register("promo_price")}
+                aria-invalid={!!errors.promo_price}
+                aria-describedby={errors.promo_price ? "promo_price-error" : undefined}
               />
+              <FieldError id="promo_price" message={errors.promo_price?.message} />
               <p className="text-xs text-muted-foreground">
                 Se preenchido, o produto aparece em <strong>/ofertas</strong> com o desconto
                 calculado automaticamente.
@@ -468,7 +600,12 @@ export function ProductForm({
                 type="number"
                 min={1}
                 {...register("min_order_quantity")}
+                aria-invalid={!!errors.min_order_quantity}
+                aria-describedby={
+                  errors.min_order_quantity ? "min_order_quantity-error" : undefined
+                }
               />
+              <FieldError id="min_order_quantity" message={errors.min_order_quantity?.message} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="production_time_days">Prazo de produção (dias)</Label>
@@ -477,6 +614,14 @@ export function ProductForm({
                 type="number"
                 min={1}
                 {...register("production_time_days")}
+                aria-invalid={!!errors.production_time_days}
+                aria-describedby={
+                  errors.production_time_days ? "production_time_days-error" : undefined
+                }
+              />
+              <FieldError
+                id="production_time_days"
+                message={errors.production_time_days?.message}
               />
             </div>
           </div>
@@ -557,7 +702,10 @@ export function ProductForm({
               type="url"
               placeholder="https://www.youtube.com/watch?v=..."
               {...register("video_url")}
+              aria-invalid={!!errors.video_url}
+              aria-describedby={errors.video_url ? "video_url-error" : undefined}
             />
+            <FieldError id="video_url" message={errors.video_url?.message} />
           </div>
         </CardContent>
       </Card>
