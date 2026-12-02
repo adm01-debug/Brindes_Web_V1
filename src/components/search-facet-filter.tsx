@@ -40,7 +40,10 @@ export function SearchFacetFilter({ selected, onChange, className }: SearchFacet
           .select("id, slug, name, sort_order")
           .eq("is_active", true)
           .neq("slug", "categoria")
-          .order("sort_order", { ascending: true }),
+          // `slug` desempata: dois eixos já ficaram com o mesmo sort_order, e
+          // ordenar só por ele deixava a ordem dos filtros indefinida.
+          .order("sort_order", { ascending: true })
+          .order("slug", { ascending: true }),
         supabase
           .from("facet_terms")
           .select("id, axis_id, slug, name, sort_order")

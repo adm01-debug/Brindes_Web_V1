@@ -144,6 +144,15 @@ export const Route = createFileRoute("/api/public/hooks/indexnow")({
               .limit(MAX_URLS),
           ]);
 
+          // Erro de consulta NÃO pode virar "nenhuma alteração na janela".
+          // Era o que acontecia: `products.data ?? []` descartava o erro, a
+          // lista saía vazia e o endpoint respondia
+          // `{ ok: true, submitted: 0, reason: "nenhuma alteração na janela" }`
+          // — indistinguível de "deu tudo certo e não havia novidade". Numa
+          // queda de banco, a indexação simplesmente parava em silêncio.
+          if (products.error) throw products.error;
+          if (companies.error) throw companies.error;
+
           const urlList = [
             ...(products.data ?? []).map((p) => `${SITE_URL}/produto/${p.id}`),
             ...(companies.data ?? [])

@@ -47,6 +47,24 @@ export const Route = createFileRoute("/sitemap-vitrines.xml")({
               .limit(500),
           ]);
 
+          // Qualquer consulta que falhe derruba para o `xmlFallback` do catch.
+          // Antes o `.data ?? []` descartava o erro e o sitemap era servido
+          // PARCIAL com HTTP 200 — para o buscador, isso não é "falhou", é "as
+          // URLs que faltam não existem mais", e ele as remove do índice.
+          for (const [rotulo, res] of [
+            ["categorias", categoriesRes],
+            ["datas", datesRes],
+            ["facetas", facetsRes],
+            ["contagens", countsRes],
+            ["kits", kitsRes],
+          ] as const) {
+            if (res.error) {
+              throw Object.assign(new Error(`sitemap-vitrines: falha em ${rotulo}`), {
+                cause: res.error,
+              });
+            }
+          }
+
           const entries: string[] = [];
 
           for (const c of categoriesRes.data ?? []) {

@@ -82,7 +82,9 @@ export function FacetsPicker({
           .from("facet_axes")
           .select("id, slug, name, sort_order")
           .eq("is_active", true)
-          .order("sort_order"),
+          // Desempate por slug: ver comentário em search-facet-filter.tsx.
+          .order("sort_order")
+          .order("slug"),
         supabase
           .from("facet_terms")
           .select("id, slug, name, axis_id")

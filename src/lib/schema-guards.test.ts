@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { FACET_AXES, FACET_AXIS_HUB } from "@/lib/facets";
 
 /**
  * Lint estático das migrations — roda sem banco.
@@ -157,6 +158,68 @@ describe("buckets de storage", () => {
       .map((m) => m[0])
       .join("\n");
     expect(inserts).not.toMatch(/,\s*true\s*,/);
+  });
+});
+
+describe("eixos de faceta", () => {
+  /**
+   * Dois problemas reais vindos de trabalho incremental:
+   *
+   * 1. O eixo "tipo" foi adicionado por uma migration POSTERIOR já com
+   *    `sort_order = 40`, valor que "data" usava. Com as consultas ordenando só
+   *    por sort_order, a ordem dos filtros ficava indefinida — o Postgres
+   *    devolve na ordem que quiser e ela muda entre execuções.
+   * 2. O mapa eixo -> caminho público existe em TRÊS lugares: a coluna
+   *    `facet_axes.hub_path`, a constante `FACET_AXIS_HUB` (que o app usa) e,
+   *    antes, uma segunda constante literal no sitemap. O teste trava a
+   *    divergência entre o código e o que as migrations semeiam.
+   */
+
+  /** Estado final de cada eixo: o seed, com os UPDATE posteriores aplicados. */
+  function eixosDasMigrations(): Map<string, { hubPath: string; sortOrder: number }> {
+    const eixos = new Map<string, { hubPath: string; sortOrder: number }>();
+
+    // Tuplas do seed: ('slug', 'Nome', '/caminho', 'titulo', 'descricao', N[, bool])
+    const tupla =
+      /\(\s*'([a-z]+)'\s*,\s*'[^']*'\s*,\s*'(\/[a-z0-9-]+)'\s*,[\s\S]*?,\s*(\d+)\s*(?:,\s*(?:true|false)\s*)?\)/gi;
+    for (const m of SQL.matchAll(tupla)) {
+      eixos.set(m[1].toLowerCase(), { hubPath: m[2], sortOrder: Number(m[3]) });
+    }
+
+    // UPDATE de ordem aplicado depois.
+    const upd =
+      /UPDATE\s+public\.facet_axes\s+SET\s+sort_order\s*=\s*(\d+)[\s\S]*?slug\s*=\s*'([a-z]+)'/gi;
+    for (const m of SQL.matchAll(upd)) {
+      const atual = eixos.get(m[2].toLowerCase());
+      if (atual) atual.sortOrder = Number(m[1]);
+    }
+    return eixos;
+  }
+
+  const EIXOS = eixosDasMigrations();
+
+  it("as migrations semeiam os eixos esperados", () => {
+    expect([...EIXOS.keys()].sort()).toEqual([...FACET_AXES].sort());
+  });
+
+  it.each([...FACET_AXES])("o hub_path de %s no banco casa com FACET_AXIS_HUB", (eixo) => {
+    const doBanco = EIXOS.get(eixo);
+    expect(doBanco, `eixo "${eixo}" não aparece no seed das migrations`).toBeDefined();
+    expect(
+      doBanco!.hubPath,
+      `facet_axes.hub_path de "${eixo}" divergiu de FACET_AXIS_HUB em src/lib/facets.ts`,
+    ).toBe(FACET_AXIS_HUB[eixo]);
+  });
+
+  it("nenhum par de eixos termina com o mesmo sort_order", () => {
+    const ordens = [...EIXOS.entries()].map(([slug, v]) => ({ slug, ordem: v.sortOrder }));
+    const repetidos = ordens.filter(
+      (a, _i, todos) => todos.filter((b) => b.ordem === a.ordem).length > 1,
+    );
+    expect(
+      repetidos.map((r) => `${r.slug}=${r.ordem}`),
+      "eixos com sort_order repetido deixam a ordem dos filtros indefinida",
+    ).toEqual([]);
   });
 });
 
