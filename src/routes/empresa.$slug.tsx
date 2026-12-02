@@ -24,13 +24,26 @@ import {
   Package,
 } from "lucide-react";
 
+/**
+ * Colunas que a página usa — e NUNCA `select("*")`.
+ *
+ * `companies` tem grant POR COLUNA para o papel `anon`: uma lista branca de 21
+ * colunas que deixa `cnpj`, `owner_id` e `rejection_reason` de fora, de
+ * propósito. Com `select("*")` o PostgREST pede todas as colunas, o Postgres
+ * recusa com 42501 ("permission denied for table companies") e a página da
+ * empresa — a mais importante do portal para um fornecedor — respondia 500.
+ * Confirmado no banco de produção.
+ */
+const COMPANY_PUBLIC_FIELDS =
+  "id, slug, name, tagline, description, logo_url, banner_url, email, phone, whatsapp, website, instagram, facebook, linkedin, city, state, status";
+
 const companyQueryOptions = (slug: string) =>
   queryOptions({
     queryKey: ["company", slug],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("companies")
-        .select("*")
+        .select(COMPANY_PUBLIC_FIELDS)
         .eq("slug", slug)
         .eq("status", "approved")
         .maybeSingle();
@@ -174,7 +187,7 @@ function CompanyPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("companies")
-        .select("*")
+        .select(COMPANY_PUBLIC_FIELDS)
         .eq("slug", slug)
         .eq("status", "approved")
         .maybeSingle();
