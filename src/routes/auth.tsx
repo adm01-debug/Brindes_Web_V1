@@ -3,6 +3,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { safeInternalPath } from "@/lib/safe-redirect";
 import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,10 @@ import { Package2, Loader2 } from "lucide-react";
 
 const searchSchema = z.object({
   mode: z.enum(["signin", "signup"]).optional(),
-  next: z.string().startsWith("/").max(500).optional(),
+  // Só o formato básico aqui; quem decide se o destino é interno é o
+  // `safeInternalPath` nos dois pontos de uso. `startsWith("/")` sozinho
+  // aceitava `//evil.tld/x` (protocol-relative) e virava redirect aberto.
+  next: z.string().max(500).optional(),
 });
 
 export const Route = createFileRoute("/auth")({
@@ -29,7 +33,9 @@ export const Route = createFileRoute("/auth")({
   }),
   beforeLoad: async ({ search }) => {
     const { data } = await supabase.auth.getSession();
-    if (data.session) throw redirect({ to: (search.next as "/painel") ?? "/painel" });
+    // O cast existe porque o destino é dinâmico e não pode ser uma das rotas
+    // tipadas em tempo de compilação; `safeInternalPath` é a validação real.
+    if (data.session) throw redirect({ to: safeInternalPath(search.next) as "/painel" });
   },
   component: AuthPage,
 });
@@ -92,7 +98,7 @@ function translateAuthError(message: string): string {
 function AuthPage() {
   const { mode, next } = useSearch({ from: "/auth" });
   const navigate = useNavigate();
-  const goNext = () => navigate({ to: (next as "/painel") ?? "/painel" });
+  const goNext = () => navigate({ to: safeInternalPath(next) as "/painel" });
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [signupPassword, setSignupPassword] = useState("");
