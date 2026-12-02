@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isHttpUrl } from "@/lib/safe-url";
 
 const trimmedString = (min: number, max: number, label: string) =>
   z
@@ -40,7 +41,15 @@ export const productSchema = z
     promo_price: z.number().min(0, "Preço promocional não pode ser negativo.").nullable(),
     is_clearance: z.boolean(),
     is_unusual: z.boolean(),
-    video_url: z.string().trim().url("URL de vídeo inválida.").max(500).nullable(),
+    // `.url()` do Zod aceita javascript:, data:, vbscript: e file: — ver
+    // src/lib/safe-url.ts. Este campo acaba num `href` da página pública do
+    // produto, então esquema executável aqui é XSS armazenado.
+    video_url: z
+      .string()
+      .trim()
+      .max(500)
+      .refine(isHttpUrl, "Informe uma URL de vídeo começando com http:// ou https://")
+      .nullable(),
   })
   .refine((v) => v.promo_price == null || v.price == null || v.promo_price < v.price, {
     path: ["promo_price"],

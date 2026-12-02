@@ -10,6 +10,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { Card, CardContent } from "@/components/ui/card";
 import { CompanyReviews, CompanyRatingSummary } from "@/components/company-reviews";
 import { mediaUrl } from "@/lib/portal";
+import { isHttpUrl, socialUrl } from "@/lib/safe-url";
 import {
   Building2,
   MapPin,
@@ -349,7 +350,7 @@ function CompanyPage() {
                         </a>
                       </li>
                     )}
-                    {company.website && (
+                    {company.website && isHttpUrl(company.website) && (
                       <li className="flex items-center gap-2">
                         <Globe className="h-4 w-4 text-muted-foreground" />
                         <a
@@ -363,12 +364,14 @@ function CompanyPage() {
                       </li>
                     )}
                   </ul>
-                  {(company.instagram || company.facebook || company.linkedin) && (
+                  {(socialUrl("instagram", company.instagram) ||
+                    socialUrl("facebook", company.facebook) ||
+                    socialUrl("linkedin", company.linkedin)) && (
                     <div className="mt-4 flex gap-2">
-                      {company.instagram && (
+                      {socialUrl("instagram", company.instagram) && (
                         <Button variant="outline" size="icon" asChild>
                           <a
-                            href={company.instagram}
+                            href={socialUrl("instagram", company.instagram) ?? undefined}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label="Instagram"
@@ -377,10 +380,10 @@ function CompanyPage() {
                           </a>
                         </Button>
                       )}
-                      {company.facebook && (
+                      {socialUrl("facebook", company.facebook) && (
                         <Button variant="outline" size="icon" asChild>
                           <a
-                            href={company.facebook}
+                            href={socialUrl("facebook", company.facebook) ?? undefined}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label="Facebook"
@@ -389,10 +392,10 @@ function CompanyPage() {
                           </a>
                         </Button>
                       )}
-                      {company.linkedin && (
+                      {socialUrl("linkedin", company.linkedin) && (
                         <Button variant="outline" size="icon" asChild>
                           <a
-                            href={company.linkedin}
+                            href={socialUrl("linkedin", company.linkedin) ?? undefined}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label="LinkedIn"

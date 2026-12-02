@@ -1,5 +1,6 @@
 import { ExternalLink, PlayCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { isHttpUrl } from "@/lib/safe-url";
 
 /**
  * Converte uma URL pública de vídeo em uma URL de embed segura.
@@ -64,7 +65,14 @@ export function ProductVideo({ url, title }: { url: string | null | undefined; t
               allowFullScreen
             />
           </div>
-        ) : (
+        ) : isHttpUrl(url) ? (
+          /*
+            Provedor não reconhecido: nada de iframe, mas o link externo é
+            legítimo. O `isHttpUrl` é a segunda barreira — sem ele, um
+            `video_url` com esquema `javascript:` gravado por um vendedor
+            viraria XSS armazenado no clique de qualquer comprador, porque o
+            `.url()` do Zod aceitava esse valor na gravação.
+          */
           <a
             href={url}
             target="_blank"
@@ -73,6 +81,8 @@ export function ProductVideo({ url, title }: { url: string | null | undefined; t
           >
             Assistir ao vídeo <ExternalLink className="h-3.5 w-3.5" aria-hidden />
           </a>
+        ) : (
+          <p className="text-sm text-muted-foreground">Vídeo indisponível.</p>
         )}
       </CardContent>
     </Card>

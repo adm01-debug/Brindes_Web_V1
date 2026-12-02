@@ -21,6 +21,7 @@ import {
 import { AlertCircle, ChevronLeft, ChevronRight, History, Package, Search, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SearchFacetFilter, MAX_SEARCH_FACETS } from "@/components/search-facet-filter";
+import { searchPatch } from "@/lib/search-state";
 
 /**
  * Todos os filtros são OPCIONAIS na URL. Aplicar `.default()` aqui faria o
@@ -388,7 +389,10 @@ function SearchPage() {
   };
 
   const setFilter = <K extends keyof SearchState>(key: K, value: SearchState[K]) => {
-    applySearch({ [key]: value, page: 1 } as Partial<SearchState>);
+    // `searchPatch` decide se o patch reseta a página. Ver src/lib/search-state.ts:
+    // montar `{ [key]: value, page: 1 }` aqui fazia a paginação nunca sair da
+    // página 1, porque com key === "page" o literal sobrescrevia o valor.
+    applySearch(searchPatch(key, value) as Partial<SearchState>);
   };
 
   /** Aplica a nova seleção de vitrines na URL (fonte de verdade do filtro). */
