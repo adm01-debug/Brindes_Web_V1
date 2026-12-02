@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect, useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { safeInternalPath } from "@/lib/safe-redirect";

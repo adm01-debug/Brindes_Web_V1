@@ -14,6 +14,8 @@ const BASE = "https://brinde-gallery.lovable.app";
 const categoryQO = (slug: string) =>
   queryOptions({
     queryKey: ["category-meta", slug],
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("categories")
@@ -28,6 +30,8 @@ const categoryQO = (slug: string) =>
 const suppliersQO = (slug: string) =>
   queryOptions({
     queryKey: ["compare-suppliers", slug],
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("compare_suppliers_by_category", {
         _category_slug: slug,

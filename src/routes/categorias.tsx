@@ -11,6 +11,8 @@ const CATEGORIAS_URL = "https://brinde-gallery.lovable.app/categorias";
 const categoriasQueryOptions = () =>
   queryOptions({
     queryKey: ["categorias-hub"],
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("categories")

@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { supabase } from "@/integrations/supabase/client";
 
 const SearchSchema = z.object({

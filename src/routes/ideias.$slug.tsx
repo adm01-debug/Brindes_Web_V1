@@ -37,6 +37,8 @@ type RpcRow = {
 const intentProductsQO = (intent: Intent) =>
   queryOptions({
     queryKey: ["intent-products", intent.slug],
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("search_products", {
         _q: intent.query || undefined,

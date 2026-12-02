@@ -107,6 +107,8 @@ export type FacetProductsPage = {
 export const facetProductsQO = (termId: string, page = 1) =>
   queryOptions({
     queryKey: ["facet-products", termId, page],
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<FacetProductsPage> => {
       const safePage = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
       const from = (safePage - 1) * FACET_PAGE_SIZE;

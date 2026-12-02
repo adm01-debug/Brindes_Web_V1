@@ -11,6 +11,8 @@ import { Tag, ArrowRight } from "lucide-react";
 const categoryQueryOptions = (slug: string) =>
   queryOptions({
     queryKey: ["category", slug],
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("categories")
@@ -26,6 +28,8 @@ const categoryProductsQueryOptions = (categoryId: string | undefined) =>
   queryOptions({
     queryKey: ["category-products", categoryId],
     enabled: !!categoryId,
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       if (!categoryId) return [];
       const { data, error } = await supabase

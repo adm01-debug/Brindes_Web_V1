@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z, type zt } from "@/lib/zod";
 
 /**
  * Limite espelhado do trigger `product_facets_limit` no banco.
@@ -35,7 +35,7 @@ export const facetSelectionSchema = z
   .array(z.string().uuid("Faceta inválida."))
   .max(MAX_FACETS_PER_PRODUCT, `Máximo de ${MAX_FACETS_PER_PRODUCT} marcações por produto.`);
 
-export type FacetSelection = z.infer<typeof facetSelectionSchema>;
+export type FacetSelection = zt.infer<typeof facetSelectionSchema>;
 
 /**
  * Remove duplicatas preservando a ordem de seleção.

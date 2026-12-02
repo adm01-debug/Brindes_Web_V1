@@ -39,6 +39,8 @@ export type CommemorativeDate = {
 
 export const datesQueryOptions = queryOptions({
   queryKey: ["commemorative-dates"],
+  // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+  staleTime: 5 * 60 * 1000,
   queryFn: async (): Promise<CommemorativeDate[]> => {
     const { data, error } = await supabase
       .from("commemorative_dates")

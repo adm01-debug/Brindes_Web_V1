@@ -170,6 +170,12 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
         {nonce ? (
           <script
+            // O browser APAGA o conteúdo do atributo `nonce` depois de
+            // processar o elemento (nonce hiding do CSP), então na hidratação o
+            // React lê `nonce=""` e acusa divergência em toda página. É
+            // inerente a script com nonce no SSR, não defeito nosso: o valor
+            // continua valendo e `window.__CSP_NONCE__` é setado logo abaixo.
+            suppressHydrationWarning
             nonce={nonce}
             dangerouslySetInnerHTML={{
               __html: `window.__CSP_NONCE__=${JSON.stringify(nonce)};`,

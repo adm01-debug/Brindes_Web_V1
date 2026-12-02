@@ -39,6 +39,9 @@ import { normalizeTiers, lowestTierPrice, highestTierPrice } from "@/lib/price-t
 const productQueryOptions = (id: string) =>
   queryOptions({
     queryKey: ["product", id],
+    // Preço importa, então 60 s. Sem staleTime, o prefetch no hover do
+    // card refaria a consulta a cada passagem do mouse.
+    staleTime: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
@@ -265,45 +268,7 @@ export const Route = createFileRoute("/produto/$id")({
 
 function ProductPage() {
   const { id } = Route.useParams();
-  const {
-    data: product,
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: ["product", id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("products")
-        .select(
-          `
-          *,
-          company:companies!inner(id, slug, name, status, whatsapp, phone, email, logo_url),
-          images:product_images(id, url, sort_order),
-          variants:product_variants(id, name, attributes, price_adjustment)
-        `,
-        )
-        .eq("id", id)
-        // Sem filtro de visibilidade aqui, de propósito: quem decide é a RLS.
-        //
-        // Antes a consulta exigia `is_active`, `moderation_status = approved` e
-        // empresa aprovada. O resultado é que o botão "Ver" da moderação, no
-        // painel admin, SEMPRE caía em notFound — justamente nos produtos que o
-        // admin precisa olhar para aprovar ou rejeitar. O dono também não
-        // conseguia pré-visualizar o próprio produto antes de ser aprovado.
-        //
-        // A policy pública de `products` já exige
-        // `is_active AND deleted_at IS NULL AND moderation_status = 'approved'`
-        // e empresa aprovada, então para visitante anônimo nada muda: a linha
-        // não volta e a rota responde 404. Se a linha VOLTA e não está
-        // publicada, então quem está olhando só pode ser o dono ou um admin —
-        // e aí a página se identifica como pré-visualização (ver o banner e o
-        // `noindex` abaixo).
-        .is("deleted_at", null)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
+  const { data: product, isLoading, isError } = useQuery(productQueryOptions(id));
 
   const { track } = useRecentlyViewed();
 

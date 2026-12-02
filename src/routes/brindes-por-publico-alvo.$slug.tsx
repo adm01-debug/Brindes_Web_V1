@@ -3,7 +3,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { FacetTermPage } from "@/components/facet-term-page";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { facetTermQO, facetProductsQO } from "@/lib/facet-queries";
 import { facetTermHead } from "@/lib/facet-seo";
 

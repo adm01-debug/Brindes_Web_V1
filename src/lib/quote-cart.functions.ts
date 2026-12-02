@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const QuoteCartItemSchema = z.object({

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { withRetry } from "@/lib/fetch-retry";
 import { getClientIp } from "@/lib/client-ip";
 

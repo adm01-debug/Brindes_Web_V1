@@ -41,6 +41,8 @@ function bucketOf(name: string): string {
 
 const companiesAZQueryOptions = queryOptions({
   queryKey: ["empresas-a-z"],
+  // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+  staleTime: 5 * 60 * 1000,
   queryFn: async (): Promise<CompanyIndexItem[]> => {
     const { data, error } = await supabase
       .from("companies")

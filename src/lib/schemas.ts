@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z, type zt } from "@/lib/zod";
 import { isHttpUrl } from "@/lib/safe-url";
 
 const trimmedString = (min: number, max: number, label: string) =>
@@ -21,7 +21,7 @@ export const leadSchema = z.object({
   message: trimmedString(10, 2000, "Mensagem"),
 });
 
-export type LeadInput = z.infer<typeof leadSchema>;
+export type LeadInput = zt.infer<typeof leadSchema>;
 
 export const productSchema = z
   .object({
@@ -60,7 +60,7 @@ export const productSchema = z
     message: "Não é possível usar preço promocional com preço sob consulta.",
   });
 
-export type ProductInput = z.infer<typeof productSchema>;
+export type ProductInput = zt.infer<typeof productSchema>;
 
 /** Faixa de preço por quantidade (linha da tabela `product_price_tiers`). */
 export const priceTierSchema = z
@@ -86,7 +86,7 @@ export const priceTierSchema = z
     message: "A quantidade final deve ser maior que a inicial.",
   });
 
-export type PriceTierInput = z.infer<typeof priceTierSchema>;
+export type PriceTierInput = zt.infer<typeof priceTierSchema>;
 
 export const companySchema = z.object({
   name: trimmedString(2, 150, "Nome da empresa"),
@@ -98,4 +98,4 @@ export const companySchema = z.object({
   state: z.string().trim().max(2).nullable(),
 });
 
-export type CompanyInput = z.infer<typeof companySchema>;
+export type CompanyInput = zt.infer<typeof companySchema>;

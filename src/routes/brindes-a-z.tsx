@@ -42,6 +42,8 @@ function bucketOf(name: string): string {
 
 const azQueryOptions = queryOptions({
   queryKey: ["brindes-a-z"],
+  // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+  staleTime: 5 * 60 * 1000,
   queryFn: async (): Promise<IndexItem[]> => {
     const [productsRes, categoriesRes] = await Promise.all([
       supabase

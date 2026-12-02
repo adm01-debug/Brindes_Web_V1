@@ -40,6 +40,9 @@ const COMPANY_PUBLIC_FIELDS =
 const companyQueryOptions = (slug: string) =>
   queryOptions({
     queryKey: ["company", slug],
+    // Perfil de empresa muda pouco. Sem staleTime, o prefetch no hover do
+    // card refaria a consulta a cada passagem do mouse.
+    staleTime: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("companies")
@@ -178,23 +181,7 @@ export const Route = createFileRoute("/empresa/$slug")({
 
 function CompanyPage() {
   const { slug } = Route.useParams();
-  const {
-    data: company,
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: ["company", slug],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("companies")
-        .select(COMPANY_PUBLIC_FIELDS)
-        .eq("slug", slug)
-        .eq("status", "approved")
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
+  const { data: company, isLoading, isError } = useQuery(companyQueryOptions(slug));
 
   const { data: products } = useQuery({
     queryKey: ["company-products", company?.id],

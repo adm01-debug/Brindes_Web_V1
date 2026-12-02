@@ -22,6 +22,8 @@ const SELECT = `
 
 const unusualQueryOptions = queryOptions({
   queryKey: ["showcase", "inusitados"],
+  // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+  staleTime: 5 * 60 * 1000,
   queryFn: async (): Promise<ShowcaseProduct[]> => {
     const { data, error } = await supabase
       .from("products")

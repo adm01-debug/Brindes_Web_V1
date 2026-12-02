@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { z } from "zod";
+import { z, type zt } from "@/lib/zod";
 import { ArrowLeft, Send, Package, Trash2, ShieldAlert } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -49,7 +49,7 @@ const customerSchema = z.object({
   website: z.string().max(0, "Campo inválido.").optional(), // honeypot
 });
 
-type CustomerInput = z.infer<typeof customerSchema>;
+type CustomerInput = zt.infer<typeof customerSchema>;
 
 function groupByCompany(items: QuoteCartItem[]) {
   const groups = new Map<string, { company_name: string | null; items: QuoteCartItem[] }>();

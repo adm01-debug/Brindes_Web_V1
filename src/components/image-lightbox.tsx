@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -22,6 +22,8 @@ export function ImageLightbox({
 }: ImageLightboxProps) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
   const total = images.length;
   const go = useCallback(
@@ -36,15 +38,48 @@ export function ImageLightbox({
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+
+    // `aria-modal` promete ao leitor de tela que o foco está preso aqui. Sem
+    // isso, o Tab seguia para a página atrás do overlay — o usuário de teclado
+    // ficava navegando um conteúdo que não vê.
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onOpenChange(false);
-      else if (e.key === "ArrowRight") go(1);
-      else if (e.key === "ArrowLeft") go(-1);
+      if (e.key === "Escape") {
+        onOpenChange(false);
+        return;
+      }
+      if (e.key === "ArrowRight") {
+        go(1);
+        return;
+      }
+      if (e.key === "ArrowLeft") {
+        go(-1);
+        return;
+      }
+      if (e.key !== "Tab") return;
+
+      const focusables = containerRef.current?.querySelectorAll<HTMLElement>("button");
+      if (!focusables || focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || !containerRef.current?.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !containerRef.current?.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
+      // Devolve o foco ao gatilho (a miniatura), senão ele volta para o <body>
+      // e o próximo Tab recomeça do topo da página.
+      previouslyFocused?.focus();
     };
   }, [open, go, onOpenChange]);
 
@@ -54,6 +89,8 @@ export function ImageLightbox({
 
   return createPortal(
     <div
+      ref={containerRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={`Visualização ampliada: ${alt}`}
@@ -61,6 +98,7 @@ export function ImageLightbox({
       onClick={() => onOpenChange(false)}
     >
       <button
+        ref={closeRef}
         type="button"
         onClick={(e) => {
           e.stopPropagation();
@@ -105,6 +143,8 @@ export function ImageLightbox({
       <img
         src={current}
         alt={alt}
+        loading="eager"
+        decoding="async"
         onClick={(e) => e.stopPropagation()}
         className={cn(
           "max-h-[90vh] max-w-[95vw] object-contain select-none",

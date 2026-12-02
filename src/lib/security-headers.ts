@@ -1,16 +1,6 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
-import { generateNonce, setServerNonce } from "./csp-nonce";
-
-// Hashes SHA-256 (base64) dos scripts inline conhecidos do __root.tsx.
-// Se qualquer um dos scripts mudar, o CSP Report-Only sinaliza a violação
-// e atualizamos os hashes abaixo (recalcular com sha256 + base64).
-const INLINE_SCRIPT_HASHES = [
-  // snippet anti-FOUC de tema
-  "'sha256-XvA8A6mBO2g/n+D/Z6fzuk+pB4BRqMEJ3x9AU/oTQcc='",
-  // JSON-LD (Organization + WebSite)
-  "'sha256-HPnO0rIIA3R1Q4tIc79pFjqs3OQhKucnSq+i/bOJhN8='",
-].join(" ");
+import { ensureCspNonce } from "./csp-nonce";
 
 const CONNECT_SRC =
   "'self' https://*.supabase.co wss://*.supabase.co https://*.lovable.app https://*.lovable.dev";
@@ -43,32 +33,35 @@ function baseDirectives(nonce: string): string[] {
     "media-src 'self' data: blob: https:",
     "worker-src 'self' blob:",
     "manifest-src 'self'",
-    "upgrade-insecure-requests",
     `report-uri ${REPORT_ENDPOINT}`,
     `report-to ${REPORT_TO_GROUP}`,
   ];
 }
 
+// `upgrade-insecure-requests` só vale na política APLICADA: numa Report-Only o
+// browser a ignora e registra um erro de console em toda página.
+const UPGRADE = "upgrade-insecure-requests";
+
 // ---------------------------------------------------------------------------
-// Política ENFORCED (aplicada de fato pelo browser).
+// Política APLICADA.
 //
-// Contexto crítico: o TanStack Start injeta scripts inline de bootstrap
-// (`window.$_TSR`, dados serializados do SSR) cujo conteúdo varia por request
-// e para os quais o framework ainda NÃO expõe um ponto de extensão de nonce.
-// Pela especificação de CSP, a presença de qualquer nonce ou hash em
-// `script-src` faz o browser IGNORAR `'unsafe-inline'` — e `'strict-dynamic'`
-// invalida ainda `'self'` e as allowlists de host. O resultado prático de uma
-// política nonce/strict-dynamic aqui é: bootstrap bloqueado -> hidratação
-// falha -> o React remove o <head> renderizado no servidor (título e meta
-// somem) e a página vira HTML estático sem interatividade.
+// `script-src` usa nonce + 'strict-dynamic' e NÃO tem 'unsafe-inline'. Isso é
+// o que impede que HTML injetado execute script, que é o ponto de um CSP.
 //
-// Portanto a política aplicada não carrega nonce nem hash em `script-src`.
-// Ela continua bloqueando o que mais importa: origens de script de terceiros
-// (`'self' https:` sem hosts arbitrários de dados), `eval` (ausência de
-// 'unsafe-eval'), `object-src 'none'`, `base-uri`/`form-action` travados e
-// frames restritos. A política nonce completa permanece em Report-Only, de
-// onde colhemos telemetria e para onde migramos assim que o framework
-// suportar nonce nos scripts de bootstrap.
+// Isso só funciona porque TODO script da resposta é assinado com o nonce do
+// request: os de bootstrap do TanStack (`<Scripts />` e `<HeadContent />` leem
+// `router.options.ssr.nonce`), os que o React emite ao resolver boundaries de
+// streaming (o framework repassa o nonce para `renderToReadableStream`), o
+// `modulepreload` do entry e o nosso `window.__CSP_NONCE__`. Medido no build
+// de produção: 7 de 7 tags `<script>` com nonce, e a hidratação sobrevive à
+// política em `/`, `/kits`, `/empresas`, `/buscar` e `/produto/$id`.
+//
+// `style-src` CONTINUA com 'unsafe-inline', e o motivo é concreto: o `sonner`
+// (toasts) injeta ~15 KB de CSS com `createElement('style')` sem nonce e não
+// expõe nenhuma prop para isso. Com `style-src-elem 'nonce-...'` os toasts
+// perdem todo o estilo. Enquanto o sonner não aceitar nonce, apertar styles
+// trocaria XSS por UI quebrada — e ataque via style exige XSS prévio, que é
+// justamente o que `script-src` agora barra.
 // ---------------------------------------------------------------------------
 function enforcedCsp(nonce: string): string {
   const base = baseDirectives(nonce).map((d) =>
@@ -78,29 +71,22 @@ function enforcedCsp(nonce: string): string {
         ? "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com"
         : d,
   );
-  return [...base, "script-src 'self' 'unsafe-inline'"].join("; ");
-}
-
-// Report-Only: alvo de migração (nonce + strict-dynamic + hashes conhecidos).
-// Não bloqueia nada; alimenta /api/public/hooks/csp-report.
-function reportOnlyCsp(nonce: string): string {
-  return [
-    ...baseDirectives(nonce),
-    `script-src 'self' 'strict-dynamic' 'nonce-${nonce}' ${INLINE_SCRIPT_HASHES}`,
-  ].join("; ");
+  return [...base, UPGRADE, `script-src 'self' 'strict-dynamic' 'nonce-${nonce}'`].join("; ");
 }
 
 /**
  * Injeta headers de segurança na resposta HTML raiz.
- * - Server: usa setResponseHeader do runtime SSR e gera nonce por request.
+ * - Server: usa setResponseHeader do runtime SSR.
  * - Client: no-op (headers HTTP não existem no browser).
  */
 export const applySecurityHeaders = createIsomorphicFn()
   .client(() => {})
   .server(() => {
     try {
-      const nonce = generateNonce();
-      setServerNonce(nonce);
+      // O MESMO nonce que `getRouter()` já entregou ao framework para assinar
+      // os scripts de bootstrap. Gerar outro aqui invalidaria todos eles.
+      const nonce = ensureCspNonce();
+      if (!nonce) return;
 
       setResponseHeader("X-Frame-Options", "SAMEORIGIN");
       setResponseHeader("X-Content-Type-Options", "nosniff");
@@ -120,8 +106,11 @@ export const applySecurityHeaders = createIsomorphicFn()
       // A mesma política vale para preview, produção e domínio próprio: a
       // divergência anterior escondia em preview a quebra de hidratação que
       // acontecia em produção.
+      //
+      // Sem header Report-Only: ele existia para ensaiar a política de nonce,
+      // que agora É a aplicada. Manter os dois duplicaria cada violação em
+      // `security_events` (uma com disposition "enforce", outra "report").
       setResponseHeader("Content-Security-Policy", enforcedCsp(nonce));
-      setResponseHeader("Content-Security-Policy-Report-Only", reportOnlyCsp(nonce));
 
       // Reporting API v1 (Chrome/Edge) — grupo referenciado por `report-to` no CSP.
       setResponseHeader("Reporting-Endpoints", `${REPORT_TO_GROUP}="${REPORT_ENDPOINT}"`);

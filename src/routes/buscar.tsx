@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { z } from "zod";
+import { z, type zt } from "@/lib/zod";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { supabase } from "@/integrations/supabase/client";
 import { SearchAutocomplete } from "@/components/search-autocomplete";
@@ -46,7 +46,7 @@ const searchSchema = z.object({
   page: fallback(z.number().int(), 1).optional(),
 });
 
-type RawSearch = z.infer<typeof searchSchema>;
+type RawSearch = zt.infer<typeof searchSchema>;
 
 /** Valores considerados "vazios": nunca são serializados na URL. */
 const SEARCH_DEFAULTS = {

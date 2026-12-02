@@ -24,6 +24,8 @@ type ListedProduct = {
 const dateQO = (slug: string) =>
   queryOptions({
     queryKey: ["commemorative-date", slug],
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<CommemorativeDate | null> => {
       const { data, error } = await supabase
         .from("commemorative_dates")
@@ -39,6 +41,8 @@ const dateQO = (slug: string) =>
 const dateProductsQO = (date: CommemorativeDate) =>
   queryOptions({
     queryKey: ["commemorative-date-products", date.id],
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<ListedProduct[]> => {
       // 1) Produtos explicitamente marcados para esta data
       const { data: tagged, error: taggedError } = await supabase
