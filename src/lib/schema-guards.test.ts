@@ -124,6 +124,40 @@ describe("handle_new_user — geração do slug da empresa", () => {
   });
 });
 
+describe("buckets de storage", () => {
+  /**
+   * Regressão real: 40 policies em storage.objects referenciavam buckets por
+   * nome e o código subia arquivo em três deles, mas nenhuma migration criava
+   * bucket algum. Num banco novo o schema sobe "sem erro" e todo upload falha.
+   */
+  const referenciados = [
+    ...new Set(
+      [...SQL.matchAll(/bucket_id\s*=\s*'([a-z0-9-]+)'/gi)].map((m) => m[1].toLowerCase()),
+    ),
+  ];
+
+  it("há buckets referenciados por policy", () => {
+    expect(referenciados.length).toBeGreaterThan(0);
+  });
+
+  it.each(referenciados)("bucket %s é criado por alguma migration", (bucket) => {
+    const re = new RegExp(String.raw`'` + bucket + String.raw`'`, "i");
+    const criaBuckets = /INSERT\s+INTO\s+storage\.buckets[\s\S]*?;/gi;
+    const inserts = [...SQL.matchAll(criaBuckets)].map((m) => m[0]).join("\n");
+    expect(
+      inserts,
+      `o bucket "${bucket}" é usado em policy/código mas nenhuma migration o cria — todo upload nele falha num banco novo`,
+    ).toMatch(re);
+  });
+
+  it("nenhum bucket é público (as imagens são servidas pelo proxy /i assinado)", () => {
+    const inserts = [...SQL.matchAll(/INSERT\s+INTO\s+storage\.buckets[\s\S]*?;/gi)]
+      .map((m) => m[0])
+      .join("\n");
+    expect(inserts).not.toMatch(/,\s*true\s*,/);
+  });
+});
+
 describe("RLS habilitada em toda tabela de public", () => {
   const criadas = [
     ...SQL.matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?"?([a-z_]+)"?/gi),
