@@ -1,7 +1,7 @@
 import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
-import { errorResponse } from "./lib/error-page";
+import { errorResponse, isUpstreamUnavailable } from "./lib/error-page";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -20,9 +20,27 @@ async function getServerEntry(): Promise<ServerEntry> {
 
 // h3 swallows in-handler throws into a normal 500 Response with body
 // {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
-async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
+/** Exportada para teste: ver src/lib/ssr-status.test.ts. */
+export async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
   if (response.status < 500) return response;
   const contentType = response.headers.get("content-type") ?? "";
+
+  // Caso 1: o roteador capturou o erro no render e já devolveu a nossa página
+  // pt-BR, mas com 500. Se a causa foi dependência fora do ar, o HTML está
+  // certo e só o status está errado: 503 + Retry-After diz ao crawler "volte
+  // depois", enquanto 500 numa queda longa faz o conteúdo ser tratado como
+  // quebrado. O corpo renderizado é preservado.
+  if (contentType.includes("text/html")) {
+    const captured = consumeLastCapturedError();
+    if (!isUpstreamUnavailable(captured)) return response;
+
+    const headers = new Headers(response.headers);
+    headers.set("retry-after", "30");
+    headers.set("cache-control", "no-store");
+    return new Response(await response.clone().arrayBuffer(), { status: 503, headers });
+  }
+
+  // Caso 2: o h3 engoliu o throw num 500 JSON genérico — não há página alguma.
   if (!contentType.includes("application/json")) return response;
 
   const body = await response.clone().text();

@@ -2,6 +2,7 @@ import { HeadContent, Link, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { reportLovableError } from "@/lib/lovable-error-reporting";
+import { captureSsrError } from "@/lib/error-capture";
 
 /**
  * Boundaries de rota compartilhados.
@@ -18,6 +19,9 @@ import { reportLovableError } from "@/lib/lovable-error-reporting";
  */
 export function RouteErrorBoundary({ error, reset }: { error: Error; reset: () => void }) {
   console.error(error);
+  // No render, não em efeito: efeito não roda no SSR, e é no SSR que o
+  // `server.ts` precisa da causa para decidir entre 500 e 503.
+  captureSsrError(error);
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
