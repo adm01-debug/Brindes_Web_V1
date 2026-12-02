@@ -160,6 +160,71 @@ describe("buckets de storage", () => {
   });
 });
 
+describe("publicação realtime", () => {
+  /**
+   * Regressão real e silenciosa: três das cinco tabelas que o app assina via
+   * `postgres_changes` (notifications, conversations, messages) tinham
+   * `REPLICA IDENTITY FULL` configurado mas nunca entraram na publicação
+   * `supabase_realtime`. Sem estar na publicação, o Postgres não emite as
+   * mudanças: o `.subscribe()` conecta, não dá erro, e nada chega. O chat
+   * interno não recebia mensagem em tempo real.
+   *
+   * O teste lê as tabelas assinadas no próprio código-fonte, então uma
+   * subscrição nova sem a migration correspondente falha aqui.
+   */
+  const SRC = join(import.meta.dirname, "..");
+
+  function tabelasAssinadasNoCodigo(): string[] {
+    const encontradas = new Set<string>();
+    const andar = (dir: string) => {
+      for (const entrada of readdirSync(dir, { withFileTypes: true })) {
+        const caminho = join(dir, entrada.name);
+        if (entrada.isDirectory()) {
+          andar(caminho);
+        } else if (/\.(ts|tsx)$/.test(entrada.name) && !entrada.name.includes(".test.")) {
+          const conteudo = readFileSync(caminho, "utf8");
+          if (!conteudo.includes("postgres_changes")) continue;
+          for (const m of conteudo.matchAll(/table:\s*"([a-z_]+)"/g)) encontradas.add(m[1]);
+        }
+      }
+    };
+    andar(SRC);
+    return [...encontradas].sort();
+  }
+
+  const ASSINADAS = tabelasAssinadasNoCodigo();
+
+  it("há tabelas assinadas para verificar", () => {
+    expect(ASSINADAS.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it.each(ASSINADAS)("%s está na publicação supabase_realtime", (tabela) => {
+    const naPublicacao =
+      new RegExp(
+        String.raw`ALTER\s+PUBLICATION\s+supabase_realtime\s+ADD\s+TABLE\s+public\.` + tabela,
+        "i",
+      ).test(SQL) ||
+      // Forma com DO/IF e `format(... %I)`, usada para ser idempotente: a
+      // tabela aparece numa lista de nomes.
+      new RegExp(String.raw`'` + tabela + String.raw`'`).test(
+        [...SQL.matchAll(/FOREACH[\s\S]*?END \$\$;/g)].map((m) => m[0]).join("\n"),
+      );
+    expect(
+      naPublicacao,
+      `o código assina mudanças de "${tabela}" via postgres_changes, mas nenhuma migration a adiciona à publicação supabase_realtime — a subscrição conecta e nunca recebe evento`,
+    ).toBe(true);
+  });
+
+  it.each(ASSINADAS)("%s tem REPLICA IDENTITY FULL (necessário para filtro por coluna)", (t) => {
+    expect(SQL).toMatch(
+      new RegExp(
+        String.raw`ALTER\s+TABLE\s+public\.` + t + String.raw`\s+REPLICA\s+IDENTITY\s+FULL`,
+        "i",
+      ),
+    );
+  });
+});
+
 describe("RLS habilitada em toda tabela de public", () => {
   const criadas = [
     ...SQL.matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?"?([a-z_]+)"?/gi),

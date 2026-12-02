@@ -9,6 +9,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -63,6 +65,7 @@ function AdminEmpresasPage() {
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<Status | "all">("pending");
   const [search, setSearch] = useState("");
+  const [reason, setReason] = useState("");
   const [confirm, setConfirm] = useState<{
     id: string;
     name: string;
@@ -88,8 +91,30 @@ function AdminEmpresasPage() {
   });
 
   const mutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: Status }) => {
-      const { error } = await supabase.from("companies").update({ status }).eq("id", id);
+    mutationFn: async ({
+      id,
+      status,
+      reason,
+    }: {
+      id: string;
+      status: Status;
+      reason?: string | null;
+    }) => {
+      // O motivo é gravado junto com o status. Antes a mutação enviava só
+      // `{ status }`, então `rejection_reason` ficava sempre nulo — e o banner
+      // do painel do vendedor, que só aparece quando há motivo, NUNCA era
+      // exibido. A empresa era rejeitada ou suspensa e o dono não tinha como
+      // saber por quê, nem o que corrigir. O audit_log também ficava sem o
+      // campo `reason`, que a trigger `audit_companies_status` registra.
+      const payload: { status: Status; rejection_reason?: string | null } = { status };
+      if (status === "rejected" || status === "suspended") {
+        payload.rejection_reason = reason?.trim() ? reason.trim() : null;
+      } else {
+        // Voltar para aprovado/pendente limpa o motivo anterior, senão o banner
+        // continuaria mostrando a razão de uma rejeição já resolvida.
+        payload.rejection_reason = null;
+      }
+      const { error } = await supabase.from("companies").update(payload).eq("id", id);
       if (error) throw error;
     },
     onSuccess: (_data, vars) => {
@@ -165,6 +190,7 @@ function AdminEmpresasPage() {
       suspended: "A empresa será removida do portal público, mas o cadastro é mantido.",
       pending: "A empresa voltará para a fila de aprovação.",
     };
+    setReason("");
     setConfirm({ id, name, action, message: messages[action] });
   };
 
@@ -366,12 +392,35 @@ function AdminEmpresasPage() {
             </AlertDialogTitle>
             <AlertDialogDescription>{confirm?.message}</AlertDialogDescription>
           </AlertDialogHeader>
+          {(confirm?.action === "rejected" || confirm?.action === "suspended") && (
+            <div className="space-y-1.5">
+              <Label htmlFor="motivo">
+                Motivo {confirm.action === "rejected" ? "da rejeição" : "da suspensão"}
+              </Label>
+              <Textarea
+                id="motivo"
+                rows={3}
+                maxLength={1000}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Ex.: o CNPJ informado não confere com a razão social."
+              />
+              <p className="text-xs text-muted-foreground">
+                O dono da empresa vê este texto no painel dele. É o que ele tem para saber o que
+                corrigir — sem motivo, ele fica sem instrução nenhuma.
+              </p>
+            </div>
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
+              disabled={
+                (confirm?.action === "rejected" || confirm?.action === "suspended") &&
+                reason.trim().length < 5
+              }
               onClick={() => {
                 if (!confirm) return;
-                mutation.mutate({ id: confirm.id, status: confirm.action });
+                mutation.mutate({ id: confirm.id, status: confirm.action, reason });
                 setConfirm(null);
               }}
             >

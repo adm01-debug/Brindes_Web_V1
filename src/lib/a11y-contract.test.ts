@@ -78,3 +78,26 @@ describe("shell das páginas públicas", () => {
     expect(arquivo.conteudo, `${nome} sem SiteFooter`).toContain("SiteFooter");
   });
 });
+
+describe("vitrines de faceta paginadas", () => {
+  /**
+   * `/tipos-de-brinde/$slug` tinha ficado sem paginação enquanto as outras três
+   * vitrines do mesmo componente já tinham. O `FacetTermPage` renderizava os
+   * botões Anterior/Próxima, mas a rota não validava o `?page=` nem passava a
+   * prop — então clicar em "Próxima" trocava a URL e a lista continuava igual,
+   * e todo produto além do primeiro lote ficava inalcançável por aquela
+   * vitrine, inclusive para o buscador.
+   */
+  const ROTAS_DE_FACETA = ARQUIVOS.filter((a) => a.conteudo.includes("<FacetTermPage"));
+
+  it("há rotas de vitrine para verificar", () => {
+    expect(ROTAS_DE_FACETA.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it.each(ROTAS_DE_FACETA.map((a) => a.nome))("%s valida ?page= e repassa a página", (nome) => {
+    const arquivo = ROTAS_DE_FACETA.find((a) => a.nome === nome)!;
+    expect(arquivo.conteudo, `${nome} não valida o search param page`).toContain("validateSearch");
+    expect(arquivo.conteudo, `${nome} não declara loaderDeps com a página`).toContain("loaderDeps");
+    expect(arquivo.conteudo, `${nome} não repassa page ao FacetTermPage`).toMatch(/page=\{/);
+  });
+});

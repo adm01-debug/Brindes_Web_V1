@@ -61,9 +61,30 @@ function PerfilPage() {
       cnpj: String(form.get("cnpj") ?? "").trim() || null,
     };
     const { error } = await supabase.from("companies").update(updates).eq("id", company.id);
+    if (error) {
+      setSaving(false);
+      return toast.error(pgErrorMessage(error));
+    }
+
+    // Reenvio à análise. O banner do dashboard oferece "Ajustar perfil e
+    // reenviar", mas salvar o perfil não mudava `status` — a trigger
+    // `companies_guard_owner_update` bloqueia isso, com razão. A RPC
+    // `request_company_remoderation` faz só 'rejected' -> 'pending'.
+    let reenviado = false;
+    if (company.status === "rejected") {
+      const { error: reErr } = await supabase.rpc("request_company_remoderation");
+      if (reErr) toast.error(pgErrorMessage(reErr, "Não foi possível reenviar para análise"));
+      else reenviado = true;
+    }
+
     setSaving(false);
-    if (error) return toast.error(pgErrorMessage(error));
-    toast.success("Perfil atualizado!");
+    if (reenviado) {
+      toast.success("Perfil atualizado e empresa reenviada para análise!", {
+        description: "A curadoria revisa em até 24 horas úteis.",
+      });
+    } else {
+      toast.success("Perfil atualizado!");
+    }
     qc.invalidateQueries({ queryKey: ["my-company"] });
   };
 
