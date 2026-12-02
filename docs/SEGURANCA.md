@@ -59,6 +59,24 @@ afins, para o arquivo criado para guardá-la não escapar.
 | `/api/public/hooks/indexnow` aberto      | Duas consultas de até 5.000 linhas e submissão de até 5.000 URLs a terceiro, com a janela escolhida por quem chama, repetível em laço                                                                              |
 | Prompt de chat no HTML público           | Um `<div id="master-prompt-hardening">` injetava o texto de um prompt do dono em toda página servida — confirmado em produção                                                                                      |
 
+## Onde a sanitização de HTML acontece (e por que não no cliente)
+
+Na **escrita, no banco**. Sete triggers chamam `strip_dangerous_html` antes de
+gravar: `companies_sanitize`, `products_sanitize`, `product_variants_sanitize`,
+`company_reviews_sanitize`, `kits_sanitize`, `facet_terms_sanitize` e
+`leads_sanitize`. É o lugar certo: vale para qualquer caminho de escrita,
+inclusive um que ainda não existe.
+
+Havia também `src/lib/sanitize.ts` (com `isomorphic-dompurify`), documentado
+como "sempre use antes de `dangerouslySetInnerHTML`" — e com **zero call
+sites**. Foi removido. Os dois únicos sinks de `dangerouslySetInnerHTML` do app
+são dado próprio e não de usuário: o CSS de tema do componente de gráfico e o
+JSON-LD do `__root.tsx`.
+
+Módulo morto com nome de segurança é pior que a ausência dele: dá a impressão de
+que existe uma proteção em uso. Se um dia o app precisar renderizar HTML de
+terceiro, a sanitização volta — junto com o sink que a exige, e não antes.
+
 ## Modelo de segurança, em resumo
 
 - **Autorização no banco, não na UI.** Esconder botão não é controle de acesso.

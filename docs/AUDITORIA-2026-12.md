@@ -120,52 +120,59 @@ a mais importante do portal para quem anuncia — não abria.
 
 ## Severidade média
 
-| Achado                                                                                                                              | Situação                          |
-| ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| Faixa de preço com preço em branco salva como R$ 0,00 (`Number("")` é 0)                                                            | CORRIGIDO                         |
-| Validação por campo era código morto: `useForm` sem resolver, `errors` nunca preenchido                                             | CORRIGIDO                         |
-| Remover foto era destrutivo e imediato; "Cancelar" não desfazia                                                                     | CORRIGIDO                         |
-| `sort_order` das fotos ficava com buraco e repetido após remoção                                                                    | CORRIGIDO                         |
-| Upload sem validação na escolha do arquivo, sem limite de quantidade, object URLs nunca revogadas                                   | CORRIGIDO                         |
-| Vitrine da home mostrava produto não moderado ao próprio dono (policies se somam)                                                   | CORRIGIDO                         |
-| Link "Pular para o conteúdo" sem destino em 20 rotas (WCAG 2.4.1)                                                                   | CORRIGIDO                         |
-| 6 páginas institucionais sem cabeçalho nem rodapé — becos sem saída                                                                 | CORRIGIDO                         |
-| Mensagem de erro de formulário não associada ao campo                                                                               | CORRIGIDO (formulário de produto) |
-| Faixas de preço: só a 1ª linha tinha nome acessível                                                                                 | CORRIGIDO                         |
-| `hreflang` global declarava a home como alternativa de todas as páginas                                                             | CORRIGIDO                         |
-| Páginas de kit órfãs (fora de todo sitemap) e com soft 404 em HTTP 200                                                              | CORRIGIDO                         |
-| Hub `/kits` sem SSR: HTML sem link de kit nenhum                                                                                    | CORRIGIDO                         |
-| Path traversal do `/i/$` contornável por dupla codificação; `%` no nome do arquivo derrubava a rota com 500                         | CORRIGIDO                         |
-| `/api/public/hooks/indexnow` aberto à internet                                                                                      | CORRIGIDO                         |
-| Links de rede social da empresa levavam a 404 do próprio portal (handle usado como `href`)                                          | CORRIGIDO                         |
-| Página de erro em inglês, sempre 500, sem `noindex`                                                                                 | CORRIGIDO                         |
-| Rotas com `errorComponent` próprio escapavam da classificação de status                                                             | CORRIGIDO                         |
-| `.env*` não barrado no `.gitignore`                                                                                                 | CORRIGIDO                         |
-| CSP aplicada com `script-src 'unsafe-inline'`                                                                                       | **PENDENTE** — ver ROADMAP        |
-| RLS do Storage por bucket: moderação não revoga acesso ao arquivo                                                                   | **PENDENTE** — ver ROADMAP        |
-| `/buscar` não é renderizada no servidor                                                                                             | **PENDENTE** — ver ROADMAP        |
-| Busca semântica (pgvector) sem gerador de embeddings e sem leitor                                                                   | **PENDENTE** — ver ROADMAP        |
-| `metrics_daily` + `get_admin_metrics_range` gravam todo dia e ninguém lê; o dashboard admin refaz tudo no cliente com ~15 contagens | **PENDENTE** — ver ROADMAP        |
-| `mv_company_stats` + `get_company_stats` nunca chamados                                                                             | **PENDENTE** — ver ROADMAP        |
-| `search_companies` existe com grants e nunca é chamada; `/empresas` reimplementa versão sem paginação                               | **PENDENTE** — ver ROADMAP        |
-| IndexNow sem nenhum `cron.schedule`: a notificação de indexação nunca rodou                                                         | **PENDENTE** — ver ROADMAP        |
+| Achado                                                                                                      | Situação                                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Faixa de preço com preço em branco salva como R$ 0,00 (`Number("")` é 0)                                    | CORRIGIDO                                                                                                                                                                                                |
+| Validação por campo era código morto: `useForm` sem resolver, `errors` nunca preenchido                     | CORRIGIDO                                                                                                                                                                                                |
+| Remover foto era destrutivo e imediato; "Cancelar" não desfazia                                             | CORRIGIDO                                                                                                                                                                                                |
+| `sort_order` das fotos ficava com buraco e repetido após remoção                                            | CORRIGIDO                                                                                                                                                                                                |
+| Upload sem validação na escolha do arquivo, sem limite de quantidade, object URLs nunca revogadas           | CORRIGIDO                                                                                                                                                                                                |
+| Vitrine da home mostrava produto não moderado ao próprio dono (policies se somam)                           | CORRIGIDO                                                                                                                                                                                                |
+| Link "Pular para o conteúdo" sem destino em 20 rotas (WCAG 2.4.1)                                           | CORRIGIDO                                                                                                                                                                                                |
+| 6 páginas institucionais sem cabeçalho nem rodapé — becos sem saída                                         | CORRIGIDO                                                                                                                                                                                                |
+| Mensagem de erro de formulário não associada ao campo                                                       | CORRIGIDO (formulário de produto)                                                                                                                                                                        |
+| Faixas de preço: só a 1ª linha tinha nome acessível                                                         | CORRIGIDO                                                                                                                                                                                                |
+| `hreflang` global declarava a home como alternativa de todas as páginas                                     | CORRIGIDO                                                                                                                                                                                                |
+| Páginas de kit órfãs (fora de todo sitemap) e com soft 404 em HTTP 200                                      | CORRIGIDO                                                                                                                                                                                                |
+| Hub `/kits` sem SSR: HTML sem link de kit nenhum                                                            | CORRIGIDO                                                                                                                                                                                                |
+| Path traversal do `/i/$` contornável por dupla codificação; `%` no nome do arquivo derrubava a rota com 500 | CORRIGIDO                                                                                                                                                                                                |
+| `/api/public/hooks/indexnow` aberto à internet                                                              | CORRIGIDO                                                                                                                                                                                                |
+| Links de rede social da empresa levavam a 404 do próprio portal (handle usado como `href`)                  | CORRIGIDO                                                                                                                                                                                                |
+| Página de erro em inglês, sempre 500, sem `noindex`                                                         | CORRIGIDO                                                                                                                                                                                                |
+| Rotas com `errorComponent` próprio escapavam da classificação de status                                     | CORRIGIDO                                                                                                                                                                                                |
+| `.env*` não barrado no `.gitignore`                                                                         | CORRIGIDO                                                                                                                                                                                                |
+| CSP aplicada com `script-src 'unsafe-inline'`                                                               | **PENDENTE** — ver ROADMAP                                                                                                                                                                               |
+| RLS do Storage por bucket: moderação não revoga acesso ao arquivo                                           | **PENDENTE** — ver ROADMAP                                                                                                                                                                               |
+| `/buscar` não é renderizada no servidor                                                                     | **PENDENTE** — ver ROADMAP                                                                                                                                                                               |
+| Busca semântica (pgvector) sem gerador de embeddings e sem leitor                                           | **PENDENTE** — ver ROADMAP                                                                                                                                                                               |
+| `metrics_daily` grava todo dia e ninguém lê; o dashboard admin refaz tudo no cliente com ~15 contagens      | CORRIGIDO por outro caminho — ver ROADMAP 1.2. A série virou RPC nova (`get_admin_daily_series`); `metrics_daily` NÃO servia, porque não guarda produtos/dia e KPI de moderação não pode vir de snapshot |
+| `mv_company_stats` + `get_company_stats` nunca chamados                                                     | **PENDENTE** — ver ROADMAP                                                                                                                                                                               |
+| `search_companies` existe com grants e nunca é chamada; `/empresas` reimplementa versão sem paginação       | CORRIGIDO — RPC estendida com `plan`/`featured_until` e ordenação comercial, e `/empresas` passou a usá-la com paginação                                                                                 |
+| IndexNow sem nenhum `cron.schedule`: a notificação de indexação nunca rodou                                 | CORRIGIDO — função `cron_ping_indexnow()` e job `indexnow-daily`, testados de ponta a ponta                                                                                                              |
 
 ---
 
 ## Severidade baixa (pendentes)
 
-- `src/lib/sanitize.ts` (com `isomorphic-dompurify`) não tem nenhum call site —
-  helper documentado como obrigatório e nunca ligado. Os dois sinks de
-  `dangerouslySetInnerHTML` de hoje são seguros por outro motivo (JSON-LD
-  próprio e CSS de tema), mas o módulo morto convida ao erro.
+- `src/lib/sanitize.ts` (com `isomorphic-dompurify`) não tinha nenhum call site.
+  REMOVIDO em 02/12/2026: a sanitização real acontece na escrita, no banco. Ver
+  `SEGURANCA.md`. A dependência ficou no `package.json` por não ser possível
+  regenerar o lockfile neste ambiente.
 - `src/lib/vector-search.functions.ts` (`semanticSearchProducts`) não é
   importado por nenhuma rota.
 - Colunas criadas e nunca usadas: `leads.department`, `products.weight_grams` e
-  `product_images.alt_text` (esta última com impacto de a11y e SEO: o `alt` das
-  imagens do catálogo é vazio).
+  `product_images.alt_text`.
+
+  > Correção deste item, feita ao abrir o código: o `alt` do catálogo **não** é
+  > vazio — `ProductCard` e a página do produto usam `alt={product.name}`, e as
+  > miniaturas têm `aria-label`. `alt_text` permitiria descrição por foto, o que
+  > é melhoria sobre base aceitável, não defeito de a11y.
+
 - `facet_axes.hub_path` é fonte de verdade duplicada (existe no banco, mas o app
   usa a constante `FACET_AXIS_HUB`), e os eixos `data` e `tipo` foram semeados
   com o mesmo `sort_order = 40`, deixando a ordem dos filtros não determinística.
+  CORRIGIDO em 02/12/2026 (dado, consultas com desempate por `slug`, e teste que
+  trava a divergência entre constante e `hub_path`).
 - Fallback do `csp-report` com chave publicável nunca pode funcionar:
   `security_events` não tem policy de INSERT para `anon`.
 - Fallback de imagem OG de produto é código morto (a segunda consulta não traz o

@@ -1,50 +1,68 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
 import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Building2, Search, MapPin } from "lucide-react";
+import { Building2, ChevronLeft, ChevronRight, MapPin, Search } from "lucide-react";
 import { PlanBadge } from "@/components/plan-badge";
 import { useEffect, useState } from "react";
 
 const EMPRESAS_URL = "https://brinde-gallery.lovable.app/empresas";
 
 /**
- * Consulta isolada em `queryOptions` para o loader poder pré-carregá-la no
- * servidor. Antes a página usava `useQuery` sem loader: `useQuery` não suspende
- * no SSR, então o HTML saía SEM nenhuma empresa — invisível para crawler que
- * não executa JS — e, pior, com o texto "0 empresas de brindes prontas para
- * atender você", porque `companies` ainda era `undefined`. Durante a queda do
- * banco o efeito era o mesmo, mas com HTTP 200: o portal anunciava catálogo
- * vazio em vez de admitir indisponibilidade.
+ * Consulta via RPC `search_companies`.
+ *
+ * Duas histórias nesta consulta:
+ *
+ * 1. Ela precisa de loader. Antes a página usava `useQuery` SEM loader, e
+ *    `useQuery` não suspende no SSR: o HTML saía sem empresa alguma — invisível
+ *    para crawler que não executa JS — e com o texto "0 empresas de brindes
+ *    prontas para atender você", porque `companies` ainda era `undefined`.
+ *
+ * 2. Ela usa a RPC que já existia e nunca era chamada. A versão escrita à mão
+ *    aqui (a) não paginava, carregando TODAS as empresas aprovadas a cada
+ *    visita, num portal cuja premissa é ter centenas; (b) não trazia a contagem
+ *    de produtos por empresa; e (c) buscava só com `ILIKE`, sem tolerância a
+ *    erro de digitação. A RPC resolve os três — e o modo de ordenação `plan`,
+ *    acrescentado a ela, preserva o que importa comercialmente: destaque
+ *    vigente e plano pago aparecem primeiro.
  */
-const companiesQO = (q: string) =>
+const PAGE_SIZE = 24;
+
+const companiesQO = (q: string, page: number) =>
   queryOptions({
-    queryKey: ["companies", q],
+    queryKey: ["companies", q, page],
     staleTime: 60_000,
     placeholderData: keepPreviousData,
     queryFn: async () => {
-      let query = supabase
-        .from("companies")
-        .select("id, slug, name, tagline, city, state, plan, featured_until")
-        .eq("status", "approved")
-        .order("plan", { ascending: false })
-        .order("featured_until", { ascending: false, nullsFirst: false })
-        .order("name");
-      if (q) query = query.ilike("name", `%${q}%`);
-      const { data, error } = await query;
+      const { data, error } = await supabase.rpc("search_companies", {
+        _q: q || null,
+        _sort: "plan",
+        _page: page,
+        _page_size: PAGE_SIZE,
+      });
       if (error) throw error;
-      return data ?? [];
+      const rows = data ?? [];
+      return {
+        items: rows,
+        // `total_count` vem de um window count na própria RPC: uma ida ao banco
+        // devolve a página e o total.
+        total: Number(rows[0]?.total_count ?? 0),
+      };
     },
   });
 
 export const Route = createFileRoute("/empresas/")({
+  validateSearch: z.object({ page: z.coerce.number().int().min(1).optional() }),
+  loaderDeps: ({ search }) => ({ page: search.page ?? 1 }),
   // Pré-carrega no servidor: o HTML já sai com a lista de empresas, e uma falha
   // de banco vira erro de rota (503) em vez de lista vazia com 200.
-  loader: async ({ context }) => {
-    await context.queryClient.ensureQueryData(companiesQO(""));
+  loader: async ({ context, deps }) => {
+    await context.queryClient.ensureQueryData(companiesQO("", deps.page));
   },
   head: () => ({
     meta: [
@@ -100,16 +118,27 @@ export const Route = createFileRoute("/empresas/")({
 });
 
 function CompaniesPage() {
+  const { page = 1 } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const [q, setQ] = useState("");
-  // Debounce: antes cada tecla disparava um `ilike` no banco. 300 ms é o
-  // suficiente para quem digita um nome inteiro gerar uma consulta, não doze.
+  // Debounce: antes cada tecla disparava uma consulta. 300 ms é o suficiente
+  // para quem digita um nome inteiro gerar uma consulta, não doze.
   const [termo, setTermo] = useState("");
   useEffect(() => {
     const t = setTimeout(() => setTermo(q.trim()), 300);
     return () => clearTimeout(t);
   }, [q]);
 
-  const { data: companies, isFetching } = useQuery(companiesQO(termo));
+  // Buscar volta para a primeira página: a página 3 do resultado anterior
+  // provavelmente não existe no novo.
+  useEffect(() => {
+    if (termo !== "" && page !== 1) navigate({ search: { page: undefined } });
+  }, [termo, page, navigate]);
+
+  const { data, isFetching } = useQuery(companiesQO(termo, page));
+  const companies = data?.items;
+  const total = data?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -122,8 +151,13 @@ function CompaniesPage() {
               "Carregando empresas…"
             ) : (
               <>
-                {companies.length} {companies.length === 1 ? "empresa" : "empresas"} de brindes
-                prontas para atender você
+                {total} {total === 1 ? "empresa" : "empresas"} de brindes prontas para atender você
+                {pageCount > 1 && (
+                  <span className="text-sm">
+                    {" "}
+                    · página {page} de {pageCount}
+                  </span>
+                )}
               </>
             )}
           </p>
@@ -166,6 +200,16 @@ function CompaniesPage() {
                             {c.tagline}
                           </p>
                         )}
+                        {/* A contagem de produtos vem da própria RPC, num
+                            subselect — não custa consulta extra, e é o que o
+                            comprador quer saber antes de clicar. */}
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {Number(c.products_count) === 0
+                            ? "Sem produtos publicados"
+                            : `${c.products_count} ${
+                                Number(c.products_count) === 1 ? "produto" : "produtos"
+                              } publicados`}
+                        </p>
                         {(c.city || c.state) && (
                           <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
                             <MapPin className="h-3 w-3" />
@@ -184,6 +228,33 @@ function CompaniesPage() {
               </div>
             )}
           </div>
+
+          {pageCount > 1 && (
+            <nav
+              className="mt-8 flex items-center justify-center gap-2"
+              aria-label="Paginação de empresas"
+            >
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page <= 1 || isFetching}
+                onClick={() => navigate({ search: { page: page - 1 > 1 ? page - 1 : undefined } })}
+              >
+                <ChevronLeft className="h-4 w-4" /> Anterior
+              </Button>
+              <span className="px-2 text-sm text-muted-foreground tabular-nums">
+                {page} / {pageCount}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= pageCount || isFetching}
+                onClick={() => navigate({ search: { page: page + 1 } })}
+              >
+                Próxima <ChevronRight className="h-4 w-4" />
+              </Button>
+            </nav>
+          )}
         </div>
       </main>
       <SiteFooter />

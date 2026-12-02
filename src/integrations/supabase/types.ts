@@ -1739,24 +1739,26 @@ export type Database = {
       reset_query_stats: { Args: never; Returns: undefined };
       search_companies: {
         Args: {
-          _city?: string;
+          _city?: string | null;
           _page?: number;
           _page_size?: number;
-          _q?: string;
+          _q?: string | null;
           _sort?: string;
-          _state?: string;
+          _state?: string | null;
         };
         Returns: {
-          banner_url: string;
-          city: string;
+          banner_url: string | null;
+          city: string | null;
           created_at: string;
+          featured_until: string | null;
           id: string;
-          logo_url: string;
+          logo_url: string | null;
           name: string;
+          plan: Database["public"]["Enums"]["company_plan"];
           products_count: number;
           slug: string;
-          state: string;
-          tagline: string;
+          state: string | null;
+          tagline: string | null;
           total_count: number;
         }[];
       };

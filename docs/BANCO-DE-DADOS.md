@@ -94,18 +94,22 @@ Nenhuma das duas tem caminho para `approved`.
 
 ## Funções e RPCs principais
 
-| RPC                                            | Para quê                                                            |
-| ---------------------------------------------- | ------------------------------------------------------------------- |
-| `search_products(...)`                         | Busca com filtros, facetas e paginação (fonte única de `/buscar`)   |
-| `search_companies(...)`                        | Busca de empresas com contagem — **existe e ainda não é usada**     |
-| `facet_term_counts(...)`                       | Contagem por termo de faceta (alimenta sitemap e ordenação)         |
-| `get_company_stats(_slug)`                     | KPIs da empresa, lendo a materialized view                          |
-| `get_company_daily_series(_company_id, _days)` | Série diária de visualizações e leads                               |
-| `get_admin_metrics_range(...)`                 | Métricas do admin a partir de `metrics_daily` — **ainda não usada** |
-| `submit_quote_cart(...)`                       | Fecha o carrinho em leads, uma por empresa                          |
-| `start_conversation(...)`                      | Abre conversa comprador × empresa                                   |
-| `match_products(...)`                          | Busca vetorial — **pipeline incompleto**, ver ROADMAP               |
-| `has_role(uid, role)`                          | Base de toda policy de admin                                        |
+| RPC                                            | Para quê                                                                                                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_products(...)`                         | Busca com filtros, facetas e paginação (fonte única de `/buscar`)                                                                                               |
+| `search_companies(...)`                        | Busca difusa de empresas, paginada, com contagem de produtos e ordenação por plano. Usada por `/empresas`                                                       |
+| `facet_term_counts(...)`                       | Contagem por termo de faceta (alimenta sitemap e ordenação)                                                                                                     |
+| `get_company_stats(_slug)`                     | KPIs da empresa, lendo a materialized view                                                                                                                      |
+| `get_company_daily_series(_company_id, _days)` | Série diária de visualizações e leads da empresa (dono ou admin)                                                                                                |
+| `get_admin_daily_series(_days)`                | Série diária de leads e produtos novos, para o dashboard admin                                                                                                  |
+| `request_product_remoderation(_product_id)`    | Dono devolve produto rejeitado à fila (só `rejected` -> `pending`)                                                                                              |
+| `request_company_remoderation()`               | Idem, para a própria empresa                                                                                                                                    |
+| `cron_ping_indexnow(_base_url)`                | Dispara a notificação de indexação via `pg_net` (job `indexnow-daily`)                                                                                          |
+| `get_admin_metrics_range(...)`                 | Métricas a partir de `metrics_daily`. Serve para janelas LONGAS, porque o cron purga as tabelas cruas; não serve para KPI de moderação, que precisa ser ao vivo |
+| `submit_quote_cart(...)`                       | Fecha o carrinho em leads, uma por empresa                                                                                                                      |
+| `start_conversation(...)`                      | Abre conversa comprador × empresa                                                                                                                               |
+| `match_products(...)`                          | Busca vetorial — **pipeline incompleto**, ver ROADMAP                                                                                                           |
+| `has_role(uid, role)`                          | Base de toda policy de admin                                                                                                                                    |
 
 ## Storage
 
@@ -141,13 +145,20 @@ nada chega.
 
 ## Tarefas agendadas (pg_cron)
 
-`metrics_daily_snapshot_job` (diário), `refresh_company_stats_job` (30 min),
-`web-vitals-rollup-daily`, `leads_purge_job`, `product_views_purge_weekly`,
-`audit_log_purge_monthly`, `security-events-purge-weekly`,
-`cron-history-purge-daily`, `cron-watchdog` (15 min).
+Treze jobs ativos, conferidos em `cron.job` no banco:
 
-> **Não existe job para o IndexNow**, apesar de o endpoint dizer "chamado por
-> pg_cron". Ver ROADMAP.
+`refresh-facet-term-counts` (2 min), `storage-cleanup-worker` (5 min),
+`cron-watchdog` (15 min), `company-stats-refresh` (30 min),
+`expire-conversation-mutes` (1 min), `web-vitals-rollup-daily` (02:00),
+`cron-history-purge-daily` (03:00), `product-views-daily-purge` (03:30),
+`metrics-daily-snapshot` (03:45), `indexnow-daily` (04:20),
+`security_events_purge_job` (domingos 04:00), `leads_purge_job` (dia 1, 03:45),
+`audit-log-purge-monthly` (dia 1, 04:00).
+
+> `indexnow-daily` foi criado em 02/12/2026. Até então NÃO havia job para o
+> IndexNow, apesar de o endpoint dizer "chamado por pg_cron" — a notificação de
+> indexação nunca rodou. Toda execução do watchdog e de cada job fica em
+> `cron_job_history`, com `cron-watchdog` alertando sobre job que parou.
 
 ## Trabalhar com migrations
 

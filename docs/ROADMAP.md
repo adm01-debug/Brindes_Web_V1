@@ -14,48 +14,78 @@ CORRIGIDO não aparece aqui.
 
 ## 1. Alto valor, risco baixo
 
-### 1.1 `alt_text` das imagens de produto
+> Esta seção foi executada em 02/12/2026. Fica registrada com o resultado,
+> porque o raciocínio de cada decisão vale para quem vier depois.
 
-A coluna `product_images.alt_text` existe e não é escrita nem lida: hoje todo
-`<img>` do catálogo vai com `alt=""`. Isso custa acessibilidade (leitor de tela
-anuncia "imagem", sem mais) e busca por imagem. Falta um campo por foto no
-formulário do produto e usar o valor no `ProductCard` e na página do produto.
+### 1.1 `alt_text` das imagens de produto — AJUSTADO O DIAGNÓSTICO
 
-### 1.2 Usar as agregações que já existem no banco
+A auditoria classificou isso como impacto de acessibilidade e SEO. Ao abrir o
+código, o quadro é menos grave do que parecia: o `ProductCard` já usa
+`alt={product.name}`, a imagem principal da página do produto também, e os
+botões de miniatura têm `aria-label` ("Ver imagem 2 de 5") — o `alt=""` da
+imagem dentro do botão é o correto nesse caso, senão o leitor de tela anuncia
+duas vezes. Os outros `alt=""` são banner e logo decorativos, onde vazio também
+é o certo.
 
-Três coisas são calculadas todo dia e ninguém lê:
+O que sobra: `product_images.alt_text` permitiria uma descrição POR FOTO
+("caneca azul com gravação a laser") em vez do nome do produto repetido em
+todas. É ganho real, mas incremental sobre uma base que já é aceitável —
+diferente do que a auditoria sugeria. Fica aqui como melhoria, não como defeito.
 
-- `mv_company_stats` + `get_company_stats(_slug)` — KPIs da empresa;
-- `metrics_daily` + `get_admin_metrics_range(_from, _to)` — o dashboard admin
-  refaz tudo no cliente com ~15 contagens por abertura;
-- `search_companies(...)` — `/empresas` reimplementa uma versão sem paginação e
-  sem contagem de produtos.
+### 1.2 Usar as agregações que já existem — FEITO
 
-Trocar por elas reduz carga e corrige números: é o mesmo tipo de problema que o
-total de visualizações truncado em 5.000, já corrigido.
+- `search_companies` ligada em `/empresas`. A RPC existia com grants e nunca era
+  chamada. Antes de trocar, faltava nela `plan`/`featured_until`: sem isso a
+  troca perderia o selo e, pior, a ordenação que coloca os planos PAGOS na
+  frente. A RPC foi estendida com as duas colunas e um modo de ordenação `plan`
+  que reproduz a ordem comercial; `/empresas` ganhou paginação de verdade (antes
+  carregava TODAS as empresas aprovadas a cada visita), contagem de produtos por
+  empresa e busca tolerante a erro de digitação (`similarity`, pg_trgm).
+- Série do dashboard admin movida para a nova RPC `get_admin_daily_series`.
+  **`metrics_daily` / `get_admin_metrics_range` NÃO servem para isso**, e vale
+  registrar por quê: o snapshot guarda de produtos apenas o total cumulativo
+  (produtos/dia sairia de subtração entre dias, que quebra em qualquer dia sem
+  snapshot), e os KPIs de moderação não podem vir de snapshot diário — um admin
+  que vê "0 pendentes" de ontem deixa de moderar.
+- O lugar legítimo de `metrics_daily` é outro: `leads_purge_job` e
+  `product-views-daily-purge` apagam dado antigo das tabelas cruas, então para
+  janelas LONGAS o snapshot é a única fonte. Para 30 dias, agregar o dado cru é
+  mais exato.
+- Série do dashboard do vendedor movida para `get_company_daily_series`, que
+  também corrigiu números truncados em 5.000/2.000 pelos `.limit()`.
 
-### 1.3 Agendar o IndexNow
+### 1.3 Agendar o IndexNow — FEITO
 
-O endpoint `/api/public/hooks/indexnow` existe, tem a chave publicada em
-`public/`, e **nenhuma migration o agenda** — a notificação de indexação nunca
-rodou. Falta um `cron.schedule` chamando-o via `pg_net`, com o
-`INDEXNOW_HOOK_SECRET` configurado (o endpoint já exige o segredo quando ele
-existe).
+Nenhuma das 113 migrations criava o `cron.schedule`, apesar do comentário
+"chamado por pg_cron". Nova função `cron_ping_indexnow()` com `pg_net` e job
+`indexnow-daily` às 04:20. Testado de ponta a ponta: o disparo devolveu
+`200 {"ok":true,...}`, lido de `net._http_response`.
 
-### 1.4 Ligar `src/lib/sanitize.ts` ou removê-lo
+Esse teste revelou ainda duas ocorrências novas do bug de erro descartado
+(`res.data ?? []`, forma que a varredura anterior não pegava): o indexnow
+respondia "nenhuma alteração na janela" quando a consulta falhava, e o
+`sitemap-vitrines` servia sitemap PARCIAL com HTTP 200 — que o buscador lê como
+"essas URLs não existem mais".
 
-O módulo está documentado como obrigatório antes de qualquer
-`dangerouslySetInnerHTML` e não tem nenhum call site. Os dois sinks atuais são
-seguros por outro motivo. Decidir: ligar onde fizer sentido (conteúdo de
-terceiro) ou remover o módulo e a dependência `isomorphic-dompurify`. Módulo
-morto com nome de segurança é convite a erro.
+### 1.4 `src/lib/sanitize.ts` — REMOVIDO
 
-### 1.5 Dedup de fonte de verdade das facetas
+Zero call sites, e a sanitização real acontece na escrita, no banco (sete
+triggers com `strip_dangerous_html`). Os dois sinks de
+`dangerouslySetInnerHTML` do app são dado próprio. Módulo morto com nome de
+segurança dá impressão falsa de proteção em uso. Ver `SEGURANCA.md`.
 
-`facet_axes.hub_path` existe no banco e o app usa a constante
-`FACET_AXIS_HUB`. E os eixos `data` e `tipo` têm o mesmo `sort_order = 40`,
-deixando a ordem dos filtros não determinística. Escolher uma fonte e corrigir
-o seed.
+> Pendência menor: a dependência `isomorphic-dompurify` ficou em `package.json`
+> sem uso. Removê-la exige regenerar `bun.lock`, o que não foi possível no
+> ambiente desta sessão (o `bun install` não passa pelo proxy). Fica para a
+> próxima atualização de dependências.
+
+### 1.5 Fonte de verdade das facetas — FEITO
+
+O eixo "tipo" tinha o mesmo `sort_order` do eixo "data", deixando a ordem dos
+filtros indefinida. Corrigido no dado e, de forma permanente, nas consultas, com
+`slug` como desempate. O mapa eixo→caminho existia em três lugares; o do sitemap
+passou a derivar da fonte única, e um teste trava a divergência entre o código e
+o `hub_path` semeado nas migrations.
 
 ## 2. Precisa de cuidado e acompanhamento
 
