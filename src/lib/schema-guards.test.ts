@@ -35,7 +35,9 @@ function sqlConcatenado(): string {
  */
 function corpoDaUltimaDefinicao(sql: string, fn: string): string {
   const re = new RegExp(
-    String.raw`CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.` + fn + String.raw`\s*\([^)]*\)([\s\S]*?)\$\$;`,
+    String.raw`CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.` +
+      fn +
+      String.raw`\s*\([^)]*\)([\s\S]*?)\$\$;`,
     "gi",
   );
   const todas = [...sql.matchAll(re)];
@@ -170,7 +172,9 @@ describe("RLS habilitada em toda tabela de public", () => {
 
   it.each(tabelas)("%s tem ENABLE ROW LEVEL SECURITY", (t) => {
     const re = new RegExp(
-      String.raw`ALTER\s+TABLE\s+(?:public\.)?"?` + t + String.raw`"?\s+ENABLE\s+ROW\s+LEVEL\s+SECURITY`,
+      String.raw`ALTER\s+TABLE\s+(?:public\.)?"?` +
+        t +
+        String.raw`"?\s+ENABLE\s+ROW\s+LEVEL\s+SECURITY`,
       "i",
     );
     expect(SQL, `tabela "${t}" criada sem RLS habilitada`).toMatch(re);

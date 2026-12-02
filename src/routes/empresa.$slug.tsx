@@ -186,7 +186,7 @@ function CompanyPage() {
     queryKey: ["company-products", company?.id],
     enabled: !!company?.id,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("products")
         .select(
           `
@@ -202,6 +202,7 @@ function CompanyPage() {
         .eq("moderation_status", "approved")
         .is("deleted_at", null)
         .order("created_at", { ascending: false });
+      if (error) throw error;
       return data ?? [];
     },
   });

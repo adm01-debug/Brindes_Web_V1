@@ -29,7 +29,8 @@ function DashboardPage() {
   const { data: company } = useQuery({
     queryKey: ["my-company"],
     queryFn: async () => {
-      const { data } = await supabase.from("companies").select("*").maybeSingle();
+      const { data, error } = await supabase.from("companies").select("*").maybeSingle();
+      if (error) throw error;
       return data;
     },
   });

@@ -10,13 +10,58 @@
  *     leituras públicas que o SSR e o sitemap dependem.
  *
  * A chave usada é publishable por definição (é a mesma embarcada no bundle do
- * navegador), então não há segredo neste arquivo.
+ * navegador), então não há segredo neste arquivo — e ela vem do ambiente, não
+ * fixa no código.
  */
 import { describe, expect, it } from "vitest";
 
-const SUPABASE_URL = "https://atphsqbixdfqwobhiaoz.supabase.co";
+/**
+ * URL e chave vêm do ambiente, não do código.
+ *
+ * Antes estavam fixas aqui, apontando para um projeto que foi REMOVIDO (o DNS
+ * não resolve mais). Como não havia nem try/catch nem guarda de skip, os 17
+ * casos falhavam com `TypeError: fetch failed` antes de chegar a qualquer
+ * expect — ou seja, o único guardrail automático de policies do projeto estava
+ * morto e, pior, barulhento: falha constante treina o time a ignorar o
+ * vermelho. Agora o arquivo aponta para o backend que estiver configurado e se
+ * pula sozinho quando não há backend alcançável.
+ */
+const SUPABASE_URL =
+  process.env.RLS_TEST_SUPABASE_URL ??
+  process.env.SUPABASE_URL ??
+  import.meta.env.VITE_SUPABASE_URL ??
+  "";
 const ANON_KEY =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF0cGhzcWJpeGRmcXdvYmhpYW96Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxMzIwMDQsImV4cCI6MjA5OTcwODAwNH0.ED_bsjK736RFgZB1Ude2qg9DbPMCAkxeYCUuZlYlFcI";
+  process.env.RLS_TEST_ANON_KEY ??
+  process.env.SUPABASE_PUBLISHABLE_KEY ??
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ??
+  "";
+
+/**
+ * Sonda de alcance. Um backend fora do ar não é regressão de policy, e não
+ * pode ser reportado como tal: aqui o teste vira "skipped", visível no
+ * relatório, em vez de "failed".
+ */
+const backendAlcancavel = await (async () => {
+  if (!SUPABASE_URL || !ANON_KEY) return false;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/`, {
+      headers: { apikey: ANON_KEY },
+      signal: AbortSignal.timeout(10_000),
+    });
+    return res.status < 500;
+  } catch {
+    return false;
+  }
+})();
+
+if (!backendAlcancavel) {
+  console.warn(
+    "[rls-contract] backend inalcançável — testes de RLS pulados. " +
+      "Configure RLS_TEST_SUPABASE_URL e RLS_TEST_ANON_KEY (ou SUPABASE_URL / " +
+      "SUPABASE_PUBLISHABLE_KEY) apontando para um projeto de pé para rodá-los.",
+  );
+}
 
 type RestResult = { status: number; body: unknown };
 
@@ -56,7 +101,7 @@ const SENSITIVE_TABLES = [
   "storage_cleanup_queue",
 ];
 
-describe("RLS — superfície anônima", () => {
+describe.skipIf(!backendAlcancavel)("RLS — superfície anônima", () => {
   it.each(SENSITIVE_TABLES)(
     "não vaza dados de %s",
     async (table) => {
@@ -81,7 +126,7 @@ describe("RLS — superfície anônima", () => {
   }, 20_000);
 });
 
-describe("RLS — catálogo público continua legível", () => {
+describe.skipIf(!backendAlcancavel)("RLS — catálogo público continua legível", () => {
   it("expõe produtos aprovados para SSR e sitemap", async () => {
     const res = await anonSelect(
       "products",

@@ -30,3 +30,22 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Arquivos de ambiente.
+#
+# O `.env` deste repo é gerenciado pelo Lovable e contém só chaves públicas
+# (SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY e os equivalentes VITE_), por isso
+# segue versionado — e continua versionado mesmo com as regras abaixo, porque
+# .gitignore não desrastreia arquivo já rastreado.
+#
+# As regras existem para o que vem depois: `src/integrations/supabase/
+# client.server.ts` exige SUPABASE_SERVICE_ROLE_KEY em process.env, e essa
+# chave ignora RLS por completo. Um `.env.local` ou `.env.production` criado
+# para guardá-la não pode escapar para o repositório.
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
+.env.*.secret
+!.env.example

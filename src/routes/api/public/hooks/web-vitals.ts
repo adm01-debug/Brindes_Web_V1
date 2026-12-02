@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { withRetry } from "@/lib/fetch-retry";
+import { getClientIp } from "@/lib/client-ip";
 
 const schema = z.object({
   metric: z.enum(["LCP", "INP", "CLS", "TTFB", "FCP"]),
@@ -26,13 +27,6 @@ const RATE_MAX = 60;
 const RATE_WINDOW_MS = 60_000;
 const MAX_BUCKETS = 5_000;
 const buckets = new Map<string, number[]>();
-
-function getClientIp(request: Request): string {
-  const h = request.headers;
-  const xff = h.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0]!.trim();
-  return h.get("cf-connecting-ip") ?? h.get("x-real-ip") ?? "unknown";
-}
 
 function rateLimited(ip: string): boolean {
   const now = Date.now();

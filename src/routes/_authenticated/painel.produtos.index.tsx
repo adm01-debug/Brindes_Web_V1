@@ -43,13 +43,14 @@ function ProductsPage() {
   const { data: products, isLoading } = useQuery({
     queryKey: ["my-products"],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("products")
         .select(
           "id, name, price, price_on_request, is_active, views_count, moderation_status, moderation_reason, product_images(url, sort_order)",
         )
         .is("deleted_at", null)
         .order("created_at", { ascending: false });
+      if (error) throw error;
       return data ?? [];
     },
   });

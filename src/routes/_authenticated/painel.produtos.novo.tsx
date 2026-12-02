@@ -13,7 +13,8 @@ function NewProductPage() {
   const { data: company } = useQuery({
     queryKey: ["my-company"],
     queryFn: async () => {
-      const { data } = await supabase.from("companies").select("id").maybeSingle();
+      const { data, error } = await supabase.from("companies").select("id").maybeSingle();
+      if (error) throw error;
       return data;
     },
   });

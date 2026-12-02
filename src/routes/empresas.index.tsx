@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -7,11 +7,45 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Building2, Search, MapPin } from "lucide-react";
 import { PlanBadge } from "@/components/plan-badge";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const EMPRESAS_URL = "https://brinde-gallery.lovable.app/empresas";
 
+/**
+ * Consulta isolada em `queryOptions` para o loader poder pré-carregá-la no
+ * servidor. Antes a página usava `useQuery` sem loader: `useQuery` não suspende
+ * no SSR, então o HTML saía SEM nenhuma empresa — invisível para crawler que
+ * não executa JS — e, pior, com o texto "0 empresas de brindes prontas para
+ * atender você", porque `companies` ainda era `undefined`. Durante a queda do
+ * banco o efeito era o mesmo, mas com HTTP 200: o portal anunciava catálogo
+ * vazio em vez de admitir indisponibilidade.
+ */
+const companiesQO = (q: string) =>
+  queryOptions({
+    queryKey: ["companies", q],
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      let query = supabase
+        .from("companies")
+        .select("id, slug, name, tagline, city, state, plan, featured_until")
+        .eq("status", "approved")
+        .order("plan", { ascending: false })
+        .order("featured_until", { ascending: false, nullsFirst: false })
+        .order("name");
+      if (q) query = query.ilike("name", `%${q}%`);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
 export const Route = createFileRoute("/empresas/")({
+  // Pré-carrega no servidor: o HTML já sai com a lista de empresas, e uma falha
+  // de banco vira erro de rota (503) em vez de lista vazia com 200.
+  loader: async ({ context }) => {
+    await context.queryClient.ensureQueryData(companiesQO(""));
+  },
   head: () => ({
     meta: [
       { title: "Empresas de Brindes — BrindesHub" },
@@ -67,21 +101,15 @@ export const Route = createFileRoute("/empresas/")({
 
 function CompaniesPage() {
   const [q, setQ] = useState("");
-  const { data: companies, isLoading } = useQuery({
-    queryKey: ["companies", q],
-    queryFn: async () => {
-      let query = supabase
-        .from("companies")
-        .select("id, slug, name, tagline, city, state, plan, featured_until")
-        .eq("status", "approved")
-        .order("plan", { ascending: false })
-        .order("featured_until", { ascending: false, nullsFirst: false })
-        .order("name");
-      if (q) query = query.ilike("name", `%${q}%`);
-      const { data } = await query;
-      return data ?? [];
-    },
-  });
+  // Debounce: antes cada tecla disparava um `ilike` no banco. 300 ms é o
+  // suficiente para quem digita um nome inteiro gerar uma consulta, não doze.
+  const [termo, setTermo] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setTermo(q.trim()), 300);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  const { data: companies, isFetching } = useQuery(companiesQO(termo));
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -90,8 +118,14 @@ function CompaniesPage() {
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <h1 className="text-3xl font-bold tracking-tight">Empresas cadastradas</h1>
           <p className="mt-2 text-muted-foreground">
-            {companies?.length ?? 0} {companies?.length === 1 ? "empresa" : "empresas"} de brindes
-            prontas para atender você
+            {companies === undefined ? (
+              "Carregando empresas…"
+            ) : (
+              <>
+                {companies.length} {companies.length === 1 ? "empresa" : "empresas"} de brindes
+                prontas para atender você
+              </>
+            )}
           </p>
           <div className="relative mt-6 max-w-md">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -103,8 +137,14 @@ function CompaniesPage() {
             />
           </div>
 
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {isLoading &&
+          <div
+            className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            // `keepPreviousData` mantém a lista anterior visível durante a nova
+            // busca; o leve esmaecer sinaliza que ela está sendo atualizada.
+            aria-busy={isFetching}
+            style={{ opacity: isFetching ? 0.6 : 1, transition: "opacity 150ms" }}
+          >
+            {companies === undefined &&
               Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="h-32 animate-pulse rounded-lg bg-card" />
               ))}

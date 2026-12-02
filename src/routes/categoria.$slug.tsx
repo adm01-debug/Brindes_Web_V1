@@ -28,7 +28,7 @@ const categoryProductsQueryOptions = (categoryId: string | undefined) =>
     enabled: !!categoryId,
     queryFn: async () => {
       if (!categoryId) return [];
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("products")
         .select(
           `
@@ -46,6 +46,7 @@ const categoryProductsQueryOptions = (categoryId: string | undefined) =>
         .eq("company.status", "approved")
         .order("created_at", { ascending: false })
         .limit(48);
+      if (error) throw error;
       return data ?? [];
     },
   });

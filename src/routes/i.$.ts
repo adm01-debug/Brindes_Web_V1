@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
+import { isSafeObjectPath } from "@/lib/media-path";
 
 /**
  * Proxy de mídia com URL estável: `/i/<bucket>/<path>`.
@@ -57,9 +58,13 @@ export const Route = createFileRoute("/i/$")({
         const objectPath = splat.slice(slashIndex + 1);
 
         if (!ALLOWED_BUCKETS.has(bucket)) return badRequest("Bucket não permitido", 403);
-        // Path traversal e caminhos vazios não chegam ao storage.
-        if (!objectPath || objectPath.includes(".."))
-          return badRequest("Caminho de mídia inválido");
+
+        // O `_splat` do roteador já chega decodificado: ele É o object key do
+        // storage. Antes havia um `decodeURIComponent` extra DEPOIS desta
+        // validação, o que abria duas falhas (ver src/lib/media-path.ts):
+        // `%252e%252e%252f` passava pelo guard e só então virava `../`, e uma
+        // chave com `%` literal fazia o decode lançar URIError -> 500.
+        if (!isSafeObjectPath(objectPath)) return badRequest("Caminho de mídia inválido");
 
         // Redimensionamento opcional: `?w=400`. Fora da allow-list, ignoramos
         // silenciosamente (serve o original) em vez de responder erro — uma
@@ -87,15 +92,13 @@ export const Route = createFileRoute("/i/$")({
           },
         });
 
-        const decodedPath = decodeURIComponent(objectPath);
-
         // Tentativa 1: URL assinada com transformação (o render do storage
         // devolve WebP/AVIF automaticamente conforme o Accept do cliente).
         let signedUrl: string | null = null;
         if (width) {
           const { data } = await supabase.storage
             .from(bucket)
-            .createSignedUrl(decodedPath, SIGNED_TTL_SECONDS, {
+            .createSignedUrl(objectPath, SIGNED_TTL_SECONDS, {
               transform: { width, resize: "contain", quality: DEFAULT_QUALITY },
             });
           signedUrl = data?.signedUrl ?? null;
@@ -106,7 +109,7 @@ export const Route = createFileRoute("/i/$")({
         if (!signedUrl) {
           const { data } = await supabase.storage
             .from(bucket)
-            .createSignedUrl(decodedPath, SIGNED_TTL_SECONDS);
+            .createSignedUrl(objectPath, SIGNED_TTL_SECONDS);
           signedUrl = data?.signedUrl ?? null;
         }
 

@@ -18,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, Package, ChevronLeft, ChevronRight, X, History } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, History, Package, Search, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SearchFacetFilter, MAX_SEARCH_FACETS } from "@/components/search-facet-filter";
 
@@ -287,11 +287,12 @@ function SearchPage() {
   const { data: categories } = useQuery({
     queryKey: ["all-categories-active"],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("categories")
         .select("id, slug, name")
         .eq("is_active", true)
         .order("name");
+      if (error) throw error;
       return data ?? [];
     },
     staleTime: 5 * 60_000,
@@ -300,7 +301,7 @@ function SearchPage() {
   /** Facetas normalizadas a partir da URL (fonte única para query e UI). */
   const selectedFacets = useMemo(() => parseFacets(search.facetas), [search.facetas]);
 
-  const { data, isLoading, isFetching } = useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: [
       "search-products-rpc",
       search.q,
@@ -343,7 +344,7 @@ function SearchPage() {
   const total = data?.[0]?.total_count ?? 0;
   const totalPages = Math.max(1, Math.ceil(Number(total) / PAGE_SIZE));
 
-  const isEmptyResult = !isLoading && Array.isArray(data) && data.length === 0;
+  const isEmptyResult = !isLoading && !isError && Array.isArray(data) && data.length === 0;
 
   /** Sugestões alternativas exibidas apenas quando a busca não retorna nada. */
   const { data: fallbackSuggestions } = useQuery({
@@ -708,13 +709,46 @@ function SearchPage() {
             </div>
 
             <p className="text-sm text-muted-foreground">
-              {isLoading ? "Buscando..." : `${total} resultado(s)`}
+              {isError
+                ? "Não foi possível buscar agora"
+                : isLoading
+                  ? "Buscando..."
+                  : `${total} resultado(s)`}
             </p>
           </div>
 
           <div className="mt-6 grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {isLoading && <ProductCardSkeleton count={8} />}
+            {isLoading && !isError && <ProductCardSkeleton count={8} />}
+            {/*
+              Estado de erro. Sem ele, uma falha da RPC `search_products` deixava
+              a página em branco anunciando "0 resultado(s)": o comprador
+              concluía que o portal não tem o produto, e um crawler indexava a
+              busca como vazia. Agora a falha é dita, com ação de repetir.
+            */}
+            {isError && (
+              <div
+                role="alert"
+                className="col-span-full rounded-lg border border-dashed border-destructive/40 bg-destructive/5 px-4 py-12 text-center"
+              >
+                <AlertCircle className="mx-auto h-8 w-8 text-destructive" aria-hidden="true" />
+                <p className="mt-2 text-sm font-medium">Não foi possível carregar a busca.</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  O problema é do nosso lado e costuma ser passageiro. Nada do que você filtrou foi
+                  perdido.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="mt-4"
+                  onClick={() => refetch()}
+                >
+                  Tentar de novo
+                </Button>
+              </div>
+            )}
             {!isLoading &&
+              !isError &&
               data?.map((p, i) => (
                 <ProductCard
                   key={p.id}
