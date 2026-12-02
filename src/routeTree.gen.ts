@@ -36,6 +36,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TiposDeBrindeIndexRouteImport } from './routes/tipos-de-brinde.index'
+import { Route as OrcamentoIndexRouteImport } from './routes/orcamento.index'
 import { Route as KitsIndexRouteImport } from './routes/kits.index'
 import { Route as IdeiasIndexRouteImport } from './routes/ideias.index'
 import { Route as EmpresasIndexRouteImport } from './routes/empresas.index'
@@ -215,6 +216,11 @@ const TiposDeBrindeIndexRoute = TiposDeBrindeIndexRouteImport.update({
   id: '/tipos-de-brinde/',
   path: '/tipos-de-brinde/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const OrcamentoIndexRoute = OrcamentoIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => OrcamentoRoute,
 } as any)
 const KitsIndexRoute = KitsIndexRouteImport.update({
   id: '/kits/',
@@ -510,6 +516,7 @@ export interface FileRoutesByFullPath {
   '/empresas/': typeof EmpresasIndexRoute
   '/ideias/': typeof IdeiasIndexRoute
   '/kits/': typeof KitsIndexRoute
+  '/orcamento/': typeof OrcamentoIndexRoute
   '/tipos-de-brinde/': typeof TiposDeBrindeIndexRoute
   '/painel/leads': typeof AuthenticatedPainelLeadsRoute
   '/painel/perfil': typeof AuthenticatedPainelPerfilRoute
@@ -547,7 +554,6 @@ export interface FileRoutesByTo {
   '/favoritos': typeof FavoritosRoute
   '/inusitados': typeof InusitadosRoute
   '/ofertas': typeof OfertasRoute
-  '/orcamento': typeof OrcamentoRouteWithChildren
   '/planos': typeof PlanosRoute
   '/privacidade': typeof PrivacidadeRoute
   '/sitemap-conteudo.xml': typeof SitemapConteudoDotxmlRoute
@@ -582,6 +588,7 @@ export interface FileRoutesByTo {
   '/empresas': typeof EmpresasIndexRoute
   '/ideias': typeof IdeiasIndexRoute
   '/kits': typeof KitsIndexRoute
+  '/orcamento': typeof OrcamentoIndexRoute
   '/tipos-de-brinde': typeof TiposDeBrindeIndexRoute
   '/painel/leads': typeof AuthenticatedPainelLeadsRoute
   '/painel/perfil': typeof AuthenticatedPainelPerfilRoute
@@ -657,6 +664,7 @@ export interface FileRoutesById {
   '/empresas/': typeof EmpresasIndexRoute
   '/ideias/': typeof IdeiasIndexRoute
   '/kits/': typeof KitsIndexRoute
+  '/orcamento/': typeof OrcamentoIndexRoute
   '/tipos-de-brinde/': typeof TiposDeBrindeIndexRoute
   '/_authenticated/painel/leads': typeof AuthenticatedPainelLeadsRoute
   '/_authenticated/painel/perfil': typeof AuthenticatedPainelPerfilRoute
@@ -732,6 +740,7 @@ export interface FileRouteTypes {
     | '/empresas/'
     | '/ideias/'
     | '/kits/'
+    | '/orcamento/'
     | '/tipos-de-brinde/'
     | '/painel/leads'
     | '/painel/perfil'
@@ -769,7 +778,6 @@ export interface FileRouteTypes {
     | '/favoritos'
     | '/inusitados'
     | '/ofertas'
-    | '/orcamento'
     | '/planos'
     | '/privacidade'
     | '/sitemap-conteudo.xml'
@@ -804,6 +812,7 @@ export interface FileRouteTypes {
     | '/empresas'
     | '/ideias'
     | '/kits'
+    | '/orcamento'
     | '/tipos-de-brinde'
     | '/painel/leads'
     | '/painel/perfil'
@@ -878,6 +887,7 @@ export interface FileRouteTypes {
     | '/empresas/'
     | '/ideias/'
     | '/kits/'
+    | '/orcamento/'
     | '/tipos-de-brinde/'
     | '/_authenticated/painel/leads'
     | '/_authenticated/painel/perfil'
@@ -1150,6 +1160,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/tipos-de-brinde/'
       preLoaderRoute: typeof TiposDeBrindeIndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/orcamento/': {
+      id: '/orcamento/'
+      path: '/'
+      fullPath: '/orcamento/'
+      preLoaderRoute: typeof OrcamentoIndexRouteImport
+      parentRoute: typeof OrcamentoRoute
     }
     '/kits/': {
       id: '/kits/'
@@ -1526,10 +1543,12 @@ const AuthenticatedRouteRouteWithChildren =
 
 interface OrcamentoRouteChildren {
   OrcamentoEnviadoRoute: typeof OrcamentoEnviadoRoute
+  OrcamentoIndexRoute: typeof OrcamentoIndexRoute
 }
 
 const OrcamentoRouteChildren: OrcamentoRouteChildren = {
   OrcamentoEnviadoRoute: OrcamentoEnviadoRoute,
+  OrcamentoIndexRoute: OrcamentoIndexRoute,
 }
 
 const OrcamentoRouteWithChildren = OrcamentoRoute._addFileChildren(
