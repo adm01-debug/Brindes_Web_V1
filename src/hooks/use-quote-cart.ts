@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "./use-auth";
 import { useServerFn } from "@tanstack/react-start";
+import type { RemoteQuoteCartItem } from "@/lib/quote-cart.functions";
 import {
   getQuoteCart as getQuoteCartFn,
   syncQuoteCart as syncQuoteCartFn,
@@ -73,7 +74,7 @@ export function useQuoteCart() {
       if (user) {
         try {
           const remoteItems = await getQuoteCart();
-          const remoteIds = new Set(remoteItems.map((i: any) => i.product_id));
+          const remoteIds = new Set(remoteItems.map((i: RemoteQuoteCartItem) => i.product_id));
           const localOnly = localItems.filter((i) => !remoteIds.has(i.product_id));
 
           if (localOnly.length > 0) {
@@ -87,7 +88,9 @@ export function useQuoteCart() {
 
             const updatedRemote = await getQuoteCart();
             localItems = localItems.map((li) => {
-              const ri = updatedRemote.find((r: any) => r.product_id === li.product_id);
+              const ri = updatedRemote.find(
+                (r: RemoteQuoteCartItem) => r.product_id === li.product_id,
+              );
               return ri ? { ...li, quantity: ri.quantity, notes: ri.notes } : li;
             });
           }
@@ -109,7 +112,9 @@ export function useQuoteCart() {
       window.removeEventListener(EVENT, sync);
       window.removeEventListener("storage", sync);
     };
-  }, [user]);
+    // `useServerFn` devolve um callback memoizado com deps estáveis (router +
+    // import de módulo), então incluí-lo aqui não re-executa o efeito.
+  }, [user, getQuoteCart, syncQuoteCart]);
 
   const has = useCallback(
     (productId: string) => items.some((i) => i.product_id === productId),
