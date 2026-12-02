@@ -51,7 +51,7 @@ function FavoritesPage() {
         .eq("moderation_status", "approved")
         .is("deleted_at", null);
       if (error) throw error;
-      return (data ?? []).filter((p: any) => p.company?.status === "approved");
+      return (data ?? []).filter((p) => p.company?.status === "approved");
     },
   });
 
@@ -82,7 +82,7 @@ function FavoritesPage() {
           <EmptyState message="Os produtos favoritados não estão mais disponíveis." />
         ) : (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {products.map((p: any) => (
+            {products.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
           </div>

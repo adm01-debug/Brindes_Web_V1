@@ -31,7 +31,7 @@ export type SemanticSearchResult = {
  * mesmo round-trip, eliminando a query N+1 que existia aqui.
  */
 export const semanticSearchProducts = createServerFn({ method: "GET" })
-  .inputValidator((data) => SearchSchema.parse(data))
+  .validator((data) => SearchSchema.parse(data))
   .handler(async ({ data }): Promise<SemanticSearchResult[]> => {
     const { data: rows, error } = await supabase.rpc("search_products", {
       _q: data.query,
@@ -45,7 +45,7 @@ export const semanticSearchProducts = createServerFn({ method: "GET" })
       throw new Error("Falha na busca semântica");
     }
 
-    return (rows ?? []).map((item: any) => ({
+    return (rows ?? []).map((item) => ({
       id: item.id,
       name: item.name,
       slug: item.slug ?? null,

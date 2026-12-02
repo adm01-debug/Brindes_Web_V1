@@ -65,14 +65,12 @@ function AdminDashboard() {
     enabled: !!isAdmin,
     queryFn: async (): Promise<KPI> => {
       const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-      const countBy = async (
-        table: "companies" | "products" | "categories" | "leads" | "company_reviews",
-        filter: (q: any) => any,
-      ) => {
-        const q = supabase.from(table).select("id", { count: "exact", head: true });
-        const { count } = await filter(q);
-        return count ?? 0;
-      };
+      // Cada contagem monta o seu proprio builder dentro do thunk: assim o
+      // TypeScript infere a tabela e valida as colunas de cada filtro. O helper
+      // anterior recebia `(q: any) => any` e perdia toda essa checagem.
+      const COUNT = { count: "exact", head: true } as const;
+      const countOf = async (build: () => PromiseLike<{ count: number | null }>) =>
+        (await build()).count ?? 0;
 
       const since30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -94,20 +92,44 @@ function AdminDashboard() {
         leadsSeriesRes,
         productsSeriesRes,
       ] = await Promise.all([
-        countBy("companies", (q) => q.eq("status", "pending")),
-        countBy("companies", (q) => q.eq("status", "approved")),
-        countBy("companies", (q) => q.eq("status", "rejected")),
-        countBy("companies", (q) => q.eq("status", "suspended")),
-        countBy("products", (q) => q.eq("moderation_status", "pending").is("deleted_at", null)),
-        countBy("products", (q) => q.eq("moderation_status", "approved").is("deleted_at", null)),
-        countBy("products", (q) => q.eq("moderation_status", "rejected").is("deleted_at", null)),
-        countBy("categories", (q) => q.eq("is_active", true)),
-        countBy("companies", (q) => q.gte("created_at", since)),
-        countBy("products", (q) => q.gte("created_at", since).is("deleted_at", null)),
-        countBy("leads", (q) => q),
-        countBy("leads", (q) => q.eq("status", "new")),
-        countBy("leads", (q) => q.gte("created_at", since)),
-        countBy("company_reviews", (q) => q.eq("status", "pending")),
+        countOf(() => supabase.from("companies").select("id", COUNT).eq("status", "pending")),
+        countOf(() => supabase.from("companies").select("id", COUNT).eq("status", "approved")),
+        countOf(() => supabase.from("companies").select("id", COUNT).eq("status", "rejected")),
+        countOf(() => supabase.from("companies").select("id", COUNT).eq("status", "suspended")),
+        countOf(() =>
+          supabase
+            .from("products")
+            .select("id", COUNT)
+            .eq("moderation_status", "pending")
+            .is("deleted_at", null),
+        ),
+        countOf(() =>
+          supabase
+            .from("products")
+            .select("id", COUNT)
+            .eq("moderation_status", "approved")
+            .is("deleted_at", null),
+        ),
+        countOf(() =>
+          supabase
+            .from("products")
+            .select("id", COUNT)
+            .eq("moderation_status", "rejected")
+            .is("deleted_at", null),
+        ),
+        countOf(() => supabase.from("categories").select("id", COUNT).eq("is_active", true)),
+        countOf(() => supabase.from("companies").select("id", COUNT).gte("created_at", since)),
+        countOf(() =>
+          supabase
+            .from("products")
+            .select("id", COUNT)
+            .gte("created_at", since)
+            .is("deleted_at", null),
+        ),
+        countOf(() => supabase.from("leads").select("id", COUNT)),
+        countOf(() => supabase.from("leads").select("id", COUNT).eq("status", "new")),
+        countOf(() => supabase.from("leads").select("id", COUNT).gte("created_at", since)),
+        countOf(() => supabase.from("company_reviews").select("id", COUNT).eq("status", "pending")),
         supabase.from("leads").select("created_at").gte("created_at", since30).limit(5000),
         supabase
           .from("products")
@@ -158,15 +180,13 @@ function AdminDashboard() {
       const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
       const { data, error } = await supabase
         .from("leads")
-        .select(
-          "company_id, product_id, company:companies(name, slug), product:products(name, slug, id)",
-        )
+        .select("company_id, product_id, company:companies(name, slug), product:products(name, id)")
         .gte("created_at", since)
         .limit(5000);
       if (error) throw error;
       const companies = new Map<string, { name: string; slug: string; count: number }>();
-      const products = new Map<string, { name: string; slug: string; id: string; count: number }>();
-      (data ?? []).forEach((r: any) => {
+      const products = new Map<string, { name: string; id: string; count: number }>();
+      (data ?? []).forEach((r) => {
         if (r.company_id && r.company) {
           const c = companies.get(r.company_id) ?? {
             name: r.company.name,
@@ -179,7 +199,6 @@ function AdminDashboard() {
         if (r.product_id && r.product) {
           const p = products.get(r.product_id) ?? {
             name: r.product.name,
-            slug: r.product.slug,
             id: r.product.id,
             count: 0,
           };

@@ -50,7 +50,7 @@ export const getQuoteCart = createServerFn({ method: "GET" })
 
 export const syncQuoteCart = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.array(QuoteCartItemSchema).max(50).parse(data))
+  .validator((data: unknown) => z.array(QuoteCartItemSchema).max(50).parse(data))
   .handler(async ({ data: items, context }) => {
     const { supabase, userId } = context;
     if (items.length === 0) return { success: true, synced: 0 };
@@ -67,7 +67,7 @@ export const syncQuoteCart = createServerFn({ method: "POST" })
 
 export const removeFromQuoteCart = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ product_id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ product_id: z.string().uuid() }).parse(data))
   .handler(async ({ data: { product_id }, context }) => {
     const { supabase, userId } = context;
 

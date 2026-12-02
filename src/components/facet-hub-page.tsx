@@ -25,7 +25,9 @@ export type FacetHubPageProps = {
  */
 export function FacetHubPage({ axisSlug, heading, intro, termLinkTo }: FacetHubPageProps) {
   const { data } = useSuspenseQuery(facetAxisQO(axisSlug));
-  const terms = data?.terms ?? [];
+  // Memoizado porque `?? []` criaria um array novo a cada render, invalidando o
+  // useMemo de `orderedTerms` abaixo e reordenando a lista sem necessidade.
+  const terms = useMemo(() => data?.terms ?? [], [data]);
   const { data: counts } = useQuery(facetCountsQO(axisSlug));
 
   // Etapa 9: vitrines com produtos vêm primeiro (mais relevantes para o
