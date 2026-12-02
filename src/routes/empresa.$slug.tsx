@@ -233,7 +233,7 @@ function CompanyPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="flex-1">
+      <main id="conteudo" className="flex-1">
         {/* Banner */}
         <div className="relative h-48 sm:h-64 bg-gradient-to-br from-primary/30 to-accent/30">
           {bannerUrl && (

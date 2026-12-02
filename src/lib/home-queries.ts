@@ -94,6 +94,12 @@ export const homeRecentProductsQO = () =>
         .select(PRODUCT_FIELDS)
         .eq("is_active", true)
         .is("deleted_at", null)
+        // Filtro explícito, e não só confiança na RLS: a policy pública exige
+        // `moderation_status = 'approved'`, mas a policy "Owners can view their
+        // own products" não — e as duas se somam. Sem esta linha, o dono de uma
+        // empresa, logado, via o próprio produto PENDENTE ou REJEITADO na
+        // vitrine pública da home, como se estivesse publicado.
+        .eq("moderation_status", "approved")
         .eq("company.status", "approved")
         .order("created_at", { ascending: false })
         .limit(8);

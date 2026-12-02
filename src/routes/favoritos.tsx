@@ -58,7 +58,7 @@ function FavoritesPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="container mx-auto flex-1 px-4 py-10">
+      <main id="conteudo" className="container mx-auto flex-1 px-4 py-10">
         <header className="mb-8">
           <h1 className="flex items-center gap-2 text-3xl font-bold tracking-tight">
             <Heart className="h-7 w-7 text-red-500" aria-hidden />

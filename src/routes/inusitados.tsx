@@ -77,7 +77,7 @@ export const Route = createFileRoute("/inusitados")({
   }),
   component: InusitadosPage,
   errorComponent: () => (
-    <main className="container py-16 text-center text-muted-foreground">
+    <main id="conteudo" className="container py-16 text-center text-muted-foreground">
       Não foi possível carregar os brindes inusitados agora. Tente novamente em instantes.
     </main>
   ),
@@ -89,7 +89,7 @@ function InusitadosPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="container flex-1 py-8">
+      <main id="conteudo" className="container flex-1 py-8">
         <Breadcrumbs items={[{ label: "Brindes inusitados" }]} />
         <header className="mt-4 mb-6">
           <h1 className="flex items-center gap-2 text-2xl font-bold md:text-3xl">

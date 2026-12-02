@@ -78,7 +78,7 @@ function ComparePage() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="container mx-auto flex-1 px-4 py-8">
+      <main id="conteudo" className="container mx-auto flex-1 px-4 py-8">
         <Breadcrumbs items={[{ label: "Início", href: "/" }, { label: "Comparar produtos" }]} />
         <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>

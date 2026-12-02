@@ -120,7 +120,7 @@ function PlanosPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="flex-1">
+      <main id="conteudo" className="flex-1">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
           <Breadcrumbs items={[{ label: "Planos" }]} />
 

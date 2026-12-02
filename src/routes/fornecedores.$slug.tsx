@@ -86,7 +86,7 @@ export const Route = createFileRoute("/fornecedores/$slug")({
   notFoundComponent: () => (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="flex-1 grid place-items-center p-10">
+      <main id="conteudo" className="flex-1 grid place-items-center p-10">
         <p className="text-muted-foreground">Categoria não encontrada.</p>
       </main>
       <SiteFooter />
@@ -95,7 +95,7 @@ export const Route = createFileRoute("/fornecedores/$slug")({
   errorComponent: () => (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="flex-1 grid place-items-center p-10">
+      <main id="conteudo" className="flex-1 grid place-items-center p-10">
         <p className="text-muted-foreground">Não foi possível carregar o comparativo.</p>
       </main>
       <SiteFooter />

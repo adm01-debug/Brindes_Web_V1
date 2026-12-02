@@ -155,7 +155,7 @@ function KitDetailPage() {
     return (
       <div className="flex min-h-screen flex-col">
         <SiteHeader />
-        <main className="flex-1 bg-muted/30">
+        <main id="conteudo" className="flex-1 bg-muted/30">
           <div className="mx-auto max-w-3xl px-4 py-16 text-center">
             <h1 className="text-2xl font-semibold">Kit não encontrado</h1>
             <p className="mt-2 text-muted-foreground">

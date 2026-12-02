@@ -334,7 +334,7 @@ function ProductPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="flex-1 bg-muted/30">
+      <main id="conteudo" className="flex-1 bg-muted/30">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           <Breadcrumbs
             className="mb-4"

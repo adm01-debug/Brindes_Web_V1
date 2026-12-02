@@ -37,7 +37,7 @@ export const Route = createFileRoute("/brindes-por-publico-alvo/$slug")({
   notFoundComponent: () => (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="mx-auto max-w-3xl px-4 py-16 text-center">
+      <main id="conteudo" className="mx-auto max-w-3xl px-4 py-16 text-center">
         <h1 className="text-2xl font-bold">Público-alvo não encontrado</h1>
         <p className="mt-2 text-muted-foreground">Veja todos os perfis disponíveis.</p>
         <Button asChild className="mt-6">

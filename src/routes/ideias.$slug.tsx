@@ -116,7 +116,7 @@ export const Route = createFileRoute("/ideias/$slug")({
   notFoundComponent: () => (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="mx-auto max-w-3xl px-4 py-16 text-center">
+      <main id="conteudo" className="mx-auto max-w-3xl px-4 py-16 text-center">
         <h1 className="text-2xl font-bold">Ideia não encontrada</h1>
         <p className="mt-2 text-muted-foreground">Confira nossos guias disponíveis.</p>
         <Button asChild className="mt-6">
@@ -143,7 +143,7 @@ function IntentPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="flex-1 bg-muted/30">
+      <main id="conteudo" className="flex-1 bg-muted/30">
         <section className="border-b bg-gradient-to-br from-primary/10 via-background to-accent/10">
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
             <Breadcrumbs

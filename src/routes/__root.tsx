@@ -21,6 +21,14 @@ import { getCspNonce } from "@/lib/csp-nonce";
 import { useWebVitals } from "@/hooks/use-web-vitals";
 import { RouteErrorBoundary, RouteNotFoundBoundary } from "@/components/route-error";
 
+/**
+ * Origem do Supabase usada no preconnect. Vem do ambiente, não fixa no código:
+ * estava com o ref de um projeto que foi REMOVIDO, e preconnect para host que
+ * não resolve só gasta tempo de parse do <head>.
+ */
+const SUPABASE_ORIGIN =
+  import.meta.env.VITE_SUPABASE_URL ?? "https://atphsqbixdfqwobhiaoz.supabase.co";
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   beforeLoad: () => {
     applySecurityHeaders();
@@ -86,10 +94,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // começa DEPOIS do redirect — custo direto no LCP. `preconnect` abre a
       // conexão durante o parse do <head>; o `dns-prefetch` fica como fallback
       // para navegadores que descartam preconnects excedentes.
-      { rel: "preconnect", href: "https://atphsqbixdfqwobhiaoz.supabase.co" },
-      { rel: "dns-prefetch", href: "https://atphsqbixdfqwobhiaoz.supabase.co" },
-      { rel: "alternate", hrefLang: "pt-BR", href: "https://brinde-gallery.lovable.app/" },
-      { rel: "alternate", hrefLang: "x-default", href: "https://brinde-gallery.lovable.app/" },
+      { rel: "preconnect", href: SUPABASE_ORIGIN },
+      { rel: "dns-prefetch", href: SUPABASE_ORIGIN },
+      // Sem hreflang aqui, de propósito. O portal é monolíngue (pt-BR), e estas
+      // duas tags moravam no __root — portanto valiam para TODA página,
+      // declarando a HOME como a alternativa de /produto/x, /empresa/y e de
+      // todas as outras. Isso contradiz o canonical de cada página e é sinal
+      // conflitante para o buscador. Num site de um idioma só, hreflang não
+      // acrescenta nada.
       {
         rel: "search",
         type: "application/opensearchdescription+xml",
