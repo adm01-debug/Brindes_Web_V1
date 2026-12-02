@@ -211,7 +211,9 @@ export function LeadForm({ companyId, productId, productName }: Props) {
               <Label htmlFor="lead-msg">Mensagem</Label>
               <span
                 className={`text-xs ${
-                  remainingChars < 100 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"
+                  remainingChars < 100
+                    ? "text-amber-600 dark:text-amber-400"
+                    : "text-muted-foreground"
                 }`}
                 aria-live="polite"
               >
@@ -228,17 +230,13 @@ export function LeadForm({ companyId, productId, productName }: Props) {
               onChange={(e) => setForm((s) => ({ ...s, message: e.target.value }))}
             />
           </div>
-          <Button
-            type="submit"
-            className="w-full"
-            disabled={mutation.isPending || inCooldown}
-          >
+          <Button type="submit" className="w-full" disabled={mutation.isPending || inCooldown}>
             <Send className="mr-2 h-4 w-4" />
             {inCooldown
               ? `Aguarde ${mm}:${ss}`
               : mutation.isPending
-              ? "Enviando…"
-              : "Enviar pedido"}
+                ? "Enviando…"
+                : "Enviar pedido"}
           </Button>
         </form>
       </CardContent>

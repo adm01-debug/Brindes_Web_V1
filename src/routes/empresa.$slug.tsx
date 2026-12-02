@@ -11,7 +11,16 @@ import { Card, CardContent } from "@/components/ui/card";
 import { CompanyReviews, CompanyRatingSummary } from "@/components/company-reviews";
 import { mediaUrl } from "@/lib/portal";
 import {
-  Building2, MapPin, Phone, Mail, Globe, MessageCircle, Instagram, Facebook, Linkedin, Package,
+  Building2,
+  MapPin,
+  Phone,
+  Mail,
+  Globe,
+  MessageCircle,
+  Instagram,
+  Facebook,
+  Linkedin,
+  Package,
 } from "lucide-react";
 
 const companyQueryOptions = (slug: string) =>
@@ -97,8 +106,18 @@ export const Route = createFileRoute("/empresa/$slug")({
               "@context": "https://schema.org",
               "@type": "BreadcrumbList",
               itemListElement: [
-                { "@type": "ListItem", position: 1, name: "Início", item: "https://brinde-gallery.lovable.app/" },
-                { "@type": "ListItem", position: 2, name: "Empresas", item: "https://brinde-gallery.lovable.app/empresas" },
+                {
+                  "@type": "ListItem",
+                  position: 1,
+                  name: "Início",
+                  item: "https://brinde-gallery.lovable.app/",
+                },
+                {
+                  "@type": "ListItem",
+                  position: 2,
+                  name: "Empresas",
+                  item: "https://brinde-gallery.lovable.app/empresas",
+                },
                 { "@type": "ListItem", position: 3, name: loaderData.title, item: url },
               ],
             }),
@@ -145,7 +164,11 @@ export const Route = createFileRoute("/empresa/$slug")({
 
 function CompanyPage() {
   const { slug } = Route.useParams();
-  const { data: company, isLoading, isError } = useQuery({
+  const {
+    data: company,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["company", slug],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -165,13 +188,15 @@ function CompanyPage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("products")
-        .select(`
+        .select(
+          `
           id, name, price, price_on_request, short_description,
           promo_price, is_clearance, is_unusual, video_url,
           price_tiers:product_price_tiers(min_qty, max_qty, unit_price),
           company:companies!inner(id, slug, name, status, plan, featured_until),
           images:product_images(url, sort_order)
-        `)
+        `,
+        )
         .eq("company_id", company!.id)
         .eq("is_active", true)
         .eq("moderation_status", "approved")
@@ -210,23 +235,38 @@ function CompanyPage() {
         {/* Banner */}
         <div className="relative h-48 sm:h-64 bg-gradient-to-br from-primary/30 to-accent/30">
           {bannerUrl && (
-            <img loading="eager" fetchPriority="high" decoding="async" width={1600} height={400} src={bannerUrl} alt="" className="h-full w-full object-cover" />
+            <img
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              width={1600}
+              height={400}
+              src={bannerUrl}
+              alt=""
+              className="h-full w-full object-cover"
+            />
           )}
         </div>
 
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Breadcrumbs
             className="pt-4"
-            items={[
-              { label: "Empresas", href: "/empresas" },
-              { label: company.name },
-            ]}
+            items={[{ label: "Empresas", href: "/empresas" }, { label: company.name }]}
           />
           {/* Company header */}
           <div className="-mt-16 flex flex-col gap-6 rounded-2xl border bg-card p-6 shadow-sm sm:flex-row sm:items-end">
             <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-background bg-primary/10 text-primary shadow-sm">
               {logoUrl ? (
-                <img loading="eager" fetchPriority="high" decoding="async" width={96} height={96} src={logoUrl} alt={`Logotipo de ${company.name}`} className="h-full w-full object-cover" />
+                <img
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  width={96}
+                  height={96}
+                  src={logoUrl}
+                  alt={`Logotipo de ${company.name}`}
+                  className="h-full w-full object-cover"
+                />
               ) : (
                 <Building2 className="h-10 w-10" />
               )}
@@ -240,7 +280,9 @@ function CompanyPage() {
                   {[company.city, company.state].filter(Boolean).join(", ")}
                 </p>
               )}
-              <div className="mt-2"><CompanyRatingSummary companyId={company.id} /></div>
+              <div className="mt-2">
+                <CompanyRatingSummary companyId={company.id} />
+              </div>
             </div>
             {whatsappLink && (
               <Button asChild className="bg-green-600 hover:bg-green-700 text-white">
@@ -260,7 +302,9 @@ function CompanyPage() {
                 {products?.length ?? 0} {products?.length === 1 ? "produto" : "produtos"}
               </p>
               <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {products?.map((p) => <ProductCard key={p.id} product={p as never} />)}
+                {products?.map((p) => (
+                  <ProductCard key={p.id} product={p as never} />
+                ))}
                 {products && products.length === 0 && (
                   <div className="col-span-full rounded-lg border border-dashed py-16 text-center">
                     <Package className="mx-auto h-8 w-8 text-muted-foreground" />
@@ -299,13 +343,20 @@ function CompanyPage() {
                     {company.phone && (
                       <li className="flex items-center gap-2">
                         <Phone className="h-4 w-4 text-muted-foreground" />
-                        <a href={`tel:${company.phone}`} className="hover:text-primary">{company.phone}</a>
+                        <a href={`tel:${company.phone}`} className="hover:text-primary">
+                          {company.phone}
+                        </a>
                       </li>
                     )}
                     {company.website && (
                       <li className="flex items-center gap-2">
                         <Globe className="h-4 w-4 text-muted-foreground" />
-                        <a href={company.website} target="_blank" rel="noopener noreferrer" className="hover:text-primary truncate">
+                        <a
+                          href={company.website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hover:text-primary truncate"
+                        >
                           {company.website.replace(/^https?:\/\//, "")}
                         </a>
                       </li>
@@ -315,21 +366,36 @@ function CompanyPage() {
                     <div className="mt-4 flex gap-2">
                       {company.instagram && (
                         <Button variant="outline" size="icon" asChild>
-                          <a href={company.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                          <a
+                            href={company.instagram}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="Instagram"
+                          >
                             <Instagram className="h-4 w-4" />
                           </a>
                         </Button>
                       )}
                       {company.facebook && (
                         <Button variant="outline" size="icon" asChild>
-                          <a href={company.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+                          <a
+                            href={company.facebook}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="Facebook"
+                          >
                             <Facebook className="h-4 w-4" />
                           </a>
                         </Button>
                       )}
                       {company.linkedin && (
                         <Button variant="outline" size="icon" asChild>
-                          <a href={company.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+                          <a
+                            href={company.linkedin}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="LinkedIn"
+                          >
                             <Linkedin className="h-4 w-4" />
                           </a>
                         </Button>
@@ -379,7 +445,6 @@ function RelatedCompanies({
 
   // Logos resolvidos de forma síncrona (SSR-safe) via rota de mídia.
 
-
   if (!data || data.length === 0) return null;
 
   return (
@@ -412,7 +477,9 @@ function RelatedCompanies({
             </div>
             <div className="min-w-0">
               <h3 className="truncate text-sm font-medium group-hover:text-primary">{c.name}</h3>
-              {c.tagline && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{c.tagline}</p>}
+              {c.tagline && (
+                <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{c.tagline}</p>
+              )}
               {(c.city || c.state) && (
                 <p className="mt-1 text-xs text-muted-foreground">
                   {[c.city, c.state].filter(Boolean).join(" · ")}

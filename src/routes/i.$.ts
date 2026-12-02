@@ -38,14 +38,12 @@ const STALE_WHILE_REVALIDATE_SECONDS = 60 * 60 * 6; // 6h
 // de propagar erro — imagem antiga é infinitamente melhor que imagem quebrada.
 const STALE_IF_ERROR_SECONDS = 60 * 60 * 6; // 6h
 
-
 function badRequest(message: string, status = 400) {
   return new Response(message, {
     status,
     headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
   });
 }
-
 
 export const Route = createFileRoute("/i/$")({
   server: {
@@ -60,7 +58,8 @@ export const Route = createFileRoute("/i/$")({
 
         if (!ALLOWED_BUCKETS.has(bucket)) return badRequest("Bucket não permitido", 403);
         // Path traversal e caminhos vazios não chegam ao storage.
-        if (!objectPath || objectPath.includes("..")) return badRequest("Caminho de mídia inválido");
+        if (!objectPath || objectPath.includes(".."))
+          return badRequest("Caminho de mídia inválido");
 
         // Redimensionamento opcional: `?w=400`. Fora da allow-list, ignoramos
         // silenciosamente (serve o original) em vez de responder erro — uma
@@ -133,9 +132,7 @@ export const Route = createFileRoute("/i/$")({
             vary: "Accept",
           },
         });
-
       },
-
     },
   },
 });

@@ -106,7 +106,8 @@ function ReviewList({ status }: { status: StatusFilter }) {
       <Card>
         <CardContent className="py-10 text-center text-sm text-muted-foreground">
           <MessageSquare className="mx-auto mb-2 h-8 w-8 opacity-40" />
-          Nenhuma avaliação {status === "pending" ? "pendente" : status === "approved" ? "aprovada" : "rejeitada"}.
+          Nenhuma avaliação{" "}
+          {status === "pending" ? "pendente" : status === "approved" ? "aprovada" : "rejeitada"}.
         </CardContent>
       </Card>
     );
@@ -147,7 +148,8 @@ function ReviewCard({ review, onChange }: { review: ReviewRow; onChange: () => v
   }
 
   async function remove() {
-    if (!confirm("Excluir definitivamente esta avaliação? Esta ação não pode ser desfeita.")) return;
+    if (!confirm("Excluir definitivamente esta avaliação? Esta ação não pode ser desfeita."))
+      return;
     setBusy(true);
     const { error } = await supabase.from("company_reviews").delete().eq("id", review.id);
     setBusy(false);
@@ -196,7 +198,10 @@ function ReviewCard({ review, onChange }: { review: ReviewRow; onChange: () => v
               )}
               <span>·</span>
               <span>
-                {formatDistanceToNow(new Date(review.created_at), { addSuffix: true, locale: ptBR })}
+                {formatDistanceToNow(new Date(review.created_at), {
+                  addSuffix: true,
+                  locale: ptBR,
+                })}
               </span>
             </div>
           </div>
@@ -228,11 +233,7 @@ function ReviewCard({ review, onChange }: { review: ReviewRow; onChange: () => v
 
         <div className="flex flex-wrap gap-2">
           {review.status !== "approved" && (
-            <Button
-              size="sm"
-              onClick={() => updateStatus("approved")}
-              disabled={busy}
-            >
+            <Button size="sm" onClick={() => updateStatus("approved")} disabled={busy}>
               <CheckCircle2 className="mr-1.5 h-4 w-4" /> Aprovar
             </Button>
           )}
@@ -286,8 +287,11 @@ function ReviewCard({ review, onChange }: { review: ReviewRow; onChange: () => v
 
 function StatusBadge({ status }: { status: ReviewRow["status"] }) {
   if (status === "approved")
-    return <Badge className="bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400">Publicada</Badge>;
-  if (status === "rejected")
-    return <Badge variant="destructive">Rejeitada</Badge>;
+    return (
+      <Badge className="bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400">
+        Publicada
+      </Badge>
+    );
+  if (status === "rejected") return <Badge variant="destructive">Rejeitada</Badge>;
   return <Badge variant="secondary">Pendente</Badge>;
 }

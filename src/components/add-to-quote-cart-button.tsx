@@ -20,7 +20,6 @@ type Props = {
   onAdded?: () => void;
 };
 
-
 export function AddToQuoteCartButton({
   item,
   priceTiers,
@@ -33,13 +32,15 @@ export function AddToQuoteCartButton({
   const { has, add, maxItems, items } = useQuoteCart();
   const already = has(item.product_id);
 
-
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     if (already) {
       toast.info("Produto já está no orçamento", {
-        action: { label: "Ver", onClick: () => window.dispatchEvent(new CustomEvent("brindeshub:open-quote-cart")) },
+        action: {
+          label: "Ver",
+          onClick: () => window.dispatchEvent(new CustomEvent("brindeshub:open-quote-cart")),
+        },
       });
       return;
     }
@@ -50,7 +51,9 @@ export function AddToQuoteCartButton({
     // Com quantidade + faixas, anexamos o unitário de tabela à observação:
     // o vendedor recebe a referência exata que o comprador viu na vitrine.
     const tier = tierForQuantity(normalizeTiers(priceTiers), item.quantity ?? 0);
-    const tierNote = tier ? `Preço de tabela para a quantidade: ${formatBRL(tier.unit_price)}/un.` : null;
+    const tierNote = tier
+      ? `Preço de tabela para a quantidade: ${formatBRL(tier.unit_price)}/un.`
+      : null;
     const notes = [item.notes?.trim() || null, tierNote].filter(Boolean).join(" · ") || null;
 
     add({
@@ -64,7 +67,10 @@ export function AddToQuoteCartButton({
     });
 
     toast.success("Adicionado ao orçamento", {
-      action: { label: "Ver carrinho", onClick: () => window.dispatchEvent(new CustomEvent("brindeshub:open-quote-cart")) },
+      action: {
+        label: "Ver carrinho",
+        onClick: () => window.dispatchEvent(new CustomEvent("brindeshub:open-quote-cart")),
+      },
     });
     onAdded?.();
   };

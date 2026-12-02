@@ -13,8 +13,18 @@ const DESCRIPTION =
   "Natal, Dia das Mães, Dia do Cliente, Black Friday e mais: encontre brindes corporativos ideais para cada data comemorativa do calendário.";
 
 const MONTHS = [
-  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
-  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
 ];
 
 export type CommemorativeDate = {

@@ -8,7 +8,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { mediaUrl, formatBRL } from "@/lib/portal";
-import { MessageCircle, Building2, Package, ChevronLeft, Ruler, Palette, Boxes, Clock, Expand } from "lucide-react";
+import {
+  MessageCircle,
+  Building2,
+  Package,
+  ChevronLeft,
+  Ruler,
+  Palette,
+  Boxes,
+  Clock,
+  Expand,
+} from "lucide-react";
 import { LeadForm } from "@/components/lead-form";
 import { SampleRequestForm } from "@/components/sample-request-form";
 import { AddToQuoteCartButton } from "@/components/add-to-quote-cart-button";
@@ -31,13 +41,15 @@ const productQueryOptions = (id: string) =>
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
-        .select(`
+        .select(
+          `
           *,
           company:companies!inner(id, slug, name, status, whatsapp, phone, email, logo_url),
           images:product_images(id, url, sort_order),
           variants:product_variants(id, name, attributes),
           tiers:product_price_tiers(id, min_qty, max_qty, unit_price)
-        `)
+        `,
+        )
 
         .eq("id", id)
         .eq("is_active", true)
@@ -94,7 +106,6 @@ export const Route = createFileRoute("/produto/$id")({
       tierHigh,
       tierCount: tiers.length,
     };
-
   },
   head: ({ params, loaderData }) => {
     const url = `https://brinde-gallery.lovable.app/produto/${params.id}`;
@@ -144,7 +155,6 @@ export const Route = createFileRoute("/produto/$id")({
                         : "https://schema.org/InStock",
                       seller: { "@type": "Organization", name: loaderData.companyName },
                     },
-
             }),
           },
           ...(loaderData.videoUrl
@@ -171,7 +181,12 @@ export const Route = createFileRoute("/produto/$id")({
               "@context": "https://schema.org",
               "@type": "BreadcrumbList",
               itemListElement: [
-                { "@type": "ListItem", position: 1, name: "Início", item: "https://brinde-gallery.lovable.app/" },
+                {
+                  "@type": "ListItem",
+                  position: 1,
+                  name: "Início",
+                  item: "https://brinde-gallery.lovable.app/",
+                },
                 {
                   "@type": "ListItem",
                   position: 2,
@@ -224,17 +239,23 @@ export const Route = createFileRoute("/produto/$id")({
 
 function ProductPage() {
   const { id } = Route.useParams();
-  const { data: product, isLoading, isError } = useQuery({
+  const {
+    data: product,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["product", id],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
-        .select(`
+        .select(
+          `
           *,
           company:companies!inner(id, slug, name, status, whatsapp, phone, email, logo_url),
           images:product_images(id, url, sort_order),
           variants:product_variants(id, name, attributes)
-        `)
+        `,
+        )
         .eq("id", id)
         .eq("is_active", true)
         .eq("moderation_status", "approved")
@@ -254,10 +275,13 @@ function ProductPage() {
     const key = `pv:${product.id}`;
     if (typeof sessionStorage !== "undefined" && !sessionStorage.getItem(key)) {
       sessionStorage.setItem(key, "1");
-      supabase.from("product_views").insert({ product_id: product.id }).then(
-        () => {},
-        () => {},
-      );
+      supabase
+        .from("product_views")
+        .insert({ product_id: product.id })
+        .then(
+          () => {},
+          () => {},
+        );
     }
     track(product.id);
   }, [product?.id, track]);
@@ -281,7 +305,6 @@ function ProductPage() {
   const galleryUrls = imagePaths.map((p) => mediaUrl("product-images", p, 1200)!);
   const thumbUrls = imagePaths.map((p) => mediaUrl("product-images", p, 160)!);
 
-
   if (isLoading) {
     return (
       <div className="flex min-h-screen flex-col">
@@ -301,7 +324,6 @@ function ProductPage() {
       : product.price_on_request || product.price == null
         ? "Sob consulta"
         : formatBRL(Number(product.price));
-
 
   const whatsappLink = product.company?.whatsapp
     ? `https://wa.me/${product.company.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(
@@ -341,7 +363,16 @@ function ProductPage() {
                       aria-label="Ampliar imagem"
                       className="block h-full w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <img loading="eager" decoding="async" fetchPriority="high" width={800} height={800} src={galleryUrls[selectedIdx]} alt={product.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                      <img
+                        loading="eager"
+                        decoding="async"
+                        fetchPriority="high"
+                        width={800}
+                        height={800}
+                        src={galleryUrls[selectedIdx]}
+                        alt={product.name}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
                     </button>
                     <span
                       aria-hidden="true"
@@ -367,7 +398,15 @@ function ProductPage() {
                         i === selectedIdx ? "border-primary" : "border-transparent"
                       }`}
                     >
-                      <img loading="lazy" decoding="async" width={80} height={80} src={url} alt="" className="h-full w-full object-cover" />
+                      <img
+                        loading="lazy"
+                        decoding="async"
+                        width={80}
+                        height={80}
+                        src={url}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
                     </button>
                   ))}
                 </div>
@@ -395,7 +434,12 @@ function ProductPage() {
               <div className="mt-2 flex items-start justify-between gap-3">
                 <h1 className="text-3xl font-bold tracking-tight">{product.name}</h1>
                 <div className="flex shrink-0 items-center gap-2">
-                  <FavoriteButton productId={product.id} productName={product.name} showLabel={false} size="icon" />
+                  <FavoriteButton
+                    productId={product.id}
+                    productName={product.name}
+                    showLabel={false}
+                    size="icon"
+                  />
                   <ShareButton
                     title={product.name}
                     text={product.short_description ?? `${product.name} — ${product.company!.name}`}
@@ -414,7 +458,11 @@ function ProductPage() {
                   </p>
                 )}
                 {whatsappLink && (
-                  <Button asChild size="lg" className="mt-4 w-full bg-green-600 hover:bg-green-700 text-white">
+                  <Button
+                    asChild
+                    size="lg"
+                    className="mt-4 w-full bg-green-600 hover:bg-green-700 text-white"
+                  >
                     <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
                       <MessageCircle className="mr-2 h-4 w-4" />
                       Solicitar orçamento
@@ -428,26 +476,39 @@ function ProductPage() {
                   productName={product.name}
                   className="mt-2 w-full"
                 />
-
               </div>
 
               <PriceTiersTable tiers={tiers} minOrderQuantity={product.min_order_quantity} />
 
-
-
               {/* Attributes grid */}
               <dl className="mt-6 grid grid-cols-2 gap-3">
                 {product.material && (
-                  <AttrCard icon={<Boxes className="h-4 w-4" />} label="Material" value={product.material} />
+                  <AttrCard
+                    icon={<Boxes className="h-4 w-4" />}
+                    label="Material"
+                    value={product.material}
+                  />
                 )}
                 {product.dimensions && (
-                  <AttrCard icon={<Ruler className="h-4 w-4" />} label="Dimensões" value={product.dimensions} />
+                  <AttrCard
+                    icon={<Ruler className="h-4 w-4" />}
+                    label="Dimensões"
+                    value={product.dimensions}
+                  />
                 )}
                 {product.colors && product.colors.length > 0 && (
-                  <AttrCard icon={<Palette className="h-4 w-4" />} label="Cores" value={product.colors.join(", ")} />
+                  <AttrCard
+                    icon={<Palette className="h-4 w-4" />}
+                    label="Cores"
+                    value={product.colors.join(", ")}
+                  />
                 )}
                 {product.production_time_days && (
-                  <AttrCard icon={<Clock className="h-4 w-4" />} label="Produção" value={`${product.production_time_days} dias`} />
+                  <AttrCard
+                    icon={<Clock className="h-4 w-4" />}
+                    label="Produção"
+                    value={`${product.production_time_days} dias`}
+                  />
                 )}
               </dl>
 
@@ -485,7 +546,9 @@ function ProductPage() {
                     <h2 className="font-semibold">Variações disponíveis</h2>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {product.variants.map((v: { id: string; name: string }) => (
-                        <Badge key={v.id} variant="secondary">{v.name}</Badge>
+                        <Badge key={v.id} variant="secondary">
+                          {v.name}
+                        </Badge>
                       ))}
                     </div>
                   </CardContent>
@@ -499,7 +562,11 @@ function ProductPage() {
                     product_name: product.name,
                     company_id: product.company!.id,
                     company_name: product.company!.name,
-                    image_url: product.images?.sort((a: { sort_order: number }, b: { sort_order: number }) => a.sort_order - b.sort_order)[0]?.url ?? null,
+                    image_url:
+                      product.images?.sort(
+                        (a: { sort_order: number }, b: { sort_order: number }) =>
+                          a.sort_order - b.sort_order,
+                      )[0]?.url ?? null,
                     quantity: product.min_order_quantity ?? null,
                   }}
                   priceTiers={tiers}
@@ -558,7 +625,9 @@ function RelatedProducts({
     queryFn: async () => {
       let q = supabase
         .from("products")
-        .select("id, name, slug, price, price_on_request, product_images(url, is_primary, sort_order)")
+        .select(
+          "id, name, slug, price, price_on_request, product_images(url, is_primary, sort_order)",
+        )
         .neq("id", currentId)
         .eq("is_active", true)
         .is("deleted_at", null)
@@ -576,13 +645,16 @@ function RelatedProducts({
   // Miniatura por produto resolvida de forma síncrona (SSR-safe).
   const urls: Record<string, string> = {};
   for (const p of data ?? []) {
-    const imgs = (p.product_images ?? []) as Array<{ url: string; is_primary: boolean; sort_order: number }>;
+    const imgs = (p.product_images ?? []) as Array<{
+      url: string;
+      is_primary: boolean;
+      sort_order: number;
+    }>;
     const primary =
       imgs.find((i) => i.is_primary) ?? [...imgs].sort((a, b) => a.sort_order - b.sort_order)[0];
     const u = primary ? mediaUrl("product-images", primary.url, 400) : null;
     if (u) urls[p.id] = u;
   }
-
 
   if (!data || data.length === 0) return null;
 
@@ -619,7 +691,9 @@ function RelatedProducts({
             <div className="p-3">
               <h3 className="line-clamp-2 text-sm font-medium">{p.name}</h3>
               <p className="mt-1 text-sm text-primary">
-                {p.price_on_request || p.price == null ? "Sob consulta" : formatBRL(Number(p.price))}
+                {p.price_on_request || p.price == null
+                  ? "Sob consulta"
+                  : formatBRL(Number(p.price))}
               </p>
             </div>
           </Link>

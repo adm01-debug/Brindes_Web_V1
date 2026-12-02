@@ -30,7 +30,12 @@ function send(metric: Metric, route: string) {
     if (navigator.sendBeacon) {
       navigator.sendBeacon(ENDPOINT, new Blob([payload], { type: "application/json" }));
     } else {
-      fetch(ENDPOINT, { method: "POST", body: payload, headers: { "Content-Type": "application/json" }, keepalive: true });
+      fetch(ENDPOINT, {
+        method: "POST",
+        body: payload,
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+      });
     }
   } catch {
     /* silent */

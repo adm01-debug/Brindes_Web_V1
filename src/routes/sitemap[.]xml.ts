@@ -61,9 +61,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           ].join("\n");
 
         // Conteúdo editorial é estático no bundle: o lastmod vem dos artigos.
-        const conteudoLastmod = newest(
-          ...ARTICLES.map((a) => new Date(a.updatedAt).toISOString()),
-        );
+        const conteudoLastmod = newest(...ARTICLES.map((a) => new Date(a.updatedAt).toISOString()));
 
         try {
           const supabase = sitemapSupabase();

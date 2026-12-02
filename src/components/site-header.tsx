@@ -1,5 +1,13 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Package2, Search, LayoutDashboard, LogOut, User as UserIcon, Heart, ShoppingCart } from "lucide-react";
+import {
+  Package2,
+  Search,
+  LayoutDashboard,
+  LogOut,
+  User as UserIcon,
+  Heart,
+  ShoppingCart,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -55,32 +63,55 @@ export function SiteHeader() {
         </Link>
 
         <nav className="hidden items-center gap-6 text-sm font-medium md:flex">
-          <Link to="/empresas" className="text-muted-foreground transition-colors hover:text-foreground">
+          <Link
+            to="/empresas"
+            className="text-muted-foreground transition-colors hover:text-foreground"
+          >
             Empresas
           </Link>
-          <Link to="/buscar" className="text-muted-foreground transition-colors hover:text-foreground">
+          <Link
+            to="/buscar"
+            className="text-muted-foreground transition-colors hover:text-foreground"
+          >
             Produtos
           </Link>
-          <Link to="/kits" className="text-muted-foreground transition-colors hover:text-foreground">
+          <Link
+            to="/kits"
+            className="text-muted-foreground transition-colors hover:text-foreground"
+          >
             Kits
           </Link>
-          <Link to="/ideias" className="text-muted-foreground transition-colors hover:text-foreground">
+          <Link
+            to="/ideias"
+            className="text-muted-foreground transition-colors hover:text-foreground"
+          >
             Ideias
           </Link>
-          <Link to="/datas-comemorativas" className="text-muted-foreground transition-colors hover:text-foreground">
+          <Link
+            to="/datas-comemorativas"
+            className="text-muted-foreground transition-colors hover:text-foreground"
+          >
             Datas
           </Link>
 
-          <Link to="/blog" className="text-muted-foreground transition-colors hover:text-foreground">
+          <Link
+            to="/blog"
+            className="text-muted-foreground transition-colors hover:text-foreground"
+          >
             Blog
           </Link>
-          <Link to="/planos" className="text-muted-foreground transition-colors hover:text-foreground">
+          <Link
+            to="/planos"
+            className="text-muted-foreground transition-colors hover:text-foreground"
+          >
             Planos
           </Link>
-          <Link to="/vender" className="font-medium text-primary transition-colors hover:text-primary/80">
+          <Link
+            to="/vender"
+            className="font-medium text-primary transition-colors hover:text-primary/80"
+          >
             Vender
           </Link>
-
         </nav>
 
         <form
@@ -135,29 +166,29 @@ export function SiteHeader() {
           ) : user ? (
             <>
               <NotificationsBell />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-2">
-                  <UserIcon className="h-4 w-4" />
-                  <span className="hidden sm:inline">Minha conta</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel className="truncate">{user.email}</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link to="/painel" className="cursor-pointer">
-                    <LayoutDashboard className="mr-2 h-4 w-4" />
-                    Painel da empresa
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Sair
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="gap-2">
+                    <UserIcon className="h-4 w-4" />
+                    <span className="hidden sm:inline">Minha conta</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel className="truncate">{user.email}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link to="/painel" className="cursor-pointer">
+                      <LayoutDashboard className="mr-2 h-4 w-4" />
+                      Painel da empresa
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">
+                    <LogOut className="mr-2 h-4 w-4" />
+                    Sair
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </>
           ) : (
             <>

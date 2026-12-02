@@ -15,13 +15,22 @@ export const Route = createFileRoute("/empresas/")({
   head: () => ({
     meta: [
       { title: "Empresas de Brindes — BrindesHub" },
-      { name: "description", content: "Descubra todas as empresas de brindes corporativos cadastradas no BrindesHub." },
+      {
+        name: "description",
+        content: "Descubra todas as empresas de brindes corporativos cadastradas no BrindesHub.",
+      },
       { property: "og:title", content: "Empresas de Brindes — BrindesHub" },
-      { property: "og:description", content: "Descubra todas as empresas de brindes corporativos cadastradas no BrindesHub." },
+      {
+        property: "og:description",
+        content: "Descubra todas as empresas de brindes corporativos cadastradas no BrindesHub.",
+      },
       { property: "og:url", content: EMPRESAS_URL },
       { property: "og:type", content: "website" },
       { name: "twitter:title", content: "Empresas de Brindes — BrindesHub" },
-      { name: "twitter:description", content: "Descubra todas as empresas de brindes corporativos cadastradas no BrindesHub." },
+      {
+        name: "twitter:description",
+        content: "Descubra todas as empresas de brindes corporativos cadastradas no BrindesHub.",
+      },
     ],
     links: [{ rel: "canonical", href: EMPRESAS_URL }],
     scripts: [
@@ -41,7 +50,12 @@ export const Route = createFileRoute("/empresas/")({
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Início", item: "https://brinde-gallery.lovable.app/" },
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "Início",
+              item: "https://brinde-gallery.lovable.app/",
+            },
             { "@type": "ListItem", position: 2, name: "Empresas", item: EMPRESAS_URL },
           ],
         }),
@@ -76,7 +90,8 @@ function CompaniesPage() {
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <h1 className="text-3xl font-bold tracking-tight">Empresas cadastradas</h1>
           <p className="mt-2 text-muted-foreground">
-            {companies?.length ?? 0} {companies?.length === 1 ? "empresa" : "empresas"} de brindes prontas para atender você
+            {companies?.length ?? 0} {companies?.length === 1 ? "empresa" : "empresas"} de brindes
+            prontas para atender você
           </p>
           <div className="relative mt-6 max-w-md">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -107,7 +122,9 @@ function CompaniesPage() {
                           <PlanBadge plan={c.plan} featuredUntil={c.featured_until} />
                         </div>
                         {c.tagline && (
-                          <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{c.tagline}</p>
+                          <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                            {c.tagline}
+                          </p>
                         )}
                         {(c.city || c.state) && (
                           <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">

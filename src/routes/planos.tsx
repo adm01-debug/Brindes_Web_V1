@@ -125,13 +125,13 @@ function PlanosPage() {
           <Breadcrumbs items={[{ label: "Planos" }]} />
 
           <header className="mt-6 text-center">
-            <Badge variant="secondary" className="mb-3">Para empresas</Badge>
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Planos e destaques
-            </h1>
+            <Badge variant="secondary" className="mb-3">
+              Para empresas
+            </Badge>
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Planos e destaques</h1>
             <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
-              Escolha o plano ideal para sua empresa aparecer primeiro nas buscas,
-              ganhar destaque na home e receber mais orçamentos qualificados.
+              Escolha o plano ideal para sua empresa aparecer primeiro nas buscas, ganhar destaque
+              na home e receber mais orçamentos qualificados.
             </p>
           </header>
 
@@ -201,9 +201,7 @@ function PlanosPage() {
                   <CardHeader>
                     <CardTitle className="text-base">{item.q}</CardTitle>
                   </CardHeader>
-                  <CardContent className="text-sm text-muted-foreground">
-                    {item.a}
-                  </CardContent>
+                  <CardContent className="text-sm text-muted-foreground">{item.a}</CardContent>
                 </Card>
               ))}
             </div>
@@ -212,8 +210,8 @@ function PlanosPage() {
           <section className="mt-16 rounded-xl border bg-muted/30 p-8 text-center">
             <h2 className="text-2xl font-semibold">Pronto para começar?</h2>
             <p className="mx-auto mt-2 max-w-xl text-muted-foreground">
-              Cadastre sua empresa gratuitamente em minutos ou fale com nosso comercial
-              para conhecer os planos Pro e Premium.
+              Cadastre sua empresa gratuitamente em minutos ou fale com nosso comercial para
+              conhecer os planos Pro e Premium.
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-3">
               <Button asChild>

@@ -1,4 +1,3 @@
-
 import { Bell, Check, MessageSquare, Sparkles, Star, Trash2, Package, Info } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -73,14 +72,24 @@ export function NotificationsBell() {
                       <Icon className="h-4 w-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className={cn("truncate text-sm", unread ? "font-semibold" : "font-medium text-muted-foreground")}>
+                      <p
+                        className={cn(
+                          "truncate text-sm",
+                          unread ? "font-semibold" : "font-medium text-muted-foreground",
+                        )}
+                      >
                         {n.title}
                       </p>
                       {n.body && (
-                        <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{n.body}</p>
+                        <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+                          {n.body}
+                        </p>
                       )}
                       <p className="mt-1 text-[11px] text-muted-foreground">
-                        {formatDistanceToNow(new Date(n.created_at), { addSuffix: true, locale: ptBR })}
+                        {formatDistanceToNow(new Date(n.created_at), {
+                          addSuffix: true,
+                          locale: ptBR,
+                        })}
                       </p>
                     </div>
                     <button
@@ -106,7 +115,10 @@ export function NotificationsBell() {
                           if (unread) void markRead(n.id);
                           if (n.url) window.location.href = n.url;
                         }}
-                        className={cn("block w-full text-left hover:bg-muted/50", unread && "bg-primary/[0.03]")}
+                        className={cn(
+                          "block w-full text-left hover:bg-muted/50",
+                          unread && "bg-primary/[0.03]",
+                        )}
                       >
                         {content}
                       </button>
@@ -114,7 +126,10 @@ export function NotificationsBell() {
                       <button
                         type="button"
                         onClick={() => unread && void markRead(n.id)}
-                        className={cn("block w-full text-left hover:bg-muted/50", unread && "bg-primary/[0.03]")}
+                        className={cn(
+                          "block w-full text-left hover:bg-muted/50",
+                          unread && "bg-primary/[0.03]",
+                        )}
                       >
                         {content}
                       </button>

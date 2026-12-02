@@ -63,8 +63,8 @@ export function CookieConsent() {
             <Cookie className="h-4 w-4" aria-hidden />
           </div>
           <p className="text-sm text-muted-foreground">
-            Utilizamos cookies estritamente necessários (autenticação e preferências como tema).
-            Não usamos rastreamento publicitário. Saiba mais em{" "}
+            Utilizamos cookies estritamente necessários (autenticação e preferências como tema). Não
+            usamos rastreamento publicitário. Saiba mais em{" "}
             <Link to="/privacidade" className="font-medium text-primary underline">
               Privacidade
             </Link>

@@ -26,7 +26,6 @@ export function facetTermHead(params: {
   const pageCount = params.pageCount ?? 1;
   const url = page > 1 ? `${base}?page=${page}` : base;
 
-
   if (!params.term) {
     return {
       meta: [{ title: params.fallbackTitle }, { name: "robots", content: "noindex" }],
@@ -57,9 +56,7 @@ export function facetTermHead(params: {
     links: [
       // Cada página é seu próprio canonical; prev/next descrevem a série.
       { rel: "canonical", href: url },
-      ...(page > 1
-        ? [{ rel: "prev", href: page === 2 ? base : `${base}?page=${page - 1}` }]
-        : []),
+      ...(page > 1 ? [{ rel: "prev", href: page === 2 ? base : `${base}?page=${page - 1}` }] : []),
       ...(page < pageCount ? [{ rel: "next", href: `${base}?page=${page + 1}` }] : []),
     ],
 
@@ -165,4 +162,3 @@ export function facetHubHead(params: {
     ],
   };
 }
-

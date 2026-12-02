@@ -32,7 +32,8 @@ export function QuoteCartDrawer({ open, onOpenChange }: Props) {
             Orçamento ({count})
           </SheetTitle>
           <SheetDescription>
-            Junte produtos de várias empresas. Ao enviar, cada empresa recebe seu pedido separadamente.
+            Junte produtos de várias empresas. Ao enviar, cada empresa recebe seu pedido
+            separadamente.
           </SheetDescription>
         </SheetHeader>
 
@@ -41,18 +42,14 @@ export function QuoteCartDrawer({ open, onOpenChange }: Props) {
             <div className="flex h-full flex-col items-center justify-center gap-3 py-12 text-center text-sm text-muted-foreground">
               <ShoppingCart className="h-10 w-10 opacity-30" aria-hidden />
               <p>Seu orçamento está vazio.</p>
-              <p className="text-xs">
-                Adicione produtos pela lista ou pela página do produto.
-              </p>
+              <p className="text-xs">Adicione produtos pela lista ou pela página do produto.</p>
             </div>
           ) : (
             <ul className="space-y-3">
               {items.map((item) => (
                 <li
                   key={item.product_id}
-                  className={cn(
-                    "flex gap-3 rounded-lg border bg-card p-3",
-                  )}
+                  className={cn("flex gap-3 rounded-lg border bg-card p-3")}
                 >
                   <CartImage path={item.image_url} alt={item.product_name} />
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -65,12 +62,13 @@ export function QuoteCartDrawer({ open, onOpenChange }: Props) {
                       {item.product_name}
                     </Link>
                     {item.company_name && (
-                      <p className="truncate text-xs text-muted-foreground">
-                        {item.company_name}
-                      </p>
+                      <p className="truncate text-xs text-muted-foreground">{item.company_name}</p>
                     )}
                     <div className="mt-1 flex items-center gap-2">
-                      <label className="text-xs text-muted-foreground" htmlFor={`qty-${item.product_id}`}>
+                      <label
+                        className="text-xs text-muted-foreground"
+                        htmlFor={`qty-${item.product_id}`}
+                      >
                         Qtd:
                       </label>
                       <Input
@@ -82,7 +80,8 @@ export function QuoteCartDrawer({ open, onOpenChange }: Props) {
                         value={item.quantity ?? ""}
                         onChange={(e) => {
                           const v = e.target.value;
-                          const n = v === "" ? null : Math.max(1, Math.min(1_000_000, Number(v) || 0));
+                          const n =
+                            v === "" ? null : Math.max(1, Math.min(1_000_000, Number(v) || 0));
                           updateQuantity(item.product_id, n);
                         }}
                         className="h-8 w-24"
@@ -136,8 +135,15 @@ function CartImage({ path, alt }: { path: string | null; alt: string }) {
   return (
     <div className="h-16 w-16 shrink-0 overflow-hidden rounded-md bg-muted">
       {url ? (
-        <img src={url} alt={alt} width={64} height={64} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-
+        <img
+          src={url}
+          alt={alt}
+          width={64}
+          height={64}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
       ) : (
         <div className="flex h-full w-full items-center justify-center text-muted-foreground">
           <Package className="h-5 w-5" aria-hidden />

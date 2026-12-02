@@ -23,7 +23,10 @@ function attr(tag: string, name: string): string | null {
 }
 
 function decodeHtml(value: string): string {
-  return value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;/g, "'");
+  return value
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;/g, "'");
 }
 
 async function fetchHtml(path: string): Promise<string> {

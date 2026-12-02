@@ -36,8 +36,7 @@ export function FacetHubPage({ axisSlug, heading, intro, termLinkTo }: FacetHubP
       .slice()
       .sort(
         (a, b) =>
-          (counts[b.slug] ?? 0) - (counts[a.slug] ?? 0) ||
-          a.name.localeCompare(b.name, "pt-BR"),
+          (counts[b.slug] ?? 0) - (counts[a.slug] ?? 0) || a.name.localeCompare(b.name, "pt-BR"),
       );
   }, [terms, counts]);
 

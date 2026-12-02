@@ -109,7 +109,12 @@ function AdminDashboard() {
         countBy("leads", (q) => q.gte("created_at", since)),
         countBy("company_reviews", (q) => q.eq("status", "pending")),
         supabase.from("leads").select("created_at").gte("created_at", since30).limit(5000),
-        supabase.from("products").select("created_at").gte("created_at", since30).is("deleted_at", null).limit(5000),
+        supabase
+          .from("products")
+          .select("created_at")
+          .gte("created_at", since30)
+          .is("deleted_at", null)
+          .limit(5000),
       ]);
 
       const days: Record<string, { date: string; leads: number; products: number }> = {};
@@ -153,7 +158,9 @@ function AdminDashboard() {
       const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
       const { data, error } = await supabase
         .from("leads")
-        .select("company_id, product_id, company:companies(name, slug), product:products(name, slug, id)")
+        .select(
+          "company_id, product_id, company:companies(name, slug), product:products(name, slug, id)",
+        )
         .gte("created_at", since)
         .limit(5000);
       if (error) throw error;
@@ -161,12 +168,21 @@ function AdminDashboard() {
       const products = new Map<string, { name: string; slug: string; id: string; count: number }>();
       (data ?? []).forEach((r: any) => {
         if (r.company_id && r.company) {
-          const c = companies.get(r.company_id) ?? { name: r.company.name, slug: r.company.slug, count: 0 };
+          const c = companies.get(r.company_id) ?? {
+            name: r.company.name,
+            slug: r.company.slug,
+            count: 0,
+          };
           c.count++;
           companies.set(r.company_id, c);
         }
         if (r.product_id && r.product) {
-          const p = products.get(r.product_id) ?? { name: r.product.name, slug: r.product.slug, id: r.product.id, count: 0 };
+          const p = products.get(r.product_id) ?? {
+            name: r.product.name,
+            slug: r.product.slug,
+            id: r.product.id,
+            count: 0,
+          };
           p.count++;
           products.set(r.product_id, p);
         }
@@ -191,7 +207,6 @@ function AdminDashboard() {
       return (data ?? []) as AuditRow[];
     },
   });
-
 
   if (adminLoading) return <div className="p-6 text-muted-foreground">Carregando…</div>;
   if (!isAdmin) return <Navigate to="/painel" />;
@@ -321,16 +336,46 @@ function AdminDashboard() {
                       <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="admProd" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="hsl(var(--accent-foreground))" stopOpacity={0.4} />
-                      <stop offset="100%" stopColor="hsl(var(--accent-foreground))" stopOpacity={0} />
+                      <stop
+                        offset="0%"
+                        stopColor="hsl(var(--accent-foreground))"
+                        stopOpacity={0.4}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="hsl(var(--accent-foreground))"
+                        stopOpacity={0}
+                      />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis dataKey="date" tickFormatter={(d: string) => d.slice(5)} className="text-xs" stroke="hsl(var(--muted-foreground))" />
-                  <YAxis allowDecimals={false} className="text-xs" stroke="hsl(var(--muted-foreground))" width={30} />
+                  <XAxis
+                    dataKey="date"
+                    tickFormatter={(d: string) => d.slice(5)}
+                    className="text-xs"
+                    stroke="hsl(var(--muted-foreground))"
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    className="text-xs"
+                    stroke="hsl(var(--muted-foreground))"
+                    width={30}
+                  />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Area type="monotone" dataKey="leads" stroke="hsl(var(--primary))" fill="url(#admLeads)" strokeWidth={2} />
-                  <Area type="monotone" dataKey="products" stroke="hsl(var(--accent-foreground))" fill="url(#admProd)" strokeWidth={2} />
+                  <Area
+                    type="monotone"
+                    dataKey="leads"
+                    stroke="hsl(var(--primary))"
+                    fill="url(#admLeads)"
+                    strokeWidth={2}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="products"
+                    stroke="hsl(var(--accent-foreground))"
+                    fill="url(#admProd)"
+                    strokeWidth={2}
+                  />
                 </AreaChart>
               </ResponsiveContainer>
             </ChartContainer>
@@ -347,14 +392,31 @@ function AdminDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-3 gap-4">
-            <Metric icon={Building2} label="Empresas" value={kpi?.companiesLast7d} loading={kpiLoading} />
-            <Metric icon={Package} label="Produtos" value={kpi?.productsLast7d} loading={kpiLoading} />
-            <Metric icon={MessageSquare} label="Leads" value={kpi?.leadsLast7d} loading={kpiLoading} />
+            <Metric
+              icon={Building2}
+              label="Empresas"
+              value={kpi?.companiesLast7d}
+              loading={kpiLoading}
+            />
+            <Metric
+              icon={Package}
+              label="Produtos"
+              value={kpi?.productsLast7d}
+              loading={kpiLoading}
+            />
+            <Metric
+              icon={MessageSquare}
+              label="Leads"
+              value={kpi?.leadsLast7d}
+              loading={kpiLoading}
+            />
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Ações rápidas</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Ações rápidas
+            </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Button variant="outline" asChild>
@@ -399,7 +461,9 @@ function AdminDashboard() {
                   <span className="w-5 text-xs text-muted-foreground tabular-nums">{i + 1}.</span>
                   <span className="truncate">{c.name}</span>
                 </span>
-                <Badge variant="secondary" className="tabular-nums">{c.count}</Badge>
+                <Badge variant="secondary" className="tabular-nums">
+                  {c.count}
+                </Badge>
               </Link>
             ))}
           </CardContent>
@@ -426,7 +490,9 @@ function AdminDashboard() {
                   <span className="w-5 text-xs text-muted-foreground tabular-nums">{i + 1}.</span>
                   <span className="truncate">{p.name}</span>
                 </span>
-                <Badge variant="secondary" className="tabular-nums">{p.count}</Badge>
+                <Badge variant="secondary" className="tabular-nums">
+                  {p.count}
+                </Badge>
               </Link>
             ))}
           </CardContent>
@@ -487,9 +553,7 @@ function KpiCard({
         <CardContent className="flex items-center justify-between p-4">
           <div>
             <p className="text-xs font-medium text-muted-foreground">{title}</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">
-              {loading ? "—" : (value ?? 0)}
-            </p>
+            <p className="mt-1 text-2xl font-bold tabular-nums">{loading ? "—" : (value ?? 0)}</p>
           </div>
           <Icon className={`h-8 w-8 ${toneClass}`} />
         </CardContent>

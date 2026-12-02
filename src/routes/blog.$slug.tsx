@@ -95,7 +95,9 @@ export const Route = createFileRoute("/blog/$slug")({
       <main className="mx-auto max-w-3xl px-4 py-16 text-center">
         <h1 className="text-2xl font-bold">Artigo não encontrado</h1>
         <p className="mt-2 text-muted-foreground">Veja outros artigos disponíveis.</p>
-        <Button asChild className="mt-6"><Link to="/blog">Voltar ao blog</Link></Button>
+        <Button asChild className="mt-6">
+          <Link to="/blog">Voltar ao blog</Link>
+        </Button>
       </main>
       <SiteFooter />
     </div>
@@ -154,7 +156,9 @@ function ArticlePage() {
                 <h2 className="text-xl font-semibold tracking-tight">{s.heading}</h2>
                 <div className="mt-3 space-y-3 text-[15px] leading-relaxed text-foreground/90">
                   {s.body.map((p: string, i: number) => (
-                    <p key={i} className="whitespace-pre-line">{p}</p>
+                    <p key={i} className="whitespace-pre-line">
+                      {p}
+                    </p>
                   ))}
                 </div>
               </section>

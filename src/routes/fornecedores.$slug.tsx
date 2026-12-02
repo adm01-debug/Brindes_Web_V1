@@ -123,7 +123,8 @@ function SuppliersComparePage() {
           <header className="mt-6">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Trophy className="h-4 w-4 text-primary" />
-              Comparativo público — {suppliers.length} fornecedor{suppliers.length === 1 ? "" : "es"}
+              Comparativo público — {suppliers.length} fornecedor
+              {suppliers.length === 1 ? "" : "es"}
             </div>
             <h1 className="mt-2 text-3xl font-bold tracking-tight">
               Melhores fornecedores de {cat?.name}
@@ -190,7 +191,9 @@ function SuppliersComparePage() {
                             <span className="inline-flex items-center gap-1">
                               <Star className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" />
                               {Number(s.avg_rating).toFixed(1)}
-                              <span className="text-xs text-muted-foreground">({s.review_count})</span>
+                              <span className="text-xs text-muted-foreground">
+                                ({s.review_count})
+                              </span>
                             </span>
                           ) : (
                             <span className="text-xs text-muted-foreground">Sem avaliações</span>

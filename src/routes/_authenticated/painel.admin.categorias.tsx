@@ -179,9 +179,7 @@ function AdminCategoriasPage() {
                     <div className="flex items-center gap-2">
                       <Switch
                         checked={c.is_active}
-                        onCheckedChange={(v) =>
-                          toggleActive.mutate({ id: c.id, is_active: v })
-                        }
+                        onCheckedChange={(v) => toggleActive.mutate({ id: c.id, is_active: v })}
                         disabled={toggleActive.isPending}
                         aria-label="Ativa"
                       />
@@ -280,7 +278,8 @@ function CategoryFormDialog({
         <DialogHeader>
           <DialogTitle>{initial ? "Editar categoria" : "Nova categoria"}</DialogTitle>
           <DialogDescription>
-            O slug é usado nas URLs de busca. Categorias inativas somem da busca pública e do cadastro de produtos.
+            O slug é usado nas URLs de busca. Categorias inativas somem da busca pública e do
+            cadastro de produtos.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -324,11 +323,7 @@ function CategoryFormDialog({
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <Switch
-              id="is_active"
-              name="is_active"
-              defaultChecked={initial?.is_active ?? true}
-            />
+            <Switch id="is_active" name="is_active" defaultChecked={initial?.is_active ?? true} />
             <Label htmlFor="is_active" className="cursor-pointer">
               Categoria ativa (visível na busca)
             </Label>

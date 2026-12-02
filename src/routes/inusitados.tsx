@@ -64,7 +64,12 @@ export const Route = createFileRoute("/inusitados")({
           "@type": "BreadcrumbList",
           itemListElement: [
             { "@type": "ListItem", position: 1, name: "Início", item: SITE_URL },
-            { "@type": "ListItem", position: 2, name: "Brindes inusitados", item: `${SITE_URL}/inusitados` },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: "Brindes inusitados",
+              item: `${SITE_URL}/inusitados`,
+            },
           ],
         }),
       },
@@ -93,7 +98,8 @@ function InusitadosPage() {
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{DESCRIPTION}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {products.length} {products.length === 1 ? "produto encontrado" : "produtos encontrados"}
+            {products.length}{" "}
+            {products.length === 1 ? "produto encontrado" : "produtos encontrados"}
           </p>
         </header>
         <ShowcaseGrid

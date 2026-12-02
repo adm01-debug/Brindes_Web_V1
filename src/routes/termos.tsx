@@ -39,64 +39,70 @@ function TermsPage() {
           <h2 className="text-xl font-semibold">1. Aceitação</h2>
           <p className="text-muted-foreground">
             Ao acessar o BrindesHub você concorda com estes Termos de Uso e com nossa{" "}
-            <Link to="/privacidade" className="text-primary underline">Política de Privacidade</Link>.
-            Se não concordar, não utilize a plataforma.
+            <Link to="/privacidade" className="text-primary underline">
+              Política de Privacidade
+            </Link>
+            . Se não concordar, não utilize a plataforma.
           </p>
         </section>
 
         <section>
           <h2 className="text-xl font-semibold">2. O serviço</h2>
           <p className="text-muted-foreground">
-            O BrindesHub é um marketplace que conecta empresas compradoras a fornecedores de brindes corporativos.
-            Não somos parte das transações comerciais realizadas entre usuários e fornecedores.
+            O BrindesHub é um marketplace que conecta empresas compradoras a fornecedores de brindes
+            corporativos. Não somos parte das transações comerciais realizadas entre usuários e
+            fornecedores.
           </p>
         </section>
 
         <section>
           <h2 className="text-xl font-semibold">3. Cadastro e conta</h2>
           <p className="text-muted-foreground">
-            Fornecedores devem cadastrar informações verdadeiras e manter seus dados atualizados. O cadastro está
-            sujeito à aprovação e moderação. Contas com dados falsos podem ser suspensas.
+            Fornecedores devem cadastrar informações verdadeiras e manter seus dados atualizados. O
+            cadastro está sujeito à aprovação e moderação. Contas com dados falsos podem ser
+            suspensas.
           </p>
         </section>
 
         <section>
           <h2 className="text-xl font-semibold">4. Conteúdo publicado</h2>
           <p className="text-muted-foreground">
-            Fornecedores são integralmente responsáveis pelas informações, imagens e preços publicados. É proibido
-            conteúdo ilegal, ofensivo, enganoso ou que infrinja direitos de terceiros. O BrindesHub pode remover
-            conteúdos a qualquer momento.
+            Fornecedores são integralmente responsáveis pelas informações, imagens e preços
+            publicados. É proibido conteúdo ilegal, ofensivo, enganoso ou que infrinja direitos de
+            terceiros. O BrindesHub pode remover conteúdos a qualquer momento.
           </p>
         </section>
 
         <section>
           <h2 className="text-xl font-semibold">5. Contatos e leads</h2>
           <p className="text-muted-foreground">
-            Ao enviar um contato para um fornecedor, o usuário autoriza o compartilhamento dos dados informados
-            com aquela empresa, para fins de atendimento comercial.
+            Ao enviar um contato para um fornecedor, o usuário autoriza o compartilhamento dos dados
+            informados com aquela empresa, para fins de atendimento comercial.
           </p>
         </section>
 
         <section>
           <h2 className="text-xl font-semibold">6. Propriedade intelectual</h2>
           <p className="text-muted-foreground">
-            Marca, logotipos, layout e código-fonte do BrindesHub são de propriedade exclusiva de seus titulares.
-            Uso não autorizado é proibido.
+            Marca, logotipos, layout e código-fonte do BrindesHub são de propriedade exclusiva de
+            seus titulares. Uso não autorizado é proibido.
           </p>
         </section>
 
         <section>
           <h2 className="text-xl font-semibold">7. Limitação de responsabilidade</h2>
           <p className="text-muted-foreground">
-            O BrindesHub não se responsabiliza por qualidade, entrega, pagamento ou disputas entre compradores e
-            fornecedores. Recomendamos formalizar orçamentos e contratos diretamente com o fornecedor escolhido.
+            O BrindesHub não se responsabiliza por qualidade, entrega, pagamento ou disputas entre
+            compradores e fornecedores. Recomendamos formalizar orçamentos e contratos diretamente
+            com o fornecedor escolhido.
           </p>
         </section>
 
         <section>
           <h2 className="text-xl font-semibold">8. Alterações</h2>
           <p className="text-muted-foreground">
-            Podemos atualizar estes Termos a qualquer momento. A versão vigente é sempre a publicada nesta página.
+            Podemos atualizar estes Termos a qualquer momento. A versão vigente é sempre a publicada
+            nesta página.
           </p>
         </section>
 

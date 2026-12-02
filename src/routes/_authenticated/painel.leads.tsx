@@ -49,14 +49,26 @@ type LeadRow = {
 
 const STATUS_META: Record<LeadStatus, { label: string; className: string }> = {
   new: { label: "Novo", className: "bg-primary/10 text-primary border-primary/20" },
-  contacted: { label: "Em contato", className: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20" },
-  won: { label: "Ganho", className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20" },
+  contacted: {
+    label: "Em contato",
+    className: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20",
+  },
+  won: {
+    label: "Ganho",
+    className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
+  },
   lost: { label: "Perdido", className: "bg-muted text-muted-foreground border-border" },
 };
 
 const KIND_META: Record<LeadKind, { label: string; className: string }> = {
-  quote: { label: "Orçamento", className: "bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20" },
-  sample: { label: "Amostra", className: "bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20" },
+  quote: {
+    label: "Orçamento",
+    className: "bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20",
+  },
+  sample: {
+    label: "Amostra",
+    className: "bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20",
+  },
 };
 
 function LeadsPage() {
@@ -71,7 +83,9 @@ function LeadsPage() {
     queryFn: async () => {
       let q = supabase
         .from("leads")
-        .select("id, name, email, phone, quantity, message, status, kind, shipping_address, shipping_city, read_at, created_at, product_id, product:products(id, name, slug)")
+        .select(
+          "id, name, email, phone, quantity, message, status, kind, shipping_address, shipping_city, read_at, created_at, product_id, product:products(id, name, slug)",
+        )
         .order("created_at", { ascending: false });
       if (statusFilter !== "all") q = q.eq("status", statusFilter);
       if (kindFilter !== "all") q = q.eq("kind", kindFilter);
@@ -100,9 +114,14 @@ function LeadsPage() {
       });
   }, [data, queryClient]);
 
-
   const mutation = useMutation({
-    mutationFn: async ({ id, patch }: { id: string; patch: Partial<Pick<LeadRow, "status" | "read_at">> }) => {
+    mutationFn: async ({
+      id,
+      patch,
+    }: {
+      id: string;
+      patch: Partial<Pick<LeadRow, "status" | "read_at">>;
+    }) => {
       const { error } = await supabase.from("leads").update(patch).eq("id", id);
       if (error) throw error;
     },
@@ -117,7 +136,9 @@ function LeadsPage() {
     const q = search.trim().toLowerCase();
     if (!q) return data;
     return data.filter((l) =>
-      [l.name, l.email, l.phone ?? "", l.message, l.product?.name ?? ""].some((f) => f.toLowerCase().includes(q)),
+      [l.name, l.email, l.phone ?? "", l.message, l.product?.name ?? ""].some((f) =>
+        f.toLowerCase().includes(q),
+      ),
     );
   }, [data, search]);
 
@@ -149,7 +170,9 @@ function LeadsPage() {
         l.product?.name ?? "",
         STATUS_META[l.status].label,
         l.message.replace(/\s+/g, " ").trim(),
-      ].map(escape).join(","),
+      ]
+        .map(escape)
+        .join(","),
     );
     const csv = "\ufeff" + [header.join(","), ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -161,7 +184,6 @@ function LeadsPage() {
     URL.revokeObjectURL(url);
     toast.success(`${filtered.length} leads exportados`);
   }
-
 
   return (
     <div className="space-y-6">
@@ -186,7 +208,10 @@ function LeadsPage() {
               <SelectItem value="sample">Amostra</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as LeadStatus | "all")}>
+          <Select
+            value={statusFilter}
+            onValueChange={(v) => setStatusFilter(v as LeadStatus | "all")}
+          >
             <SelectTrigger className="w-48">
               <SelectValue />
             </SelectTrigger>
@@ -219,7 +244,8 @@ function LeadsPage() {
             <Inbox className="h-10 w-10 text-muted-foreground" />
             <h2 className="font-semibold">Nenhum pedido por aqui ainda</h2>
             <p className="text-sm text-muted-foreground">
-              Assim que um visitante enviar um pedido de orçamento pelos seus produtos, ele aparece aqui.
+              Assim que um visitante enviar um pedido de orçamento pelos seus produtos, ele aparece
+              aqui.
             </p>
           </CardContent>
         </Card>
@@ -240,18 +266,31 @@ function LeadsPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold">{lead.name}</h3>
-                      <Badge variant="outline" className={KIND_META[lead.kind].className}>{KIND_META[lead.kind].label}</Badge>
-                      <Badge variant="outline" className={meta.className}>{meta.label}</Badge>
+                      <Badge variant="outline" className={KIND_META[lead.kind].className}>
+                        {KIND_META[lead.kind].label}
+                      </Badge>
+                      <Badge variant="outline" className={meta.className}>
+                        {meta.label}
+                      </Badge>
                       {isUnread && <Badge variant="secondary">Não lido</Badge>}
                     </div>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {formatDistanceToNow(new Date(lead.created_at), { addSuffix: true, locale: ptBR })}
+                      {formatDistanceToNow(new Date(lead.created_at), {
+                        addSuffix: true,
+                        locale: ptBR,
+                      })}
                     </p>
                   </div>
                   <Select
                     value={lead.status}
                     onValueChange={(v) =>
-                      mutation.mutate({ id: lead.id, patch: { status: v as LeadStatus, read_at: lead.read_at ?? new Date().toISOString() } })
+                      mutation.mutate({
+                        id: lead.id,
+                        patch: {
+                          status: v as LeadStatus,
+                          read_at: lead.read_at ?? new Date().toISOString(),
+                        },
+                      })
                     }
                   >
                     <SelectTrigger className="w-36">
@@ -267,22 +306,32 @@ function LeadsPage() {
                 </div>
 
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                  <a href={`mailto:${lead.email}`} className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-primary">
+                  <a
+                    href={`mailto:${lead.email}`}
+                    className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-primary"
+                  >
                     <Mail className="h-3.5 w-3.5" /> {lead.email}
                   </a>
                   {lead.phone && (
-                    <a href={`tel:${lead.phone}`} className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-primary">
+                    <a
+                      href={`tel:${lead.phone}`}
+                      className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-primary"
+                    >
                       <Phone className="h-3.5 w-3.5" /> {lead.phone}
                     </a>
                   )}
                   {lead.quantity && (
-                    <span className="text-muted-foreground">Qtd. estimada: <strong className="text-foreground">{lead.quantity}</strong></span>
+                    <span className="text-muted-foreground">
+                      Qtd. estimada: <strong className="text-foreground">{lead.quantity}</strong>
+                    </span>
                   )}
                 </div>
 
                 {lead.kind === "sample" && (lead.shipping_address || lead.shipping_city) && (
                   <div className="rounded-md border border-purple-500/20 bg-purple-500/5 p-3 text-xs">
-                    <p className="font-medium text-purple-900 dark:text-purple-200">Endereço para envio da amostra</p>
+                    <p className="font-medium text-purple-900 dark:text-purple-200">
+                      Endereço para envio da amostra
+                    </p>
                     <p className="mt-1 text-muted-foreground">
                       {[lead.shipping_address, lead.shipping_city].filter(Boolean).join(" — ")}
                     </p>
@@ -301,13 +350,17 @@ function LeadsPage() {
                   </Link>
                 )}
 
-                <p className="whitespace-pre-line rounded-lg bg-muted/50 p-3 text-sm">{lead.message}</p>
+                <p className="whitespace-pre-line rounded-lg bg-muted/50 p-3 text-sm">
+                  {lead.message}
+                </p>
 
                 {isUnread && (
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => mutation.mutate({ id: lead.id, patch: { read_at: new Date().toISOString() } })}
+                    onClick={() =>
+                      mutation.mutate({ id: lead.id, patch: { read_at: new Date().toISOString() } })
+                    }
                   >
                     Marcar como lido
                   </Button>

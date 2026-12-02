@@ -57,15 +57,23 @@ const dateProductsQO = (date: CommemorativeDate) =>
       if (taggedError) throw taggedError;
 
       const explicit = (tagged ?? [])
-        .map((row) => row.product as unknown as (ListedProduct & {
-          is_active: boolean;
-          deleted_at: string | null;
-          moderation_status: string;
-          company: { id: string; slug: string; name: string; status: string } | null;
-        }) | null)
+        .map(
+          (row) =>
+            row.product as unknown as
+              | (ListedProduct & {
+                  is_active: boolean;
+                  deleted_at: string | null;
+                  moderation_status: string;
+                  company: { id: string; slug: string; name: string; status: string } | null;
+                })
+              | null,
+        )
         .filter(
           (p): p is NonNullable<typeof p> =>
-            !!p && p.is_active && !p.deleted_at && p.moderation_status === "approved" &&
+            !!p &&
+            p.is_active &&
+            !p.deleted_at &&
+            p.moderation_status === "approved" &&
             p.company?.status === "approved",
         );
 
@@ -80,7 +88,6 @@ const dateProductsQO = (date: CommemorativeDate) =>
         _page_size: 12,
         // desambigua a sobrecarga da função no Postgres
         _state: null as unknown as undefined,
-
       });
 
       if (error) throw error;

@@ -13,7 +13,10 @@ export const Route = createFileRoute("/favoritos")({
   head: () => ({
     meta: [
       { title: "Meus favoritos — BrindesHub" },
-      { name: "description", content: "Produtos que você salvou para consultar depois no BrindesHub." },
+      {
+        name: "description",
+        content: "Produtos que você salvou para consultar depois no BrindesHub.",
+      },
       { name: "robots", content: "noindex, follow" },
       { property: "og:title", content: "Meus favoritos — BrindesHub" },
       { property: "og:description", content: "Seus produtos favoritos do BrindesHub." },
@@ -63,7 +66,8 @@ function FavoritesPage() {
           </h1>
           {!user && (
             <p className="mt-2 text-muted-foreground">
-              Faça login para sincronizar seus favoritos entre dispositivos. Sem login, ficam salvos apenas neste navegador.
+              Faça login para sincronizar seus favoritos entre dispositivos. Sem login, ficam salvos
+              apenas neste navegador.
             </p>
           )}
         </header>

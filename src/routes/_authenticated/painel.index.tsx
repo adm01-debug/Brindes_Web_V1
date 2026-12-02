@@ -5,7 +5,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Package, Eye, Building2, Plus, ArrowRight, CheckCircle2, Clock, XCircle, AlertTriangle, MessageSquare, TrendingUp } from "lucide-react";
+import {
+  Package,
+  Eye,
+  Building2,
+  Plus,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  AlertTriangle,
+  MessageSquare,
+  TrendingUp,
+} from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts";
 
@@ -27,12 +39,41 @@ function DashboardPage() {
     enabled: !!company?.id,
     queryFn: async () => {
       const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
-      const [{ count: totalProducts }, { count: activeProducts }, { data: views }, { data: leads }, { count: newLeads }] = await Promise.all([
-        supabase.from("products").select("id", { count: "exact", head: true }).eq("company_id", company!.id).is("deleted_at", null),
-        supabase.from("products").select("id", { count: "exact", head: true }).eq("company_id", company!.id).eq("is_active", true).is("deleted_at", null),
-        supabase.from("product_views").select("viewed_at, products!inner(company_id)").eq("products.company_id", company!.id).gte("viewed_at", since).limit(5000),
-        supabase.from("leads").select("created_at").eq("company_id", company!.id).gte("created_at", since).limit(2000),
-        supabase.from("leads").select("id", { count: "exact", head: true }).eq("company_id", company!.id).eq("status", "new"),
+      const [
+        { count: totalProducts },
+        { count: activeProducts },
+        { data: views },
+        { data: leads },
+        { count: newLeads },
+      ] = await Promise.all([
+        supabase
+          .from("products")
+          .select("id", { count: "exact", head: true })
+          .eq("company_id", company!.id)
+          .is("deleted_at", null),
+        supabase
+          .from("products")
+          .select("id", { count: "exact", head: true })
+          .eq("company_id", company!.id)
+          .eq("is_active", true)
+          .is("deleted_at", null),
+        supabase
+          .from("product_views")
+          .select("viewed_at, products!inner(company_id)")
+          .eq("products.company_id", company!.id)
+          .gte("viewed_at", since)
+          .limit(5000),
+        supabase
+          .from("leads")
+          .select("created_at")
+          .eq("company_id", company!.id)
+          .gte("created_at", since)
+          .limit(2000),
+        supabase
+          .from("leads")
+          .select("id", { count: "exact", head: true })
+          .eq("company_id", company!.id)
+          .eq("status", "new"),
       ]);
       // Build 30-day series
       const days: Record<string, { date: string; views: number; leads: number }> = {};
@@ -58,7 +99,6 @@ function DashboardPage() {
       };
     },
   });
-
 
   if (!company) return null;
 
@@ -94,7 +134,8 @@ function DashboardPage() {
           </div>
           {company.status === "pending" && (
             <p className="text-sm text-muted-foreground sm:max-w-md sm:text-right">
-              Sua empresa está em análise. Assim que aprovada, seu perfil e produtos ficarão visíveis no portal público.
+              Sua empresa está em análise. Assim que aprovada, seu perfil e produtos ficarão
+              visíveis no portal público.
             </p>
           )}
           {company.status === "approved" && (
@@ -108,29 +149,49 @@ function DashboardPage() {
       </Card>
 
       {/* Rejection reason banner */}
-      {(company.status === "rejected" || company.status === "suspended") && company.rejection_reason && (
-        <Alert variant="destructive">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>
-            {company.status === "rejected" ? "Cadastro rejeitado" : "Empresa suspensa"}
-          </AlertTitle>
-          <AlertDescription className="mt-2 space-y-3">
-            <p><strong>Motivo:</strong> {company.rejection_reason}</p>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" asChild>
-                <Link to="/painel/perfil">Ajustar perfil e reenviar</Link>
-              </Button>
-            </div>
-          </AlertDescription>
-        </Alert>
-      )}
+      {(company.status === "rejected" || company.status === "suspended") &&
+        company.rejection_reason && (
+          <Alert variant="destructive">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertTitle>
+              {company.status === "rejected" ? "Cadastro rejeitado" : "Empresa suspensa"}
+            </AlertTitle>
+            <AlertDescription className="mt-2 space-y-3">
+              <p>
+                <strong>Motivo:</strong> {company.rejection_reason}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" asChild>
+                  <Link to="/painel/perfil">Ajustar perfil e reenviar</Link>
+                </Button>
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
 
       {/* Stats */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Produtos ativos" value={stats?.activeProducts ?? 0} icon={<Package className="h-4 w-4" />} />
-        <StatCard label="Visualizações (30d)" value={stats?.totalViews ?? 0} icon={<Eye className="h-4 w-4" />} />
-        <StatCard label="Leads (30d)" value={stats?.totalLeads ?? 0} icon={<MessageSquare className="h-4 w-4" />} />
-        <StatCard label="Leads não lidos" value={stats?.newLeads ?? 0} icon={<TrendingUp className="h-4 w-4" />} highlight={!!stats?.newLeads} />
+        <StatCard
+          label="Produtos ativos"
+          value={stats?.activeProducts ?? 0}
+          icon={<Package className="h-4 w-4" />}
+        />
+        <StatCard
+          label="Visualizações (30d)"
+          value={stats?.totalViews ?? 0}
+          icon={<Eye className="h-4 w-4" />}
+        />
+        <StatCard
+          label="Leads (30d)"
+          value={stats?.totalLeads ?? 0}
+          icon={<MessageSquare className="h-4 w-4" />}
+        />
+        <StatCard
+          label="Leads não lidos"
+          value={stats?.newLeads ?? 0}
+          icon={<TrendingUp className="h-4 w-4" />}
+          highlight={!!stats?.newLeads}
+        />
       </div>
 
       {/* Chart */}
@@ -155,8 +216,16 @@ function DashboardPage() {
                       <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="hsl(var(--accent-foreground))" stopOpacity={0.4} />
-                      <stop offset="100%" stopColor="hsl(var(--accent-foreground))" stopOpacity={0} />
+                      <stop
+                        offset="0%"
+                        stopColor="hsl(var(--accent-foreground))"
+                        stopOpacity={0.4}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="hsl(var(--accent-foreground))"
+                        stopOpacity={0}
+                      />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
@@ -166,17 +235,33 @@ function DashboardPage() {
                     className="text-xs"
                     stroke="hsl(var(--muted-foreground))"
                   />
-                  <YAxis allowDecimals={false} className="text-xs" stroke="hsl(var(--muted-foreground))" width={30} />
+                  <YAxis
+                    allowDecimals={false}
+                    className="text-xs"
+                    stroke="hsl(var(--muted-foreground))"
+                    width={30}
+                  />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Area type="monotone" dataKey="views" stroke="hsl(var(--primary))" fill="url(#gv)" strokeWidth={2} />
-                  <Area type="monotone" dataKey="leads" stroke="hsl(var(--accent-foreground))" fill="url(#gl)" strokeWidth={2} />
+                  <Area
+                    type="monotone"
+                    dataKey="views"
+                    stroke="hsl(var(--primary))"
+                    fill="url(#gv)"
+                    strokeWidth={2}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="leads"
+                    stroke="hsl(var(--accent-foreground))"
+                    fill="url(#gl)"
+                    strokeWidth={2}
+                  />
                 </AreaChart>
               </ResponsiveContainer>
             </ChartContainer>
           </CardContent>
         </Card>
       )}
-
 
       {/* Actions */}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -205,7 +290,8 @@ function DashboardPage() {
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
-              Uma página de empresa completa converte muito mais. Adicione logo, banner, contatos e descrição.
+              Uma página de empresa completa converte muito mais. Adicione logo, banner, contatos e
+              descrição.
             </p>
             <Button variant="outline" className="mt-4" asChild>
               <Link to="/painel/perfil">Editar perfil</Link>
@@ -217,7 +303,17 @@ function DashboardPage() {
   );
 }
 
-function StatCard({ label, value, icon, highlight }: { label: string; value: number; icon: React.ReactNode; highlight?: boolean }) {
+function StatCard({
+  label,
+  value,
+  icon,
+  highlight,
+}: {
+  label: string;
+  value: number;
+  icon: React.ReactNode;
+  highlight?: boolean;
+}) {
   return (
     <Card className={highlight ? "border-primary/50 bg-primary/5" : undefined}>
       <CardContent className="p-5">
@@ -230,4 +326,3 @@ function StatCard({ label, value, icon, highlight }: { label: string; value: num
     </Card>
   );
 }
-

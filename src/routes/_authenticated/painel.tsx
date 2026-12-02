@@ -1,18 +1,31 @@
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, Package2, User, LogOut, Package, ArrowLeft, ShieldCheck, Tag, Gauge, Inbox, Activity, Star, MessageSquare, MessageCircle } from "lucide-react";
+import {
+  LayoutDashboard,
+  Package2,
+  User,
+  LogOut,
+  Package,
+  ArrowLeft,
+  ShieldCheck,
+  Tag,
+  Gauge,
+  Inbox,
+  Activity,
+  Star,
+  MessageSquare,
+  MessageCircle,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
-
 export const Route = createFileRoute("/_authenticated/painel")({
   component: PainelLayout,
 });
-
 
 type NavItem = { to: string; label: string; icon: React.ElementType; exact?: boolean };
 const BASE_NAV: NavItem[] = [
@@ -72,29 +85,22 @@ function PainelLayout() {
     refetchInterval: 60_000,
   });
 
-
   useEffect(() => {
     const channel = supabase
       .channel("leads-nav")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "leads" },
-        (payload) => {
-          queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] });
-          const lead = payload.new as { name?: string } | null;
-          toast.success("Novo pedido de orçamento", {
-            description: lead?.name ? `De ${lead.name}` : "Confira em Pedidos de orçamento.",
-            action: {
-              label: "Abrir",
-              onClick: () => navigate({ to: "/painel/leads" }),
-            },
-          });
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "leads" },
-        () => queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] }),
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "leads" }, (payload) => {
+        queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] });
+        const lead = payload.new as { name?: string } | null;
+        toast.success("Novo pedido de orçamento", {
+          description: lead?.name ? `De ${lead.name}` : "Confira em Pedidos de orçamento.",
+          action: {
+            label: "Abrir",
+            onClick: () => navigate({ to: "/painel/leads" }),
+          },
+        });
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "leads" }, () =>
+        queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] }),
       )
       .subscribe();
     return () => {
@@ -106,33 +112,28 @@ function PainelLayout() {
     if (!me) return;
     const channel = supabase
       .channel("messages-nav")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "messages" },
-        (payload) => {
-          queryClient.invalidateQueries({ queryKey: ["messages-unread-count", me] });
-          if (payload.eventType !== "INSERT") return;
-          const msg = payload.new as { sender_id?: string; conversation_id?: string } | null;
-          if (!msg || msg.sender_id === me) return;
-          if (location.pathname.startsWith("/painel/mensagens")) return;
-          toast.message("Nova mensagem", {
-            description: "Você recebeu uma nova mensagem.",
-            action: {
-              label: "Abrir",
-              onClick: () =>
-                msg.conversation_id
-                  ? navigate({ to: "/painel/mensagens/$id", params: { id: msg.conversation_id } })
-                  : navigate({ to: "/painel/mensagens" }),
-            },
-          });
-        },
-      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (payload) => {
+        queryClient.invalidateQueries({ queryKey: ["messages-unread-count", me] });
+        if (payload.eventType !== "INSERT") return;
+        const msg = payload.new as { sender_id?: string; conversation_id?: string } | null;
+        if (!msg || msg.sender_id === me) return;
+        if (location.pathname.startsWith("/painel/mensagens")) return;
+        toast.message("Nova mensagem", {
+          description: "Você recebeu uma nova mensagem.",
+          action: {
+            label: "Abrir",
+            onClick: () =>
+              msg.conversation_id
+                ? navigate({ to: "/painel/mensagens/$id", params: { id: msg.conversation_id } })
+                : navigate({ to: "/painel/mensagens" }),
+          },
+        });
+      })
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
   }, [me, queryClient, navigate, location.pathname]);
-
 
   const badgeFor = (to: string) => {
     if (to === "/painel/leads" && unreadLeads > 0) return unreadLeads;
@@ -144,7 +145,6 @@ function PainelLayout() {
     await supabase.auth.signOut();
     navigate({ to: "/" });
   };
-
 
   return (
     <div className="flex min-h-screen bg-muted/30">
@@ -177,17 +177,20 @@ function PainelLayout() {
                 <Icon className="h-4 w-4" />
                 <span className="flex-1">{item.label}</span>
                 {badge !== null && (
-                  <span className={cn(
-                    "ml-auto inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold",
-                    active ? "bg-primary-foreground/20 text-primary-foreground" : "bg-primary text-primary-foreground",
-                  )}>
+                  <span
+                    className={cn(
+                      "ml-auto inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold",
+                      active
+                        ? "bg-primary-foreground/20 text-primary-foreground"
+                        : "bg-primary text-primary-foreground",
+                    )}
+                  >
                     {badge > 99 ? "99+" : badge}
                   </span>
                 )}
               </Link>
             );
           })}
-
         </nav>
         <div className="border-t p-3 space-y-1">
           <Button variant="ghost" className="w-full justify-start" asChild>
@@ -196,7 +199,11 @@ function PainelLayout() {
               Ver portal
             </Link>
           </Button>
-          <Button variant="ghost" className="w-full justify-start text-destructive hover:text-destructive" onClick={handleSignOut}>
+          <Button
+            variant="ghost"
+            className="w-full justify-start text-destructive hover:text-destructive"
+            onClick={handleSignOut}
+          >
             <LogOut className="mr-2 h-4 w-4" />
             Sair
           </Button>
@@ -244,7 +251,6 @@ function PainelLayout() {
               </Link>
             );
           })}
-
         </nav>
 
         <div className="p-4 pb-20 sm:p-6 md:pb-6 lg:p-8">

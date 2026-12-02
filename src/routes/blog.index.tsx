@@ -59,7 +59,8 @@ function BlogIndex() {
             <Breadcrumbs className="mb-4" items={[{ label: "Blog" }]} />
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Blog BrindesHub</h1>
             <p className="mt-2 max-w-2xl text-muted-foreground">
-              Guias práticos, tendências e ideias para acertar em cheio nos seus brindes corporativos.
+              Guias práticos, tendências e ideias para acertar em cheio nos seus brindes
+              corporativos.
             </p>
           </div>
         </section>
@@ -82,11 +83,7 @@ function BlogIndex() {
                   ))}
                 </div>
                 <h2 className="mt-3 text-lg font-semibold leading-snug">
-                  <Link
-                    to="/blog/$slug"
-                    params={{ slug: a.slug }}
-                    className="hover:text-primary"
-                  >
+                  <Link to="/blog/$slug" params={{ slug: a.slug }} className="hover:text-primary">
                     {a.h1}
                   </Link>
                 </h2>

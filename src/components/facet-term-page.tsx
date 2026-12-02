@@ -92,7 +92,6 @@ export function FacetTermPage({ term, hubPath, hubLabel, page = 1 }: FacetTermPa
               {products.map((p, i) => (
                 <ProductCard key={p.id} product={p as never} priority={i < 4} />
               ))}
-
             </div>
           )}
 

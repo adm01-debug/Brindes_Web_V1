@@ -30,13 +30,15 @@ const categoryProductsQueryOptions = (categoryId: string | undefined) =>
       if (!categoryId) return [];
       const { data } = await supabase
         .from("products")
-        .select(`
+        .select(
+          `
           id, name, price, price_on_request, short_description,
           promo_price, is_clearance, is_unusual, video_url,
           price_tiers:product_price_tiers(min_qty, max_qty, unit_price),
           company:companies!inner(id, slug, name, status, plan, featured_until),
           images:product_images(url, sort_order)
-        `)
+        `,
+        )
         .eq("category_id", categoryId)
         .eq("is_active", true)
         .is("deleted_at", null)
@@ -66,7 +68,7 @@ export const Route = createFileRoute("/categoria/$slug")({
       : "Categoria — BrindesHub";
     const description = loaderData
       ? (loaderData.description ??
-          `Encontre fornecedores e produtos de ${loaderData.name.toLowerCase()} no BrindesHub.`)
+        `Encontre fornecedores e produtos de ${loaderData.name.toLowerCase()} no BrindesHub.`)
       : "Categoria não encontrada.";
     return {
       meta: [
@@ -100,8 +102,18 @@ export const Route = createFileRoute("/categoria/$slug")({
                 "@context": "https://schema.org",
                 "@type": "BreadcrumbList",
                 itemListElement: [
-                  { "@type": "ListItem", position: 1, name: "Início", item: "https://brinde-gallery.lovable.app/" },
-                  { "@type": "ListItem", position: 2, name: "Buscar", item: "https://brinde-gallery.lovable.app/buscar" },
+                  {
+                    "@type": "ListItem",
+                    position: 1,
+                    name: "Início",
+                    item: "https://brinde-gallery.lovable.app/",
+                  },
+                  {
+                    "@type": "ListItem",
+                    position: 2,
+                    name: "Buscar",
+                    item: "https://brinde-gallery.lovable.app/buscar",
+                  },
                   { "@type": "ListItem", position: 3, name: loaderData.name, item: url },
                 ],
               }),
@@ -123,7 +135,9 @@ export const Route = createFileRoute("/categoria/$slug")({
         <div className="text-center">
           <Tag className="mx-auto h-10 w-10 text-muted-foreground" />
           <h1 className="mt-4 text-2xl font-semibold">Categoria não encontrada</h1>
-          <p className="mt-2 text-muted-foreground">O endereço acessado não existe ou foi removido.</p>
+          <p className="mt-2 text-muted-foreground">
+            O endereço acessado não existe ou foi removido.
+          </p>
           <Button asChild className="mt-6">
             <Link to="/buscar">Ver todos os produtos</Link>
           </Button>
@@ -149,10 +163,7 @@ function CategoryPage() {
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
             <Breadcrumbs
               className="mb-4"
-              items={[
-                { label: "Buscar", href: "/buscar" },
-                { label: category.name },
-              ]}
+              items={[{ label: "Buscar", href: "/buscar" }, { label: category.name }]}
             />
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -177,7 +188,6 @@ function CategoryPage() {
                 </Link>
               </Button>
             </div>
-
           </div>
         </section>
 
@@ -193,7 +203,6 @@ function CategoryPage() {
               {products.map((p, i) => (
                 <ProductCard key={p.id} product={p} priority={i < 4} />
               ))}
-
             </div>
           )}
         </section>

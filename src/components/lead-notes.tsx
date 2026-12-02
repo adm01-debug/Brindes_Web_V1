@@ -16,7 +16,13 @@ type Note = {
   created_at: string;
 };
 
-export function LeadNotes({ leadId, currentUserId }: { leadId: string; currentUserId: string | null }) {
+export function LeadNotes({
+  leadId,
+  currentUserId,
+}: {
+  leadId: string;
+  currentUserId: string | null;
+}) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
@@ -72,7 +78,9 @@ export function LeadNotes({ leadId, currentUserId }: { leadId: string; currentUs
         className="gap-2 text-muted-foreground"
       >
         <MessageSquare className="h-4 w-4" />
-        {open ? "Ocultar notas internas" : `Notas internas${notes.length ? ` (${notes.length})` : ""}`}
+        {open
+          ? "Ocultar notas internas"
+          : `Notas internas${notes.length ? ` (${notes.length})` : ""}`}
       </Button>
 
       {open && (
@@ -102,7 +110,9 @@ export function LeadNotes({ leadId, currentUserId }: { leadId: string; currentUs
           {isLoading && <p className="text-xs text-muted-foreground">Carregando notas…</p>}
 
           {!isLoading && notes.length === 0 && (
-            <p className="text-xs text-muted-foreground">Nenhuma nota ainda. Registre o histórico de contato para acompanhar este lead.</p>
+            <p className="text-xs text-muted-foreground">
+              Nenhuma nota ainda. Registre o histórico de contato para acompanhar este lead.
+            </p>
           )}
 
           <ul className="space-y-2">

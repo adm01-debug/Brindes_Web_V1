@@ -93,7 +93,7 @@ function AdminProdutosPage() {
       if (error) throw error;
       return (data ?? []).map((p) => ({
         ...p,
-        cover: Array.isArray(p.cover) ? p.cover[0] ?? null : p.cover,
+        cover: Array.isArray(p.cover) ? (p.cover[0] ?? null) : p.cover,
       })) as ProductRow[];
     },
   });
@@ -225,9 +225,7 @@ function AdminProdutosPage() {
                 setRejectTarget({ id: p.id, name: p.name });
                 setReason(p.moderation_reason ?? "");
               }}
-              onToggleActive={() =>
-                mutation.mutate({ id: p.id, is_active: !p.is_active })
-              }
+              onToggleActive={() => mutation.mutate({ id: p.id, is_active: !p.is_active })}
             />
           ))}
         </div>
@@ -246,7 +244,8 @@ function AdminProdutosPage() {
           <DialogHeader>
             <DialogTitle>Rejeitar “{rejectTarget?.name}”</DialogTitle>
             <DialogDescription>
-              O produto ficará invisível no portal público. Informe o motivo — a empresa poderá vê-lo no painel.
+              O produto ficará invisível no portal público. Informe o motivo — a empresa poderá
+              vê-lo no painel.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -314,9 +313,7 @@ function ProductRowCard({
 
   const meta = STATUS_META[product.moderation_status];
   const Icon = meta.icon;
-  const price = product.price_on_request
-    ? "Sob consulta"
-    : formatBRL(product.price) ?? "—";
+  const price = product.price_on_request ? "Sob consulta" : (formatBRL(product.price) ?? "—");
   const companyPending = product.company?.status !== "approved";
 
   return (
@@ -324,7 +321,13 @@ function ProductRowCard({
       <CardContent className="flex flex-col gap-4 p-4 sm:flex-row">
         <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
           {thumb ? (
-            <img loading="lazy" decoding="async" src={thumb} alt={product.name} className="h-full w-full object-cover" />
+            <img
+              loading="lazy"
+              decoding="async"
+              src={thumb}
+              alt={product.name}
+              className="h-full w-full object-cover"
+            />
           ) : (
             <Package className="h-8 w-8 text-muted-foreground" />
           )}

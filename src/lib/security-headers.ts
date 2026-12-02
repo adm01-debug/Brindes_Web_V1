@@ -75,8 +75,8 @@ function enforcedCsp(nonce: string): string {
     d.startsWith("style-src-elem")
       ? "style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com"
       : d.startsWith("style-src ")
-      ? "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com"
-      : d,
+        ? "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com"
+        : d,
   );
   return [...base, "script-src 'self' 'unsafe-inline'"].join("; ");
 }
@@ -89,8 +89,6 @@ function reportOnlyCsp(nonce: string): string {
     `script-src 'self' 'strict-dynamic' 'nonce-${nonce}' ${INLINE_SCRIPT_HASHES}`,
   ].join("; ");
 }
-
-
 
 /**
  * Injeta headers de segurança na resposta HTML raiz.
@@ -125,12 +123,8 @@ export const applySecurityHeaders = createIsomorphicFn()
       setResponseHeader("Content-Security-Policy", enforcedCsp(nonce));
       setResponseHeader("Content-Security-Policy-Report-Only", reportOnlyCsp(nonce));
 
-
       // Reporting API v1 (Chrome/Edge) — grupo referenciado por `report-to` no CSP.
-      setResponseHeader(
-        "Reporting-Endpoints",
-        `${REPORT_TO_GROUP}="${REPORT_ENDPOINT}"`,
-      );
+      setResponseHeader("Reporting-Endpoints", `${REPORT_TO_GROUP}="${REPORT_ENDPOINT}"`);
       // Report-To (legado, ainda usado por Chrome estável).
       setResponseHeader(
         "Report-To",

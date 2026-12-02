@@ -96,7 +96,11 @@ describe("facetTermHead", () => {
   });
 
   it("prioriza seo_title/seo_description do banco", () => {
-    const custom = { ...term, seo_title: "Título Custom", seo_description: "Desc custom" } as FacetTerm;
+    const custom = {
+      ...term,
+      seo_title: "Título Custom",
+      seo_description: "Desc custom",
+    } as FacetTerm;
     const h = facetTermHead({
       term: custom,
       slug: term.slug,

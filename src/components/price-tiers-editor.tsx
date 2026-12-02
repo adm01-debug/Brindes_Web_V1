@@ -54,9 +54,9 @@ export function PriceTiersEditor({
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-xs text-muted-foreground">
-          Opcional. Mostre ao comprador que o preço unitário cai conforme a quantidade sobe.
-          Deixe a quantidade final vazia na última faixa para indicar &quot;acima de&quot;.
-          Máximo de {MAX_PRICE_TIERS} faixas.
+          Opcional. Mostre ao comprador que o preço unitário cai conforme a quantidade sobe. Deixe a
+          quantidade final vazia na última faixa para indicar &quot;acima de&quot;. Máximo de{" "}
+          {MAX_PRICE_TIERS} faixas.
         </p>
 
         {drafts.length > 0 && (
@@ -64,7 +64,11 @@ export function PriceTiersEditor({
             {drafts.map((d, i) => (
               <div key={d.key} className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2">
                 <div className="space-y-1.5">
-                  {i === 0 && <Label htmlFor={`tier-min-${d.key}`} className="text-xs">De (un.)</Label>}
+                  {i === 0 && (
+                    <Label htmlFor={`tier-min-${d.key}`} className="text-xs">
+                      De (un.)
+                    </Label>
+                  )}
                   <Input
                     id={`tier-min-${d.key}`}
                     inputMode="numeric"
@@ -74,7 +78,11 @@ export function PriceTiersEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  {i === 0 && <Label htmlFor={`tier-max-${d.key}`} className="text-xs">Até (un.)</Label>}
+                  {i === 0 && (
+                    <Label htmlFor={`tier-max-${d.key}`} className="text-xs">
+                      Até (un.)
+                    </Label>
+                  )}
                   <Input
                     id={`tier-max-${d.key}`}
                     inputMode="numeric"
@@ -84,7 +92,11 @@ export function PriceTiersEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  {i === 0 && <Label htmlFor={`tier-price-${d.key}`} className="text-xs">Preço un. (R$)</Label>}
+                  {i === 0 && (
+                    <Label htmlFor={`tier-price-${d.key}`} className="text-xs">
+                      Preço un. (R$)
+                    </Label>
+                  )}
                   <Input
                     id={`tier-price-${d.key}`}
                     inputMode="decimal"
@@ -110,7 +122,8 @@ export function PriceTiersEditor({
         {structuralError && <p className="text-xs text-destructive">{structuralError}</p>}
         {!structuralError && notDecreasing && (
           <p className="text-xs text-muted-foreground">
-            Atenção: o preço unitário não está diminuindo conforme a quantidade aumenta. Isso é permitido, mas incomum.
+            Atenção: o preço unitário não está diminuindo conforme a quantidade aumenta. Isso é
+            permitido, mas incomum.
           </p>
         )}
 

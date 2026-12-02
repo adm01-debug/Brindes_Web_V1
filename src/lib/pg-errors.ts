@@ -2,7 +2,10 @@
  * Mapeia códigos de erro do Postgres/Supabase para mensagens amigáveis em PT-BR.
  * Códigos referenciados vêm dos triggers/RPCs de segurança do banco.
  */
-export function pgErrorMessage(err: unknown, fallback = "Ocorreu um erro. Tente novamente."): string {
+export function pgErrorMessage(
+  err: unknown,
+  fallback = "Ocorreu um erro. Tente novamente.",
+): string {
   if (!err) return fallback;
   const e = err as { code?: string; message?: string; details?: string };
   const code = e.code ?? "";

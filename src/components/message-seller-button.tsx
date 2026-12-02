@@ -2,7 +2,15 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +26,14 @@ interface MessageSellerButtonProps {
   className?: string;
 }
 
-export function MessageSellerButton({ companyId, companyName, productId, productName, variant = "outline", className }: MessageSellerButtonProps) {
+export function MessageSellerButton({
+  companyId,
+  companyName,
+  productId,
+  productName,
+  variant = "outline",
+  className,
+}: MessageSellerButtonProps) {
   const [open, setOpen] = useState(false);
   const [subject, setSubject] = useState(productName ? `Sobre: ${productName}` : "");
   const [body, setBody] = useState("");
@@ -68,21 +83,37 @@ export function MessageSellerButton({ companyId, companyName, productId, product
         <DialogHeader>
           <DialogTitle>Conversar com {companyName}</DialogTitle>
           <DialogDescription>
-            {productName ? `Tire dúvidas sobre "${productName}" diretamente com o vendedor.` : "Envie sua dúvida diretamente ao vendedor."}
+            {productName
+              ? `Tire dúvidas sobre "${productName}" diretamente com o vendedor.`
+              : "Envie sua dúvida diretamente ao vendedor."}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div>
             <Label htmlFor="msg-subject">Assunto (opcional)</Label>
-            <Input id="msg-subject" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={120} />
+            <Input
+              id="msg-subject"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              maxLength={120}
+            />
           </div>
           <div>
             <Label htmlFor="msg-body">Mensagem</Label>
-            <Textarea id="msg-body" value={body} onChange={(e) => setBody(e.target.value)} rows={5} maxLength={4000} placeholder="Olá! Gostaria de saber mais sobre..." />
+            <Textarea
+              id="msg-body"
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              rows={5}
+              maxLength={4000}
+              placeholder="Olá! Gostaria de saber mais sobre..."
+            />
           </div>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>Cancelar</Button>
+          <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
+            Cancelar
+          </Button>
           <Button onClick={handleSend} disabled={busy}>
             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Enviar
           </Button>

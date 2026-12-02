@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { withRetry } from "@/lib/fetch-retry";
 
-
 const PLACEHOLDER_SVG = `<?xml version="1.0"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <rect width="1200" height="630" fill="#0f172a"/>
@@ -70,7 +69,6 @@ export const Route = createFileRoute("/api/public/og/empresa/$slug")({
             { retries: 2, timeoutMs: 4_000, totalBudgetMs: 9_000, label: "og.empresa.download" },
           );
 
-
           const bytes = new Uint8Array(await file.arrayBuffer());
           const type = file.type || "image/jpeg";
           const etag = `"${await sha1Hex(bytes)}"`;
@@ -80,7 +78,8 @@ export const Route = createFileRoute("/api/public/og/empresa/$slug")({
               status: 304,
               headers: {
                 ETag: etag,
-                "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
+                "Cache-Control":
+                  "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
                 "X-Robots-Tag": "noindex",
               },
             });
@@ -89,7 +88,8 @@ export const Route = createFileRoute("/api/public/og/empresa/$slug")({
             status: 200,
             headers: {
               "Content-Type": type,
-              "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
+              "Cache-Control":
+                "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
               "X-Content-Type-Options": "nosniff",
               "X-Robots-Tag": "noindex",
               ETag: etag,

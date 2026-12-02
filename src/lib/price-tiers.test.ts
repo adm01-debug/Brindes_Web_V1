@@ -81,7 +81,9 @@ describe("preço aplicável", () => {
 describe("rótulos e desconto", () => {
   it("formata intervalos em pt-BR", () => {
     expect(tierRangeLabel({ min_qty: 100, max_qty: 499, unit_price: 1 })).toBe("100 – 499 un.");
-    expect(tierRangeLabel({ min_qty: 1000, max_qty: null, unit_price: 1 })).toMatch(/^1.000\+ un\.$/);
+    expect(tierRangeLabel({ min_qty: 1000, max_qty: null, unit_price: 1 })).toMatch(
+      /^1.000\+ un\.$/,
+    );
   });
 
   it("calcula desconto em relação à primeira faixa", () => {
@@ -117,7 +119,9 @@ describe("validateTiers", () => {
   });
 
   it("rejeita quantidade final menor ou igual à inicial", () => {
-    expect(validateTiers([{ min_qty: 100, max_qty: 100, unit_price: 5 }])).toMatch(/maior que a inicial/);
+    expect(validateTiers([{ min_qty: 100, max_qty: 100, unit_price: 5 }])).toMatch(
+      /maior que a inicial/,
+    );
   });
 
   it("respeita o teto de faixas do banco", () => {

@@ -47,7 +47,11 @@ function StarRating({
   const px = size === "sm" ? "h-4 w-4" : size === "lg" ? "h-6 w-6" : "h-5 w-5";
   const display = hover || value;
   return (
-    <div className="flex items-center gap-0.5" role={readOnly ? "img" : "radiogroup"} aria-label={`Nota ${value} de 5`}>
+    <div
+      className="flex items-center gap-0.5"
+      role={readOnly ? "img" : "radiogroup"}
+      aria-label={`Nota ${value} de 5`}
+    >
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
@@ -92,14 +96,18 @@ export function CompanyRatingSummary({ companyId }: { companyId: string }) {
     <div className="flex items-center gap-2 text-sm">
       <StarRating value={Math.round(avg)} readOnly size="sm" />
       <span className="font-medium">{avg.toFixed(1)}</span>
-      <span className="text-muted-foreground">({total} {total === 1 ? "avaliação" : "avaliações"})</span>
+      <span className="text-muted-foreground">
+        ({total} {total === 1 ? "avaliação" : "avaliações"})
+      </span>
     </div>
   );
 }
 
 export function CompanyReviews({ companyId }: { companyId: string }) {
   const qc = useQueryClient();
-  const [user, setUser] = useState<{ id: string; email?: string | null; name?: string } | null>(null);
+  const [user, setUser] = useState<{ id: string; email?: string | null; name?: string } | null>(
+    null,
+  );
   const [rating, setRating] = useState(0);
   const [title, setTitle] = useState("");
   const [comment, setComment] = useState("");
@@ -110,7 +118,10 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
         setUser({
           id: data.user.id,
           email: data.user.email,
-          name: (data.user.user_metadata?.full_name as string) ?? data.user.email?.split("@")[0] ?? "Cliente",
+          name:
+            (data.user.user_metadata?.full_name as string) ??
+            data.user.email?.split("@")[0] ??
+            "Cliente",
         });
       } else {
         setUser(null);
@@ -121,7 +132,10 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
         setUser({
           id: session.user.id,
           email: session.user.email,
-          name: (session.user.user_metadata?.full_name as string) ?? session.user.email?.split("@")[0] ?? "Cliente",
+          name:
+            (session.user.user_metadata?.full_name as string) ??
+            session.user.email?.split("@")[0] ??
+            "Cliente",
         });
       } else setUser(null);
     });
@@ -164,11 +178,14 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
     },
     onSuccess: () => {
       toast.success("Avaliação enviada! Ficará visível após moderação.");
-      setRating(0); setTitle(""); setComment("");
+      setRating(0);
+      setTitle("");
+      setComment("");
       qc.invalidateQueries({ queryKey: ["company-reviews", companyId] });
     },
     onError: (e: unknown) => {
-      const msg = e instanceof z.ZodError ? e.issues[0]?.message ?? "Dados inválidos" : pgErrorMessage(e);
+      const msg =
+        e instanceof z.ZodError ? (e.issues[0]?.message ?? "Dados inválidos") : pgErrorMessage(e);
       toast.error(msg);
     },
   });
@@ -190,8 +207,12 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
     <section aria-labelledby="reviews-title" className="mt-12">
       <div className="flex items-center justify-between">
         <div>
-          <h2 id="reviews-title" className="text-xl font-bold tracking-tight">Avaliações</h2>
-          <div className="mt-1"><CompanyRatingSummary companyId={companyId} /></div>
+          <h2 id="reviews-title" className="text-xl font-bold tracking-tight">
+            Avaliações
+          </h2>
+          <div className="mt-1">
+            <CompanyRatingSummary companyId={companyId} />
+          </div>
         </div>
       </div>
 
@@ -203,35 +224,62 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
               <p className="text-sm text-muted-foreground">
                 Faça login para avaliar esta empresa e ajudar outros compradores.
               </p>
-              <Button asChild size="sm"><Link to="/auth" search={{ next: typeof window !== "undefined" ? window.location.pathname : "/" } as never}>Entrar para avaliar</Link></Button>
+              <Button asChild size="sm">
+                <Link
+                  to="/auth"
+                  search={
+                    {
+                      next: typeof window !== "undefined" ? window.location.pathname : "/",
+                    } as never
+                  }
+                >
+                  Entrar para avaliar
+                </Link>
+              </Button>
             </div>
           ) : myReview ? (
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <StarRating value={myReview.rating} readOnly size="sm" />
-                  <Badge variant={
-                    myReview.status === "approved" ? "default"
-                    : myReview.status === "rejected" ? "destructive" : "secondary"
-                  }>
-                    {myReview.status === "approved" ? "Publicada"
-                     : myReview.status === "rejected" ? "Rejeitada" : "Em moderação"}
+                  <Badge
+                    variant={
+                      myReview.status === "approved"
+                        ? "default"
+                        : myReview.status === "rejected"
+                          ? "destructive"
+                          : "secondary"
+                    }
+                  >
+                    {myReview.status === "approved"
+                      ? "Publicada"
+                      : myReview.status === "rejected"
+                        ? "Rejeitada"
+                        : "Em moderação"}
                   </Badge>
                 </div>
                 <Button
-                  size="sm" variant="ghost"
-                  onClick={() => { if (confirm("Remover sua avaliação?")) deleteMutation.mutate(myReview.id); }}
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    if (confirm("Remover sua avaliação?")) deleteMutation.mutate(myReview.id);
+                  }}
                   disabled={deleteMutation.isPending}
                 >
                   <Trash2 className="mr-2 h-4 w-4" /> Remover
                 </Button>
               </div>
               {myReview.title && <p className="text-sm font-medium">{myReview.title}</p>}
-              <p className="text-sm text-muted-foreground whitespace-pre-line">{myReview.comment}</p>
+              <p className="text-sm text-muted-foreground whitespace-pre-line">
+                {myReview.comment}
+              </p>
             </div>
           ) : (
             <form
-              onSubmit={(e) => { e.preventDefault(); createMutation.mutate(); }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                createMutation.mutate();
+              }}
               className="space-y-4"
             >
               <div>
@@ -241,17 +289,21 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
               <div>
                 <Label htmlFor="review-title">Título (opcional)</Label>
                 <Input
-                  id="review-title" value={title}
+                  id="review-title"
+                  value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  maxLength={120} placeholder="Ex.: Atendimento excelente"
+                  maxLength={120}
+                  placeholder="Ex.: Atendimento excelente"
                 />
               </div>
               <div>
                 <Label htmlFor="review-comment">Comentário</Label>
                 <Textarea
-                  id="review-comment" value={comment}
+                  id="review-comment"
+                  value={comment}
                   onChange={(e) => setComment(e.target.value)}
-                  rows={4} maxLength={2000}
+                  rows={4}
+                  maxLength={2000}
                   placeholder="Compartilhe sua experiência com esta empresa..."
                   required
                 />
@@ -287,7 +339,9 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
                     <p className="text-sm font-medium">{r.author_name}</p>
                     <p className="text-xs text-muted-foreground">
                       {new Date(r.created_at).toLocaleDateString("pt-BR", {
-                        day: "2-digit", month: "long", year: "numeric",
+                        day: "2-digit",
+                        month: "long",
+                        year: "numeric",
                       })}
                     </p>
                   </div>

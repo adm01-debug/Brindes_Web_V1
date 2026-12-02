@@ -57,9 +57,13 @@ const SENSITIVE_TABLES = [
 ];
 
 describe("RLS — superfície anônima", () => {
-  it.each(SENSITIVE_TABLES)("não vaza dados de %s", async (table) => {
-    expectNoRowsLeaked(await anonSelect(table), table);
-  }, 20_000);
+  it.each(SENSITIVE_TABLES)(
+    "não vaza dados de %s",
+    async (table) => {
+      expectNoRowsLeaked(await anonSelect(table), table);
+    },
+    20_000,
+  );
 
   it("não permite escrita anônima em leads sem passar pelas regras", async () => {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/user_roles`, {

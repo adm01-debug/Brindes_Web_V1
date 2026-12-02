@@ -74,8 +74,7 @@ function normalize(payload: unknown): NormalizedReport[] {
       const body = (item?.body ?? {}) as Record<string, unknown>;
       out.push({
         disposition: (body["disposition"] as string) === "report" ? "report" : "enforce",
-        directive:
-          truncate(body["effectiveDirective"] ?? body["violatedDirective"], 100),
+        directive: truncate(body["effectiveDirective"] ?? body["violatedDirective"], 100),
         blocked_uri: truncate(body["blockedURL"] ?? body["blockedURI"]),
         document_uri: truncate(body["documentURL"] ?? body["documentURI"]),
         source_file: truncate(body["sourceFile"]),

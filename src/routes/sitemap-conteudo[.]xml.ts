@@ -9,7 +9,9 @@ export const Route = createFileRoute("/sitemap-conteudo.xml")({
     handlers: {
       GET: async ({ request }) => {
         const entries: string[] = [
-          ...INTENTS.map((i) => urlEntry(`${SITE_URL}/ideias/${i.slug}`, undefined, "weekly", "0.7")),
+          ...INTENTS.map((i) =>
+            urlEntry(`${SITE_URL}/ideias/${i.slug}`, undefined, "weekly", "0.7"),
+          ),
           ...ARTICLES.map((a) =>
             urlEntry(
               `${SITE_URL}/blog/${a.slug}`,

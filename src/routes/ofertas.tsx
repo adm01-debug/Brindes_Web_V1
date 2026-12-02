@@ -91,11 +91,10 @@ function OfertasPage() {
             <Tag className="h-6 w-6 text-primary" aria-hidden="true" />
             Ofertas e ponta de estoque
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            {DESCRIPTION}
-          </p>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{DESCRIPTION}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {products.length} {products.length === 1 ? "produto encontrado" : "produtos encontrados"}
+            {products.length}{" "}
+            {products.length === 1 ? "produto encontrado" : "produtos encontrados"}
           </p>
         </header>
         <ShowcaseGrid

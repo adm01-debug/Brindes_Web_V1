@@ -65,10 +65,14 @@ export const Route = createFileRoute("/")({
         content:
           "Descubra empresas de brindes personalizados, promocionais e ecológicos em um só portal. Compare fornecedores, veja catálogos e peça orçamentos direto com a empresa.",
       },
-      { property: "og:title", content: "BrindesHub — Portal de Empresas de Brindes Corporativos no Brasil" },
+      {
+        property: "og:title",
+        content: "BrindesHub — Portal de Empresas de Brindes Corporativos no Brasil",
+      },
       {
         property: "og:description",
-        content: "Descubra empresas de brindes personalizados, promocionais e ecológicos em um só portal. Compare fornecedores, veja catálogos e peça orçamentos direto com a empresa.",
+        content:
+          "Descubra empresas de brindes personalizados, promocionais e ecológicos em um só portal. Compare fornecedores, veja catálogos e peça orçamentos direto com a empresa.",
       },
       { property: "og:url", content: "https://brinde-gallery.lovable.app/" },
       { property: "og:type", content: "website" },
@@ -89,7 +93,6 @@ function HomePage() {
   const { data: categories } = useSuspenseQuery(homeCategoriesQO());
   const { data: featuredCompanies } = useSuspenseQuery(homeFeaturedCompaniesQO());
   const { data: recentProducts } = useSuspenseQuery(homeRecentProductsQO());
-
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -135,12 +138,13 @@ function HomePage() {
         <section className="border-b bg-background">
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
             <h2 className="text-2xl font-bold tracking-tight">Explore por categoria</h2>
-            <p className="mt-1 text-muted-foreground">Encontre exatamente o brinde que você procura</p>
+            <p className="mt-1 text-muted-foreground">
+              Encontre exatamente o brinde que você procura
+            </p>
             <div className="mt-6 flex flex-wrap gap-3">
               {categories.map((cat) => (
                 <CategoryPill key={cat.id} slug={cat.slug} name={cat.name} />
               ))}
-
             </div>
           </div>
         </section>
@@ -176,9 +180,13 @@ function HomePage() {
                           <Building2 className="h-6 w-6" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <h3 className="truncate font-semibold group-hover:text-primary">{c.name}</h3>
+                          <h3 className="truncate font-semibold group-hover:text-primary">
+                            {c.name}
+                          </h3>
                           {c.tagline && (
-                            <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{c.tagline}</p>
+                            <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                              {c.tagline}
+                            </p>
                           )}
                           {(c.city || c.state) && (
                             <p className="mt-2 text-xs text-muted-foreground">

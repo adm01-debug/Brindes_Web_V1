@@ -9,7 +9,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { getSignedUrl, uploadFile, deleteFile } from "@/lib/portal";
 import { productSchema, priceTierSchema, type ProductInput } from "@/lib/schemas";
@@ -23,7 +29,6 @@ import { FacetsPicker } from "@/components/facets-picker";
 import { dedupeFacetIds, facetSelectionSchema } from "@/lib/facets";
 import { validateTiers } from "@/lib/price-tiers";
 import { Loader2, Upload, X } from "lucide-react";
-
 
 type ImageState = {
   id?: string;
@@ -65,8 +70,10 @@ function toFormValues(initial?: Partial<ProductInput>): FormValues {
     material: initial?.material ?? "",
     dimensions: initial?.dimensions ?? "",
     colors: initial?.colors?.join(", ") ?? "",
-    min_order_quantity: initial?.min_order_quantity != null ? String(initial.min_order_quantity) : "",
-    production_time_days: initial?.production_time_days != null ? String(initial.production_time_days) : "",
+    min_order_quantity:
+      initial?.min_order_quantity != null ? String(initial.min_order_quantity) : "",
+    production_time_days:
+      initial?.production_time_days != null ? String(initial.production_time_days) : "",
     customization_options: initial?.customization_options ?? "",
     is_active: initial?.is_active ?? true,
     promo_price: initial?.promo_price != null ? String(initial.promo_price) : "",
@@ -101,7 +108,6 @@ export function ProductForm({
   const [facetIds, setFacetIds] = useState<string[]>([]);
   const [initialLoaded, setInitialLoaded] = useState(!productId);
 
-
   const {
     register,
     handleSubmit,
@@ -128,10 +134,7 @@ export function ProductForm({
           .select("id, min_qty, max_qty, unit_price")
           .eq("product_id", productId)
           .order("min_qty"),
-        supabase
-          .from("product_facets")
-          .select("term_id")
-          .eq("product_id", productId),
+        supabase.from("product_facets").select("term_id").eq("product_id", productId),
       ]);
       const rows = imagesRes.data ?? [];
       const withUrls = await Promise.all(
@@ -155,7 +158,6 @@ export function ProductForm({
       setInitialLoaded(true);
     })();
   }, [productId]);
-
 
   const handleAddImages = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -203,10 +205,15 @@ export function ProductForm({
       material: values.material.trim() || null,
       dimensions: values.dimensions.trim() || null,
       colors: values.colors.trim()
-        ? values.colors.split(",").map((c) => c.trim()).filter(Boolean)
+        ? values.colors
+            .split(",")
+            .map((c) => c.trim())
+            .filter(Boolean)
         : null,
       min_order_quantity: values.min_order_quantity ? Number(values.min_order_quantity) : null,
-      production_time_days: values.production_time_days ? Number(values.production_time_days) : null,
+      production_time_days: values.production_time_days
+        ? Number(values.production_time_days)
+        : null,
       customization_options: values.customization_options.trim() || null,
       is_active: values.is_active,
       promo_price: promoNum,
@@ -242,14 +249,17 @@ export function ProductForm({
 
     const payload = { ...parsed.data, company_id: companyId };
 
-
     try {
       let finalProductId = productId;
       if (productId) {
         const { error } = await supabase.from("products").update(payload).eq("id", productId);
         if (error) throw error;
       } else {
-        const { data, error } = await supabase.from("products").insert(payload).select("id").single();
+        const { data, error } = await supabase
+          .from("products")
+          .insert(payload)
+          .select("id")
+          .single();
         if (error) throw error;
         finalProductId = data.id;
       }
@@ -264,7 +274,10 @@ export function ProductForm({
             is_primary: img.sort_order === 0,
           });
         } else if (img.id) {
-          await supabase.from("product_images").update({ sort_order: img.sort_order }).eq("id", img.id);
+          await supabase
+            .from("product_images")
+            .update({ sort_order: img.sort_order })
+            .eq("id", img.id);
         }
       }
 
@@ -272,25 +285,24 @@ export function ProductForm({
       // antigas e reinsere as atuais em uma única ida ao banco.
       await supabase.from("product_price_tiers").delete().eq("product_id", finalProductId!);
       if (tiers.length > 0) {
-        const { error: tierErr } = await supabase.from("product_price_tiers").insert(
-          tiers.map((t) => ({ ...t, product_id: finalProductId! })),
-        );
+        const { error: tierErr } = await supabase
+          .from("product_price_tiers")
+          .insert(tiers.map((t) => ({ ...t, product_id: finalProductId! })));
         if (tierErr) throw tierErr;
       }
 
       // Mesma estratégia para as facetas: estado final substitui o anterior.
       await supabase.from("product_facets").delete().eq("product_id", finalProductId!);
       if (facets.length > 0) {
-        const { error: facetErr } = await supabase.from("product_facets").insert(
-          facets.map((term_id) => ({ product_id: finalProductId!, term_id })),
-        );
+        const { error: facetErr } = await supabase
+          .from("product_facets")
+          .insert(facets.map((term_id) => ({ product_id: finalProductId!, term_id })));
         if (facetErr) throw facetErr;
       }
 
       toast.success(productId ? "Produto atualizado!" : "Produto criado!");
       qc.invalidateQueries({ queryKey: ["my-products"] });
       navigate({ to: "/painel/produtos" });
-
     } catch (err: unknown) {
       toast.error(pgErrorMessage(err, "Erro ao salvar produto"));
     }
@@ -308,9 +320,18 @@ export function ProductForm({
         <CardContent>
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
             {images.map((img, i) => (
-              <div key={i} className="group relative aspect-square overflow-hidden rounded-lg border bg-muted">
+              <div
+                key={i}
+                className="group relative aspect-square overflow-hidden rounded-lg border bg-muted"
+              >
                 {img.previewUrl && (
-                  <img loading="lazy" decoding="async" src={img.previewUrl} alt="" className="h-full w-full object-cover" />
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    src={img.previewUrl}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
                 )}
                 {i === 0 && (
                   <span className="absolute left-1 top-1 rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
@@ -328,7 +349,13 @@ export function ProductForm({
               </div>
             ))}
             <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed text-muted-foreground hover:border-primary hover:text-primary">
-              <input type="file" accept="image/*" multiple className="sr-only" onChange={handleAddImages} />
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="sr-only"
+                onChange={handleAddImages}
+              />
               <Upload className="h-5 w-5" />
               <span className="text-xs">Adicionar</span>
             </label>
@@ -338,7 +365,9 @@ export function ProductForm({
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Informações do produto</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle className="text-base">Informações do produto</CardTitle>
+        </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="name">Nome</Label>
@@ -352,13 +381,18 @@ export function ProductForm({
               control={control}
               name="category_id"
               render={({ field }) => (
-                <Select value={field.value ?? undefined} onValueChange={(v) => field.onChange(v || null)}>
+                <Select
+                  value={field.value ?? undefined}
+                  onValueChange={(v) => field.onChange(v || null)}
+                >
                   <SelectTrigger id="category_id">
                     <SelectValue placeholder="Selecione..." />
                   </SelectTrigger>
                   <SelectContent>
                     {categories?.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.name}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -368,7 +402,12 @@ export function ProductForm({
 
           <div className="space-y-1.5">
             <Label htmlFor="short_description">Descrição curta (uma linha)</Label>
-            <Textarea id="short_description" rows={2} maxLength={300} {...register("short_description")} />
+            <Textarea
+              id="short_description"
+              rows={2}
+              maxLength={300}
+              {...register("short_description")}
+            />
           </div>
 
           <div className="space-y-1.5">
@@ -379,17 +418,25 @@ export function ProductForm({
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Preço e pedido</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle className="text-base">Preço e pedido</CardTitle>
+        </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-3">
             <Controller
               control={control}
               name="price_on_request"
               render={({ field }) => (
-                <Switch id="price_on_request" checked={field.value} onCheckedChange={field.onChange} />
+                <Switch
+                  id="price_on_request"
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                />
               )}
             />
-            <Label htmlFor="price_on_request" className="cursor-pointer">Preço sob consulta</Label>
+            <Label htmlFor="price_on_request" className="cursor-pointer">
+              Preço sob consulta
+            </Label>
           </div>
           {!priceOnRequest && (
             <div className="space-y-1.5">
@@ -400,20 +447,36 @@ export function ProductForm({
           {!priceOnRequest && (
             <div className="space-y-1.5">
               <Label htmlFor="promo_price">Preço promocional (R$)</Label>
-              <Input id="promo_price" type="text" placeholder="Ex: 12.90" {...register("promo_price")} />
+              <Input
+                id="promo_price"
+                type="text"
+                placeholder="Ex: 12.90"
+                {...register("promo_price")}
+              />
               <p className="text-xs text-muted-foreground">
-                Se preenchido, o produto aparece em <strong>/ofertas</strong> com o desconto calculado automaticamente.
+                Se preenchido, o produto aparece em <strong>/ofertas</strong> com o desconto
+                calculado automaticamente.
               </p>
             </div>
           )}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="min_order_quantity">Pedido mínimo</Label>
-              <Input id="min_order_quantity" type="number" min={1} {...register("min_order_quantity")} />
+              <Input
+                id="min_order_quantity"
+                type="number"
+                min={1}
+                {...register("min_order_quantity")}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="production_time_days">Prazo de produção (dias)</Label>
-              <Input id="production_time_days" type="number" min={1} {...register("production_time_days")} />
+              <Input
+                id="production_time_days"
+                type="number"
+                min={1}
+                {...register("production_time_days")}
+              />
             </div>
           </div>
         </CardContent>
@@ -428,12 +491,10 @@ export function ProductForm({
         suggestText={`${watch("name") ?? ""} ${watch("description") ?? ""}`}
       />
 
-
-
-
-
       <Card>
-        <CardHeader><CardTitle className="text-base">Especificações</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle className="text-base">Especificações</CardTitle>
+        </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="material">Material</Label>
@@ -449,13 +510,20 @@ export function ProductForm({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="customization_options">Opções de personalização</Label>
-            <Textarea id="customization_options" rows={3} placeholder="Ex: Logo em silk-screen, gravação a laser..." {...register("customization_options")} />
+            <Textarea
+              id="customization_options"
+              rows={3}
+              placeholder="Ex: Logo em silk-screen, gravação a laser..."
+              {...register("customization_options")}
+            />
           </div>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Vitrines e mídia</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle className="text-base">Vitrines e mídia</CardTitle>
+        </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-3">
             <Controller
@@ -483,12 +551,15 @@ export function ProductForm({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="video_url">Vídeo do produto (URL)</Label>
-            <Input id="video_url" type="url" placeholder="https://www.youtube.com/watch?v=..." {...register("video_url")} />
+            <Input
+              id="video_url"
+              type="url"
+              placeholder="https://www.youtube.com/watch?v=..."
+              {...register("video_url")}
+            />
           </div>
         </CardContent>
       </Card>
-
-
 
       <Card>
         <CardContent className="flex items-center gap-3 p-5">
@@ -499,12 +570,18 @@ export function ProductForm({
               <Switch id="is_active" checked={field.value} onCheckedChange={field.onChange} />
             )}
           />
-          <Label htmlFor="is_active" className="cursor-pointer">Produto ativo (visível no portal)</Label>
+          <Label htmlFor="is_active" className="cursor-pointer">
+            Produto ativo (visível no portal)
+          </Label>
         </CardContent>
       </Card>
 
       <div className="sticky bottom-16 z-10 flex justify-end gap-2 md:bottom-0">
-        <Button type="button" variant="outline" onClick={() => navigate({ to: "/painel/produtos" })}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => navigate({ to: "/painel/produtos" })}
+        >
           Cancelar
         </Button>
         <Button type="submit" size="lg" disabled={isSubmitting}>

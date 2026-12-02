@@ -153,7 +153,8 @@ function OrcamentoPage() {
                 </div>
                 <h1 className="text-xl font-semibold">Seu carrinho de orçamento está vazio</h1>
                 <p className="max-w-md text-sm text-muted-foreground">
-                  Adicione produtos que você quer orçar navegando pelo catálogo. Você pode juntar itens de várias empresas — enviamos um pedido separado para cada uma.
+                  Adicione produtos que você quer orçar navegando pelo catálogo. Você pode juntar
+                  itens de várias empresas — enviamos um pedido separado para cada uma.
                 </p>
                 <div className="flex gap-2">
                   <Button asChild>
@@ -184,7 +185,8 @@ function OrcamentoPage() {
               <h1 className="text-2xl font-semibold tracking-tight">Finalizar orçamento</h1>
               <p className="text-sm text-muted-foreground">
                 {items.length} {items.length === 1 ? "item" : "itens"} de {groups.length}{" "}
-                {groups.length === 1 ? "empresa" : "empresas"}. Cada empresa recebe seu pedido separadamente.
+                {groups.length === 1 ? "empresa" : "empresas"}. Cada empresa recebe seu pedido
+                separadamente.
               </p>
             </div>
             <Button variant="ghost" size="sm" asChild>
@@ -316,7 +318,9 @@ function OrcamentoPage() {
 
                   <Button type="submit" className="w-full gap-2" size="lg" disabled={submitting}>
                     <Send className="h-4 w-4" aria-hidden />
-                    {submitting ? "Enviando…" : `Enviar para ${groups.length} ${groups.length === 1 ? "empresa" : "empresas"}`}
+                    {submitting
+                      ? "Enviando…"
+                      : `Enviar para ${groups.length} ${groups.length === 1 ? "empresa" : "empresas"}`}
                   </Button>
                   <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
                     <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />

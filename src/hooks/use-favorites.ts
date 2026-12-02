@@ -68,7 +68,9 @@ export function useFavorites() {
         const local = readLocal();
         if (local.length > 0) {
           const rows = local.map((pid) => ({ user_id: user.id, product_id: pid }));
-          await supabase.from("favorites").upsert(rows, { onConflict: "user_id,product_id", ignoreDuplicates: true });
+          await supabase
+            .from("favorites")
+            .upsert(rows, { onConflict: "user_id,product_id", ignoreDuplicates: true });
           clearLocal();
         }
       }

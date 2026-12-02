@@ -14,7 +14,11 @@ interface RecentlyViewedProps {
   className?: string;
 }
 
-export function RecentlyViewed({ excludeId, title = "Vistos recentemente", className }: RecentlyViewedProps) {
+export function RecentlyViewed({
+  excludeId,
+  title = "Vistos recentemente",
+  className,
+}: RecentlyViewedProps) {
   const { ids, clear } = useRecentlyViewed();
   const filtered = ids.filter((id) => id !== excludeId).slice(0, 6);
 
@@ -25,7 +29,9 @@ export function RecentlyViewed({ excludeId, title = "Vistos recentemente", class
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
-        .select("id, slug, name, price, price_on_request, currency, company:companies!inner(slug, name, status), images:product_images(url, is_primary, sort_order)")
+        .select(
+          "id, slug, name, price, price_on_request, currency, company:companies!inner(slug, name, status), images:product_images(url, is_primary, sort_order)",
+        )
         .in("id", filtered)
         .eq("is_active", true)
         .is("deleted_at", null)
@@ -54,8 +60,12 @@ export function RecentlyViewed({ excludeId, title = "Vistos recentemente", class
   return (
     <section className={className} aria-labelledby="recently-viewed-title">
       <div className="mb-4 flex items-end justify-between gap-4">
-        <h2 id="recently-viewed-title" className="text-xl font-semibold">{title}</h2>
-        <Button variant="ghost" size="sm" onClick={clear}>Limpar</Button>
+        <h2 id="recently-viewed-title" className="text-xl font-semibold">
+          {title}
+        </h2>
+        <Button variant="ghost" size="sm" onClick={clear}>
+          Limpar
+        </Button>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {data.map((p) => (

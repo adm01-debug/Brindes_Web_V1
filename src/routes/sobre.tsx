@@ -40,8 +40,9 @@ function AboutPage() {
           Conectamos empresas aos melhores fornecedores de brindes do Brasil
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-muted-foreground md:text-lg">
-          O BrindesHub nasceu para resolver um problema real: encontrar fornecedores confiáveis
-          de brindes corporativos, comparar propostas e fechar pedidos com segurança — tudo em um só lugar.
+          O BrindesHub nasceu para resolver um problema real: encontrar fornecedores confiáveis de
+          brindes corporativos, comparar propostas e fechar pedidos com segurança — tudo em um só
+          lugar.
         </p>
       </header>
 
@@ -77,9 +78,21 @@ function AboutPage() {
         <h2 className="text-2xl font-bold tracking-tight md:text-3xl">Como funciona</h2>
         <ol className="mt-6 grid gap-4 md:grid-cols-3">
           {[
-            { icon: Search, title: "1. Busque", text: "Explore produtos e empresas por categoria, cidade ou estado." },
-            { icon: MessageSquare, title: "2. Solicite orçamento", text: "Envie seu pedido em segundos pelo formulário integrado." },
-            { icon: Building2, title: "3. Feche direto", text: "Negocie e feche o pedido diretamente com o fornecedor." },
+            {
+              icon: Search,
+              title: "1. Busque",
+              text: "Explore produtos e empresas por categoria, cidade ou estado.",
+            },
+            {
+              icon: MessageSquare,
+              title: "2. Solicite orçamento",
+              text: "Envie seu pedido em segundos pelo formulário integrado.",
+            },
+            {
+              icon: Building2,
+              title: "3. Feche direto",
+              text: "Negocie e feche o pedido diretamente com o fornecedor.",
+            },
           ].map(({ icon: Icon, title, text }) => (
             <li key={title} className="rounded-lg border bg-card p-5">
               <Icon className="h-6 w-6 text-primary" aria-hidden="true" />
@@ -100,7 +113,9 @@ function AboutPage() {
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Button asChild size="lg">
-            <Link to="/auth" search={{ mode: "signup" }}>Cadastrar minha empresa</Link>
+            <Link to="/auth" search={{ mode: "signup" }}>
+              Cadastrar minha empresa
+            </Link>
           </Button>
           <Button asChild size="lg" variant="outline">
             <Link to="/empresas">Ver empresas cadastradas</Link>

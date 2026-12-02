@@ -60,7 +60,12 @@ export const Route = createFileRoute("/categorias")({
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Início", item: "https://brinde-gallery.lovable.app/" },
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "Início",
+              item: "https://brinde-gallery.lovable.app/",
+            },
             { "@type": "ListItem", position: 2, name: "Categorias", item: CATEGORIAS_URL },
           ],
         }),
@@ -90,9 +95,7 @@ function CategoriasHub() {
         <section className="border-b bg-gradient-to-br from-primary/10 via-background to-accent/10">
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
             <Breadcrumbs className="mb-4" items={[{ label: "Categorias" }]} />
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Explore por categoria
-            </h1>
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Explore por categoria</h1>
             <p className="mt-2 max-w-2xl text-muted-foreground">
               Encontre rapidamente o tipo de brinde ideal para seu público, evento ou campanha.
             </p>

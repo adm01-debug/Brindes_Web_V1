@@ -29,7 +29,9 @@ export function CompareButton({
     e.stopPropagation();
     const res = toggle(productId);
     if (res.full) {
-      toast.error(`Limite de ${MAX_COMPARE} produtos na comparação. Remova um para adicionar outro.`);
+      toast.error(
+        `Limite de ${MAX_COMPARE} produtos na comparação. Remova um para adicionar outro.`,
+      );
       return;
     }
     toast.success(

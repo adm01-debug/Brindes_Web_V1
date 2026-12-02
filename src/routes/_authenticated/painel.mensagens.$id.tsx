@@ -4,7 +4,22 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, Check, CheckCheck, ChevronDown, ChevronUp, CornerUpLeft, FileText, Loader2, Paperclip, Reply, Search, Send, SmilePlus, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  CheckCheck,
+  ChevronDown,
+  ChevronUp,
+  CornerUpLeft,
+  FileText,
+  Loader2,
+  Paperclip,
+  Reply,
+  Search,
+  Send,
+  SmilePlus,
+  X,
+} from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -18,7 +33,13 @@ export const Route = createFileRoute("/_authenticated/painel/mensagens/$id")({
 });
 
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
-const ALLOWED_ATTACHMENT_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"];
+const ALLOWED_ATTACHMENT_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "application/pdf",
+];
 
 type Message = {
   id: string;
@@ -81,7 +102,9 @@ function MessageThreadPage() {
     queryFn: async (): Promise<Message[]> => {
       const { data, error } = await supabase
         .from("messages")
-        .select("id, body, sender_id, created_at, read_at, attachment_url, attachment_type, attachment_name, attachment_size, reply_to_id")
+        .select(
+          "id, body, sender_id, created_at, read_at, attachment_url, attachment_type, attachment_name, attachment_size, reply_to_id",
+        )
         .eq("conversation_id", id)
         .order("created_at", { ascending: true });
       if (error) throw error;
@@ -128,10 +151,8 @@ function MessageThreadPage() {
         { event: "*", schema: "public", table: "messages", filter: `conversation_id=eq.${id}` },
         () => qc.invalidateQueries({ queryKey: ["messages", id] }),
       )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "message_reactions" },
-        () => qc.invalidateQueries({ queryKey: ["message-reactions", id] }),
+      .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, () =>
+        qc.invalidateQueries({ queryKey: ["message-reactions", id] }),
       )
       .subscribe();
     return () => {
@@ -249,7 +270,12 @@ function MessageThreadPage() {
       attachment_size: number;
     } | null = null;
     if (pendingFile) {
-      const ext = pendingFile.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+      const ext =
+        pendingFile.name
+          .split(".")
+          .pop()
+          ?.toLowerCase()
+          .replace(/[^a-z0-9]/g, "") || "bin";
       const path = `${id}/${me}/${crypto.randomUUID()}.${ext}`;
       const { error: upErr } = await supabase.storage
         .from("chat-attachments")
@@ -301,7 +327,6 @@ function MessageThreadPage() {
 
   return (
     <div className="flex h-[calc(100vh-12rem)] flex-col">
-
       <div className="mb-3 flex items-center gap-3 border-b pb-3">
         <Button asChild variant="ghost" size="sm">
           <Link to="/painel/mensagens">
@@ -310,7 +335,9 @@ function MessageThreadPage() {
         </Button>
         <div className="min-w-0 flex-1">
           <div className="truncate font-semibold">{conv?.company?.name ?? "Conversa"}</div>
-          {conv?.subject && <div className="truncate text-xs text-muted-foreground">{conv.subject}</div>}
+          {conv?.subject && (
+            <div className="truncate text-xs text-muted-foreground">{conv.subject}</div>
+          )}
         </div>
         <Button
           type="button"
@@ -341,7 +368,9 @@ function MessageThreadPage() {
             aria-label="Buscar na conversa"
           />
           <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-            {normalizedSearch.length > 0 ? `${matches.length === 0 ? 0 : matchIdx + 1}/${matches.length}` : ""}
+            {normalizedSearch.length > 0
+              ? `${matches.length === 0 ? 0 : matchIdx + 1}/${matches.length}`
+              : ""}
           </span>
           <Button
             type="button"
@@ -401,40 +430,47 @@ function MessageThreadPage() {
                   <div
                     className={cn(
                       "group max-w-[75%] rounded-2xl px-4 py-2 text-sm shadow-sm transition",
-                      mine ? "bg-primary text-primary-foreground" : "bg-card text-card-foreground border",
+                      mine
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-card text-card-foreground border",
                       isMatch && "ring-2 ring-yellow-400/70",
                       isActive && "ring-yellow-500 ring-offset-2 ring-offset-background",
                     )}
                   >
-                    {m.reply_to_id && (() => {
-                      const parent = messageById.get(m.reply_to_id);
-                      const preview = parent
-                        ? (parent.body?.trim() || parent.attachment_name || "Anexo")
-                        : "Mensagem removida";
-                      const parentMine = parent?.sender_id === me;
-                      return (
-                        <button
-                          type="button"
-                          onClick={() => parent && jumpToMessage(parent.id)}
-                          disabled={!parent}
-                          className={cn(
-                            "mb-1.5 flex w-full items-start gap-1.5 rounded-md border-l-2 px-2 py-1 text-left text-xs transition",
-                            mine
-                              ? "border-primary-foreground/60 bg-primary-foreground/10 hover:bg-primary-foreground/15"
-                              : "border-primary/60 bg-muted/60 hover:bg-muted",
-                            !parent && "cursor-not-allowed opacity-70",
-                          )}
-                        >
-                          <CornerUpLeft className="mt-0.5 h-3 w-3 shrink-0 opacity-70" />
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-[10px] font-semibold opacity-80">
-                              {parent ? (parentMine ? "Você" : conv?.company?.name ?? "Empresa") : ""}
+                    {m.reply_to_id &&
+                      (() => {
+                        const parent = messageById.get(m.reply_to_id);
+                        const preview = parent
+                          ? parent.body?.trim() || parent.attachment_name || "Anexo"
+                          : "Mensagem removida";
+                        const parentMine = parent?.sender_id === me;
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => parent && jumpToMessage(parent.id)}
+                            disabled={!parent}
+                            className={cn(
+                              "mb-1.5 flex w-full items-start gap-1.5 rounded-md border-l-2 px-2 py-1 text-left text-xs transition",
+                              mine
+                                ? "border-primary-foreground/60 bg-primary-foreground/10 hover:bg-primary-foreground/15"
+                                : "border-primary/60 bg-muted/60 hover:bg-muted",
+                              !parent && "cursor-not-allowed opacity-70",
+                            )}
+                          >
+                            <CornerUpLeft className="mt-0.5 h-3 w-3 shrink-0 opacity-70" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-[10px] font-semibold opacity-80">
+                                {parent
+                                  ? parentMine
+                                    ? "Você"
+                                    : (conv?.company?.name ?? "Empresa")
+                                  : ""}
+                              </span>
+                              <span className="line-clamp-2 opacity-90">{preview}</span>
                             </span>
-                            <span className="line-clamp-2 opacity-90">{preview}</span>
-                          </span>
-                        </button>
-                      );
-                    })()}
+                          </button>
+                        );
+                      })()}
                     {m.attachment_url && (
                       <MessageAttachment
                         path={m.attachment_url}
@@ -449,7 +485,12 @@ function MessageThreadPage() {
                         {normalizedSearch.length > 0 ? highlight(m.body, normalizedSearch) : m.body}
                       </p>
                     )}
-                    <div className={cn("mt-1 flex items-center gap-1 text-[10px] opacity-70", mine ? "justify-end" : "")}>
+                    <div
+                      className={cn(
+                        "mt-1 flex items-center gap-1 text-[10px] opacity-70",
+                        mine ? "justify-end" : "",
+                      )}
+                    >
                       <button
                         type="button"
                         onClick={() => startReply(m)}
@@ -459,14 +500,18 @@ function MessageThreadPage() {
                       >
                         <Reply className="h-3 w-3" />
                       </button>
-                      <span>{formatDistanceToNow(new Date(m.created_at), { addSuffix: true, locale: ptBR })}</span>
-                      {mine && (
-                        m.read_at ? (
+                      <span>
+                        {formatDistanceToNow(new Date(m.created_at), {
+                          addSuffix: true,
+                          locale: ptBR,
+                        })}
+                      </span>
+                      {mine &&
+                        (m.read_at ? (
                           <CheckCheck className="h-3 w-3" aria-label="Visto" />
                         ) : (
                           <Check className="h-3 w-3" aria-label="Enviado" />
-                        )
-                      )}
+                        ))}
                     </div>
                     <MessageReactions
                       messageId={m.id}
@@ -522,7 +567,7 @@ function MessageThreadPage() {
           <CornerUpLeft className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
             <div className="text-[10px] font-semibold text-muted-foreground">
-              Respondendo a {replyTo.sender_id === me ? "você" : conv?.company?.name ?? "Empresa"}
+              Respondendo a {replyTo.sender_id === me ? "você" : (conv?.company?.name ?? "Empresa")}
             </div>
             <div className="line-clamp-2 text-foreground/90">
               {replyTo.body?.trim() || replyTo.attachment_name || "Anexo"}
@@ -626,7 +671,12 @@ function MessageReactions({
 }) {
   const entries = reactions ? Array.from(reactions.entries()) : [];
   return (
-    <div className={cn("mt-1.5 flex flex-wrap items-center gap-1", mine ? "justify-end" : "justify-start")}>
+    <div
+      className={cn(
+        "mt-1.5 flex flex-wrap items-center gap-1",
+        mine ? "justify-end" : "justify-start",
+      )}
+    >
       {entries.map(([emoji, users]) => {
         const reacted = me ? users.includes(me) : false;
         return (
@@ -680,7 +730,6 @@ function MessageReactions({
     </div>
   );
 }
-
 
 function MessageAttachment({
   path,

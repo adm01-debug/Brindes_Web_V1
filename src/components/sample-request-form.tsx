@@ -76,7 +76,8 @@ export function SampleRequestForm({ companyId, productId, productName }: Props) 
           <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500" />
           <h3 className="mt-3 font-semibold">Solicitação enviada</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            A empresa retornará com informações sobre disponibilidade, custo e prazo de envio da amostra.
+            A empresa retornará com informações sobre disponibilidade, custo e prazo de envio da
+            amostra.
           </p>
         </CardContent>
       </Card>
@@ -179,7 +180,12 @@ export function SampleRequestForm({ companyId, productId, productName }: Props) 
               onChange={(e) => setForm((s) => ({ ...s, message: e.target.value }))}
             />
           </div>
-          <Button type="submit" className="w-full" variant="secondary" disabled={mutation.isPending}>
+          <Button
+            type="submit"
+            className="w-full"
+            variant="secondary"
+            disabled={mutation.isPending}
+          >
             <PackageCheck className="mr-2 h-4 w-4" />
             {mutation.isPending ? "Enviando…" : "Solicitar amostra"}
           </Button>

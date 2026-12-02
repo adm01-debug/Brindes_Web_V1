@@ -35,7 +35,8 @@ function PerfilPage() {
     if (company?.banner_url) getSignedUrl("company-assets", company.banner_url).then(setBannerUrl);
   }, [company?.logo_url, company?.banner_url]);
 
-  if (isLoading || !company) return <div className="mx-auto max-w-3xl h-64 animate-pulse rounded-lg bg-muted" />;
+  if (isLoading || !company)
+    return <div className="mx-auto max-w-3xl h-64 animate-pulse rounded-lg bg-muted" />;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -120,35 +121,91 @@ function PerfilPage() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <Card>
-          <CardHeader><CardTitle className="text-base">Informações principais</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="text-base">Informações principais</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-4">
-            <Field label="Nome da empresa" name="name" defaultValue={company.name} required maxLength={120} />
-            <Field label="Slogan / tagline" name="tagline" defaultValue={company.tagline ?? ""} maxLength={160} />
-            <TextField label="Descrição" name="description" defaultValue={company.description ?? ""} rows={5} />
+            <Field
+              label="Nome da empresa"
+              name="name"
+              defaultValue={company.name}
+              required
+              maxLength={120}
+            />
+            <Field
+              label="Slogan / tagline"
+              name="tagline"
+              defaultValue={company.tagline ?? ""}
+              maxLength={160}
+            />
+            <TextField
+              label="Descrição"
+              name="description"
+              defaultValue={company.description ?? ""}
+              rows={5}
+            />
             <div className="grid grid-cols-2 gap-3">
               <Field label="Cidade" name="city" defaultValue={company.city ?? ""} />
-              <Field label="Estado (UF)" name="state" defaultValue={company.state ?? ""} maxLength={2} />
+              <Field
+                label="Estado (UF)"
+                name="state"
+                defaultValue={company.state ?? ""}
+                maxLength={2}
+              />
             </div>
             <Field label="CNPJ" name="cnpj" defaultValue={company.cnpj ?? ""} />
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="text-base">Contato</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="text-base">Contato</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-4">
             <Field label="E-mail" name="email" type="email" defaultValue={company.email ?? ""} />
             <Field label="Telefone" name="phone" defaultValue={company.phone ?? ""} />
-            <Field label="WhatsApp (com DDD, apenas números)" name="whatsapp" defaultValue={company.whatsapp ?? ""} placeholder="11999999999" />
-            <Field label="Site" name="website" type="url" defaultValue={company.website ?? ""} placeholder="https://" />
+            <Field
+              label="WhatsApp (com DDD, apenas números)"
+              name="whatsapp"
+              defaultValue={company.whatsapp ?? ""}
+              placeholder="11999999999"
+            />
+            <Field
+              label="Site"
+              name="website"
+              type="url"
+              defaultValue={company.website ?? ""}
+              placeholder="https://"
+            />
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="text-base">Redes sociais</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="text-base">Redes sociais</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-4">
-            <Field label="Instagram (URL)" name="instagram" type="url" defaultValue={company.instagram ?? ""} placeholder="https://instagram.com/..." />
-            <Field label="Facebook (URL)" name="facebook" type="url" defaultValue={company.facebook ?? ""} placeholder="https://facebook.com/..." />
-            <Field label="LinkedIn (URL)" name="linkedin" type="url" defaultValue={company.linkedin ?? ""} placeholder="https://linkedin.com/..." />
+            <Field
+              label="Instagram (URL)"
+              name="instagram"
+              type="url"
+              defaultValue={company.instagram ?? ""}
+              placeholder="https://instagram.com/..."
+            />
+            <Field
+              label="Facebook (URL)"
+              name="facebook"
+              type="url"
+              defaultValue={company.facebook ?? ""}
+              placeholder="https://facebook.com/..."
+            />
+            <Field
+              label="LinkedIn (URL)"
+              name="linkedin"
+              type="url"
+              defaultValue={company.linkedin ?? ""}
+              placeholder="https://linkedin.com/..."
+            />
           </CardContent>
         </Card>
 
@@ -200,9 +257,17 @@ function ImageUploader({
     <div>
       <Label className="mb-2 block">{label}</Label>
       <div className="flex items-center gap-4">
-        <div className={`overflow-hidden rounded-lg border bg-muted flex items-center justify-center text-muted-foreground ${aspectClass}`}>
+        <div
+          className={`overflow-hidden rounded-lg border bg-muted flex items-center justify-center text-muted-foreground ${aspectClass}`}
+        >
           {currentUrl ? (
-            <img loading="lazy" decoding="async" src={currentUrl} alt="" className="h-full w-full object-cover" />
+            <img
+              loading="lazy"
+              decoding="async"
+              src={currentUrl}
+              alt=""
+              className="h-full w-full object-cover"
+            />
           ) : (
             fallback
           )}

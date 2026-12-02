@@ -98,9 +98,12 @@ function HowItWorksPage() {
     <main id="conteudo" className="mx-auto max-w-5xl px-4 py-12 md:py-16">
       <header className="text-center">
         <p className="text-sm font-medium uppercase tracking-wider text-primary">Passo a passo</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">Como funciona o BrindesHub</h1>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
+          Como funciona o BrindesHub
+        </h1>
         <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
-          Uma plataforma simples para conectar quem precisa de brindes a quem produz. Veja o fluxo dos dois lados.
+          Uma plataforma simples para conectar quem precisa de brindes a quem produz. Veja o fluxo
+          dos dois lados.
         </p>
       </header>
 
@@ -168,8 +171,8 @@ function HowItWorksPage() {
       <section className="mt-16 rounded-lg border bg-muted/30 p-6 md:p-8">
         <h2 className="text-lg font-semibold">Sem taxas escondidas</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          O BrindesHub não cobra comissão sobre negócios fechados. Compradores usam a plataforma gratuitamente e
-          fornecedores contam com cadastro básico sem custo, com upgrades opcionais.
+          O BrindesHub não cobra comissão sobre negócios fechados. Compradores usam a plataforma
+          gratuitamente e fornecedores contam com cadastro básico sem custo, com upgrades opcionais.
         </p>
       </section>
     </main>

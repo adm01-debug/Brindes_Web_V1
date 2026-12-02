@@ -46,7 +46,11 @@ type Status = "pending" | "approved" | "rejected" | "suspended";
 
 const STATUS_META: Record<
   Status,
-  { label: string; variant: "default" | "secondary" | "destructive" | "outline"; icon: React.ElementType }
+  {
+    label: string;
+    variant: "default" | "secondary" | "destructive" | "outline";
+    icon: React.ElementType;
+  }
 > = {
   pending: { label: "Pendente", variant: "secondary", icon: Clock },
   approved: { label: "Aprovada", variant: "default", icon: CheckCircle2 },
@@ -59,10 +63,12 @@ function AdminEmpresasPage() {
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<Status | "all">("pending");
   const [search, setSearch] = useState("");
-  const [confirm, setConfirm] = useState<
-    | { id: string; name: string; action: Status; message: string }
-    | null
-  >(null);
+  const [confirm, setConfirm] = useState<{
+    id: string;
+    name: string;
+    action: Status;
+    message: string;
+  } | null>(null);
 
   const { data: companies, isLoading } = useQuery({
     queryKey: ["admin-companies", statusFilter],
@@ -70,7 +76,9 @@ function AdminEmpresasPage() {
     queryFn: async () => {
       let q = supabase
         .from("companies")
-        .select("id, name, slug, email, phone, status, created_at, logo_url, city, state, plan, featured_until")
+        .select(
+          "id, name, slug, email, phone, status, created_at, logo_url, city, state, plan, featured_until",
+        )
         .order("created_at", { ascending: false });
       if (statusFilter !== "all") q = q.eq("status", statusFilter);
       const { data, error } = await q;
@@ -81,10 +89,7 @@ function AdminEmpresasPage() {
 
   const mutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: Status }) => {
-      const { error } = await supabase
-        .from("companies")
-        .update({ status })
-        .eq("id", id);
+      const { error } = await supabase.from("companies").update({ status }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: (_data, vars) => {
@@ -247,8 +252,8 @@ function AdminEmpresasPage() {
                               featured_until:
                                 v === "free"
                                   ? null
-                                  : c.featured_until ??
-                                    new Date(Date.now() + 30 * 864e5).toISOString(),
+                                  : (c.featured_until ??
+                                    new Date(Date.now() + 30 * 864e5).toISOString()),
                             })
                           }
                           disabled={planMutation.isPending}

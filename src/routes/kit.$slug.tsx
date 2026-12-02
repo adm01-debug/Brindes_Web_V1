@@ -158,7 +158,9 @@ function KitDetailPage() {
         <main className="flex-1 bg-muted/30">
           <div className="mx-auto max-w-3xl px-4 py-16 text-center">
             <h1 className="text-2xl font-semibold">Kit não encontrado</h1>
-            <p className="mt-2 text-muted-foreground">Este kit pode ter sido removido ou está inativo.</p>
+            <p className="mt-2 text-muted-foreground">
+              Este kit pode ter sido removido ou está inativo.
+            </p>
             <Button asChild className="mt-6">
               <Link to="/kits">
                 <ArrowLeft className="mr-2 h-4 w-4" /> Ver todos os kits
@@ -179,12 +181,7 @@ function KitDetailPage() {
       <SiteHeader />
       <main id="conteudo" className="flex-1 bg-muted/30">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <Breadcrumbs
-            items={[
-              { label: "Kits", href: "/kits" },
-              { label: kit?.name ?? slug },
-            ]}
-          />
+          <Breadcrumbs items={[{ label: "Kits", href: "/kits" }, { label: kit?.name ?? slug }]} />
 
           <div className="mt-6 grid gap-8 lg:grid-cols-[2fr_1fr]">
             <div>

@@ -119,7 +119,9 @@ export const Route = createFileRoute("/ideias/$slug")({
       <main className="mx-auto max-w-3xl px-4 py-16 text-center">
         <h1 className="text-2xl font-bold">Ideia não encontrada</h1>
         <p className="mt-2 text-muted-foreground">Confira nossos guias disponíveis.</p>
-        <Button asChild className="mt-6"><Link to="/ideias">Ver ideias</Link></Button>
+        <Button asChild className="mt-6">
+          <Link to="/ideias">Ver ideias</Link>
+        </Button>
       </main>
       <SiteFooter />
     </div>
@@ -163,7 +165,10 @@ function IntentPage() {
           {products.length === 0 ? (
             <div className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
               Nenhum produto disponível no momento. Explore o{" "}
-              <Link to="/buscar" className="underline">catálogo completo</Link>.
+              <Link to="/buscar" className="underline">
+                catálogo completo
+              </Link>
+              .
             </div>
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">

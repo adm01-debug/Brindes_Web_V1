@@ -103,10 +103,13 @@ function ContactPage() {
   return (
     <main id="conteudo" className="mx-auto max-w-5xl px-4 py-12 md:py-16">
       <header className="text-center">
-        <p className="text-sm font-medium uppercase tracking-wider text-primary">Fale com a gente</p>
+        <p className="text-sm font-medium uppercase tracking-wider text-primary">
+          Fale com a gente
+        </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">Contato</h1>
         <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
-          Envie sua dúvida comercial, sugestão ou pedido de parceria. Respondemos em até 2 dias úteis.
+          Envie sua dúvida comercial, sugestão ou pedido de parceria. Respondemos em até 2 dias
+          úteis.
         </p>
       </header>
 
@@ -117,7 +120,10 @@ function ContactPage() {
               <Mail className="h-5 w-5" aria-hidden />
             </div>
             <h2 className="font-semibold">E-mail</h2>
-            <a href="mailto:contato@brindeshub.com.br" className="text-sm text-primary hover:underline">
+            <a
+              href="mailto:contato@brindeshub.com.br"
+              className="text-sm text-primary hover:underline"
+            >
               contato@brindeshub.com.br
             </a>
           </CardContent>
@@ -128,7 +134,10 @@ function ContactPage() {
               <MessageCircle className="h-5 w-5" aria-hidden />
             </div>
             <h2 className="font-semibold">Suporte a fornecedores</h2>
-            <a href="mailto:suporte@brindeshub.com.br" className="text-sm text-primary hover:underline">
+            <a
+              href="mailto:suporte@brindeshub.com.br"
+              className="text-sm text-primary hover:underline"
+            >
               suporte@brindeshub.com.br
             </a>
           </CardContent>
@@ -139,7 +148,10 @@ function ContactPage() {
               <ShieldCheck className="h-5 w-5" aria-hidden />
             </div>
             <h2 className="font-semibold">Privacidade (LGPD)</h2>
-            <a href="mailto:privacidade@brindeshub.com.br" className="text-sm text-primary hover:underline">
+            <a
+              href="mailto:privacidade@brindeshub.com.br"
+              className="text-sm text-primary hover:underline"
+            >
               privacidade@brindeshub.com.br
             </a>
           </CardContent>
@@ -166,7 +178,14 @@ function ContactPage() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="email">E-mail</Label>
-                <Input id="email" name="email" type="email" autoComplete="email" required maxLength={255} />
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  maxLength={255}
+                />
                 {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
               </div>
             </div>
@@ -193,7 +212,9 @@ function ContactPage() {
                 ) : (
                   <span />
                 )}
-                <span className="text-xs text-muted-foreground">{2000 - msgLen} caracteres restantes</span>
+                <span className="text-xs text-muted-foreground">
+                  {2000 - msgLen} caracteres restantes
+                </span>
               </div>
             </div>
 

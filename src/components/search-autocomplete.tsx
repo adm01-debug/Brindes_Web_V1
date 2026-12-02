@@ -109,7 +109,10 @@ export function SearchAutocomplete({
 
   return (
     <div ref={containerRef} className={cn("relative", className)}>
-      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+      <Search
+        className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+        aria-hidden="true"
+      />
       <Input
         placeholder={placeholder}
         className={cn("pl-9", inputClassName)}
@@ -128,7 +131,10 @@ export function SearchAutocomplete({
         autoComplete="off"
       />
       {isFetching && enabled && (
-        <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-hidden="true" />
+        <Loader2
+          className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground"
+          aria-hidden="true"
+        />
       )}
 
       {open && enabled && suggestions.length > 0 && (
@@ -148,7 +154,9 @@ export function SearchAutocomplete({
                   onClick={() => go(s)}
                   className={cn(
                     "flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-sm",
-                    i === highlight ? "bg-accent text-accent-foreground" : "hover:bg-accent hover:text-accent-foreground",
+                    i === highlight
+                      ? "bg-accent text-accent-foreground"
+                      : "hover:bg-accent hover:text-accent-foreground",
                   )}
                 >
                   <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />

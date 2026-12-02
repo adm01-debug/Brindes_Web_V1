@@ -30,11 +30,16 @@ export function ProductFacetLinks({ productId, className }: ProductFacetLinksPro
     queryFn: async () => {
       const { data, error } = await supabase
         .from("product_facets")
-        .select("term:facet_terms!inner(slug, name, is_active, axis:facet_axes!inner(slug, name, is_active))")
+        .select(
+          "term:facet_terms!inner(slug, name, is_active, axis:facet_axes!inner(slug, name, is_active))",
+        )
         .eq("product_id", productId);
       if (error) throw error;
 
-      const groups = new Map<string, { axisName: string; hub: string; terms: { slug: string; name: string }[] }>();
+      const groups = new Map<
+        string,
+        { axisName: string; hub: string; terms: { slug: string; name: string }[] }
+      >();
       for (const row of (data ?? []) as unknown as Row[]) {
         const term = row.term;
         const axis = term?.axis;
@@ -58,7 +63,10 @@ export function ProductFacetLinks({ productId, className }: ProductFacetLinksPro
 
   return (
     <section aria-labelledby="vitrines-produto" className={cn("mt-12", className)}>
-      <h2 id="vitrines-produto" className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+      <h2
+        id="vitrines-produto"
+        className="flex items-center gap-2 text-xl font-semibold tracking-tight"
+      >
         <Tag className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
         Também aparece nestas vitrines
       </h2>

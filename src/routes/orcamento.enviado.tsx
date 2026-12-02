@@ -17,7 +17,10 @@ export const Route = createFileRoute("/orcamento/enviado")({
   head: () => ({
     meta: [
       { title: "Orçamento enviado — BrindesHub" },
-      { name: "description", content: "Seu pedido foi enviado com sucesso às empresas selecionadas." },
+      {
+        name: "description",
+        content: "Seu pedido foi enviado com sucesso às empresas selecionadas.",
+      },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -43,11 +46,14 @@ function OrcamentoEnviado() {
                     <strong>
                       {c} {c === 1 ? "empresa" : "empresas"}
                     </strong>{" "}
-                    ({l} {l === 1 ? "solicitação" : "solicitações"}). Cada empresa responderá diretamente
-                    pelo email informado.
+                    ({l} {l === 1 ? "solicitação" : "solicitações"}). Cada empresa responderá
+                    diretamente pelo email informado.
                   </>
                 ) : (
-                  <>Seu pedido foi registrado. As empresas responderão diretamente pelo email informado.</>
+                  <>
+                    Seu pedido foi registrado. As empresas responderão diretamente pelo email
+                    informado.
+                  </>
                 )}
               </p>
               <div className="mt-2 flex flex-wrap justify-center gap-2">

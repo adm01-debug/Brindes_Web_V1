@@ -18,7 +18,10 @@ export const Route = createFileRoute("/ideias/")({
       },
       { property: "og:type", content: "website" },
       { property: "og:title", content: "Ideias de brindes personalizados por ocasião" },
-      { property: "og:description", content: "Descubra o brinde ideal para cada objetivo de marca." },
+      {
+        property: "og:description",
+        content: "Descubra o brinde ideal para cada objetivo de marca.",
+      },
       { property: "og:url", content: HUB_URL },
       { name: "twitter:title", content: "Ideias de brindes personalizados" },
       { name: "twitter:description", content: "Guias curados de brindes por ocasião e público." },

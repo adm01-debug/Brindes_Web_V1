@@ -15,9 +15,13 @@ export interface ShowcaseProduct {
   readonly promo_price?: number | null;
   readonly is_clearance?: boolean | null;
   readonly is_unusual?: boolean | null;
-  readonly company:
-    | { id: string; slug: string; name: string; plan?: string | null; featured_until?: string | null }
-    | null;
+  readonly company: {
+    id: string;
+    slug: string;
+    name: string;
+    plan?: string | null;
+    featured_until?: string | null;
+  } | null;
   readonly images: { url: string; sort_order: number }[] | null;
 }
 
