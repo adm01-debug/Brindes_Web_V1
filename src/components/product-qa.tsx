@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { pgErrorMessage } from "@/lib/pg-errors";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -74,7 +75,10 @@ export function ProductQA({ productId, companyId, productName }: Props) {
       toast.success("Pergunta enviada! Ela aparecerá após aprovação do vendedor.");
       qc.invalidateQueries({ queryKey: ["product-qa", productId] });
     },
-    onError: (e: Error) => toast.error(e.message || "Erro ao enviar pergunta."),
+    // `pgErrorMessage` traduz código do Postgres (42501 de RLS virava
+    // "new row violates row-level security policy" na cara do visitante) e
+    // repassa a mensagem quando o erro é nosso, sem `code`.
+    onError: (e) => toast.error(pgErrorMessage(e, "Erro ao enviar pergunta.")),
   });
 
   const canSubmit = text.trim().length >= 5 && text.trim().length <= MAX_QUESTION;

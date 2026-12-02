@@ -521,13 +521,19 @@ function ProductPage() {
                     </a>
                   </Button>
                 )}
-                <MessageSellerButton
-                  companyId={product.company!.id}
-                  companyName={product.company!.name}
-                  productId={product.id}
-                  productName={product.name}
-                  className="mt-2 w-full"
-                />
+                {/* Só em produto público: na pré-visualização (dono ou
+                    admin vendo item pendente) a RPC recusa pelo RLS, e o
+                    comprador veria a mensagem crua do Postgres num botão que
+                    nunca poderia funcionar. */}
+                {isPublic && (
+                  <MessageSellerButton
+                    companyId={product.company!.id}
+                    companyName={product.company!.name}
+                    productId={product.id}
+                    productName={product.name}
+                    className="mt-2 w-full"
+                  />
+                )}
               </div>
 
               <PriceTiersTable tiers={tiers} minOrderQuantity={product.min_order_quantity} />
@@ -654,11 +660,15 @@ function ProductPage() {
 
           <ProductFacetLinks productId={product.id} />
 
-          <ProductQA
-            productId={product.id}
-            companyId={product.company!.id}
-            productName={product.name}
-          />
+          {/* Mesmo motivo do botão de mensagem: perguntar sobre produto que
+              não está no ar é um caminho sem saída. */}
+          {isPublic && (
+            <ProductQA
+              productId={product.id}
+              companyId={product.company!.id}
+              productName={product.name}
+            />
+          )}
 
           <RecentlyViewed excludeId={product.id} className="mt-12" />
         </div>

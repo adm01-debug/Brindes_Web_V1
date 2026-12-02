@@ -165,9 +165,32 @@ function PainelLayout() {
     };
   }, [me, queryClient, navigate, location.pathname]);
 
+  /**
+   * Perguntas aguardando resposta.
+   *
+   * Não havia nenhum sinal: a pergunta de um comprador ficava esperando até o
+   * vendedor abrir a aba por conta própria. A RLS resolve o escopo — para quem
+   * não é dono, as policies só expõem `answered`, então o filtro `pending`
+   * devolve 0.
+   */
+  const { data: pendingQuestions = 0 } = useQuery({
+    queryKey: ["questions-pending-count", companyId],
+    enabled: !!companyId,
+    queryFn: async () => {
+      const { count } = await supabase
+        .from("product_questions")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", companyId!)
+        .eq("status", "pending");
+      return count ?? 0;
+    },
+    refetchInterval: 60_000,
+  });
+
   const badgeFor = (to: string) => {
     if (to === "/painel/leads" && unreadLeads > 0) return unreadLeads;
     if (to === "/painel/mensagens" && unreadMessages > 0) return unreadMessages;
+    if (to === "/painel/perguntas" && pendingQuestions > 0) return pendingQuestions;
     return null;
   };
 

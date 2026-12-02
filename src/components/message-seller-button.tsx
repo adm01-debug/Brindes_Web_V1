@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { pgErrorMessage } from "@/lib/pg-errors";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -62,7 +63,9 @@ export function MessageSellerButton({
     });
     setBusy(false);
     if (error) {
-      toast.error("Não foi possível enviar", { description: error.message });
+      // Mesma razão do product-qa: a mensagem crua da RPC/Postgres não diz
+      // nada ao comprador.
+      toast.error(pgErrorMessage(error, "Não foi possível enviar a mensagem."));
       return;
     }
     toast.success("Mensagem enviada!");

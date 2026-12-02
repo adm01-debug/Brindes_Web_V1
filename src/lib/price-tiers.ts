@@ -94,7 +94,14 @@ export function validateTiers(tiers: PriceTier[]): string | null {
     if (t.max_qty != null && (!Number.isInteger(t.max_qty) || t.max_qty <= t.min_qty)) {
       return "A quantidade final deve ser maior que a inicial.";
     }
-    if (!(t.unit_price >= 0)) {
+    // Dois casos distintos. Com o campo em branco virando NaN, a condição
+    // única `!(unit_price >= 0)` acusava "não pode ser negativo" — mensagem
+    // errada, e que aparecia em vermelho enquanto o vendedor ainda digitava a
+    // quantidade da faixa.
+    if (!Number.isFinite(t.unit_price)) {
+      return "Informe o preço unitário de cada faixa.";
+    }
+    if (t.unit_price < 0) {
       return "O preço unitário da faixa não pode ser negativo.";
     }
     if (t.max_qty == null && i < sorted.length - 1) {

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { pgErrorMessage } from "@/lib/pg-errors";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -127,8 +128,15 @@ function PerguntasPage() {
         return n;
       });
       qc.invalidateQueries({ queryKey: ["painel-questions"] });
+      // O badge do menu tem refetch de 60 s; sem invalidar aqui ele ficaria
+      // desatualizado por até um minuto depois de responder.
+      qc.invalidateQueries({ queryKey: ["questions-pending-count"] });
     },
-    onError: (e: Error) => toast.error(e.message || "Erro ao processar."),
+    // Sem anotação `: Error`: o PostgrestError chega com `code`, e é dele que
+    // `pgErrorMessage` tira a mensagem em português. Anotado como Error, o
+    // campo se perdia e o dono via "new row violates row-level security
+    // policy" ao tentar responder uma pergunta que não é da empresa dele.
+    onError: (e) => toast.error(pgErrorMessage(e, "Erro ao processar.")),
   });
 
   const pendingCount = questions.filter((q) => q.status === "pending").length;

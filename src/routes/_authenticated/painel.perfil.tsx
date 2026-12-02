@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSignedUrl, uploadFile } from "@/lib/portal";
 import { pgErrorMessage } from "@/lib/pg-errors";
+import { companySchema } from "@/lib/schemas";
 import { Building2, Loader2, Upload, ImageIcon } from "lucide-react";
 import { useMyCompany } from "@/hooks/use-my-company";
 
@@ -60,6 +61,15 @@ function PerfilPage() {
       state: String(form.get("state") ?? "").trim() || null,
       cnpj: String(form.get("cnpj") ?? "").trim() || null,
     };
+    // Validação no cliente antes de chegar ao banco. Este formulário era o
+    // único que salvava sem nenhuma: e-mail inválido, nome de 1 caractere ou
+    // `javascript:` no site viravam erro do Postgres em inglês — ou passavam.
+    const validado = companySchema.safeParse(updates);
+    if (!validado.success) {
+      setSaving(false);
+      return toast.error(validado.error.issues[0]?.message ?? "Dados inválidos.");
+    }
+
     const { error } = await supabase.from("companies").update(updates).eq("id", company.id);
     if (error) {
       setSaving(false);
