@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -31,6 +31,9 @@ export const Route = createFileRoute("/kits/")({
     ],
     links: [{ rel: "canonical", href: KITS_URL }],
   }),
+  loader: async ({ context }) => {
+    await context.queryClient.ensureQueryData(kitsQO());
+  },
   component: KitsListPage,
 });
 
@@ -43,9 +46,17 @@ type KitRow = {
   sort_order: number;
 };
 
-function KitsListPage() {
-  const { data, isLoading } = useQuery({
+/**
+ * Isolado em `queryOptions` para o loader pré-carregar no servidor. Sem isso o
+ * hub usava `useQuery` sem loader, e `useQuery` não suspende no SSR: o HTML
+ * saía SEM nenhum link de kit, então as páginas `/kit/<slug>` não eram
+ * descobertas por crawler que não executa JS — e elas também não estavam em
+ * sitemap nenhum.
+ */
+const kitsQO = () =>
+  queryOptions({
     queryKey: ["kits-active"],
+    staleTime: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("kits")
@@ -55,8 +66,10 @@ function KitsListPage() {
       if (error) throw error;
       return (data ?? []) as KitRow[];
     },
-    staleTime: 60_000,
   });
+
+function KitsListPage() {
+  const { data, isLoading } = useQuery(kitsQO());
 
   return (
     <div className="flex min-h-screen flex-col">

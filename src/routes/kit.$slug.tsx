@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -12,21 +12,54 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 
 const SITE_URL = "https://brinde-gallery.lovable.app";
 
+/**
+ * Dados do kit para o loader. Serve a dois propósitos que faltavam:
+ *
+ *  1. 404 DE VERDADE. O `notFound()` era lançado dentro do `queryFn` do
+ *     react-query, que o trata como erro de query — não como notFound de rota.
+ *     O resultado era soft 404: kit inexistente respondia HTTP 200 com uma
+ *     página de erro, que o buscador indexa como se fosse conteúdo válido.
+ *     Lançado do loader, o roteador responde 404.
+ *
+ *  2. TÍTULO REAL. O `head` montava título e descrição a partir do SLUG CRU
+ *     ("Kit boas-vindas — BrindesHub"), porque não havia loader para consultar
+ *     o nome. Agora usa o nome e a chamada cadastrados.
+ */
+const kitQO = (slug: string) =>
+  queryOptions({
+    queryKey: ["kit", slug],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("kits")
+        .select("id, slug, name, tagline, description, cover_url")
+        .eq("slug", slug)
+        .eq("is_active", true)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
 export const Route = createFileRoute("/kit/$slug")({
-  head: ({ params }) => {
+  loader: async ({ params, context }) => {
+    const kit = await context.queryClient.ensureQueryData(kitQO(params.slug));
+    if (!kit) throw notFound();
+    return kit;
+  },
+  head: ({ params, loaderData }) => {
     const url = `${SITE_URL}/kit/${params.slug}`;
+    const nome = loaderData?.name ?? params.slug;
+    const titulo = `Kit ${nome} — BrindesHub`;
+    const descricao =
+      loaderData?.tagline ??
+      `Kit temático de brindes corporativos "${nome}" — combinação curatorial pronta para orçamento.`;
     return {
       meta: [
-        { title: `Kit ${params.slug} — BrindesHub` },
-        {
-          name: "description",
-          content: `Kit temático de brindes corporativos "${params.slug}" — combinação curatorial pronta para orçamento.`,
-        },
-        { property: "og:title", content: `Kit ${params.slug} — BrindesHub` },
-        {
-          property: "og:description",
-          content: "Combinação curatorial de brindes pronta para orçamento múltiplo.",
-        },
+        { title: titulo },
+        { name: "description", content: descricao },
+        { property: "og:title", content: titulo },
+        { property: "og:description", content: descricao },
         { property: "og:url", content: url },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
@@ -83,7 +116,8 @@ function KitDetailPage() {
         .eq("is_active", true)
         .maybeSingle();
       if (kErr) throw kErr;
-      if (!kit) throw notFound();
+      // Kit inexistente já foi barrado pelo loader com notFound() de verdade.
+      if (!kit) return null;
 
       const { data: items, error: iErr } = await supabase
         .from("kit_items")
