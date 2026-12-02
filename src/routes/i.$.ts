@@ -13,8 +13,17 @@ import { isSafeObjectPath } from "@/lib/media-path";
  *
  * Com esta rota, o HTML já sai com `src="/i/product-images/…"`, o navegador
  * inicia o download no parser e a assinatura acontece no servidor (uma vez,
- * cacheável na borda). Nenhum privilégio extra é usado: a assinatura roda com
- * a chave publicável, exatamente com as mesmas permissões do navegador.
+ * cacheável na borda).
+ *
+ * Sobre privilégio: a assinatura roda com a chave PUBLICÁVEL, nunca com
+ * service_role — então o que esta rota consegue assinar é exatamente o que o
+ * RLS de `storage.objects` libera para anônimo. Isso só é uma garantia útil
+ * desde que o RLS seja por OBJETO: enquanto a policy era
+ * `bucket_id = 'product-images'` (até 02/12/2026), esta rota assinava por 24h
+ * a foto de qualquer produto reprovado, desativado ou excluído, e o logo de
+ * empresa ainda pendente. Ver `20261202150000_storage_rls_por_objeto.sql`;
+ * `storage_object_is_public()` é a fonte dessa decisão. Objeto não público faz
+ * `createSignedUrl` falhar e a rota responder 404 com `no-store`.
  */
 
 // Allow-list rígida: impede que a rota vire um oráculo genérico de storage.

@@ -147,3 +147,72 @@ describe.skipIf(!backendAlcancavel)("RLS — catálogo público continua legíve
     }
   }, 30_000);
 });
+
+/**
+ * RLS do STORAGE.
+ *
+ * Até 02/12/2026 a policy de leitura era `bucket_id = 'product-images'` para
+ * anon: moderação valia para a linha do banco, não para o arquivo. Estes casos
+ * batem na API de storage com a mesma chave do navegador.
+ */
+describe.skipIf(!backendAlcancavel)("contrato de RLS — storage", () => {
+  async function storageList(bucket: string) {
+    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/list/${bucket}`, {
+      method: "POST",
+      headers: {
+        apikey: ANON_KEY,
+        Authorization: `Bearer ${ANON_KEY}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ prefix: "", limit: 100 }),
+    });
+    return { status: res.status, body: (await res.json().catch(() => null)) as unknown };
+  }
+
+  it("anônimo não enumera objetos não públicos dos buckets de mídia", async () => {
+    for (const bucket of ["product-images", "company-assets"]) {
+      const { status, body } = await storageList(bucket);
+      // Pode responder 200 com lista vazia (RLS filtrou) ou 4xx. O que NÃO
+      // pode é devolver objeto cujo conteúdo não seja público.
+      if (status === 200 && Array.isArray(body)) {
+        expect(
+          body.length,
+          `${bucket}: anon enumerou ${body.length} objeto(s) — a policy voltou a ser por bucket?`,
+        ).toBe(0);
+      } else {
+        expect(status, `${bucket}: resposta inesperada`).toBeGreaterThanOrEqual(400);
+      }
+    }
+  });
+
+  it("anônimo não assina objeto inexistente (nem vira oráculo de caminho)", async () => {
+    const res = await fetch(
+      `${SUPABASE_URL}/storage/v1/object/sign/product-images/nao-existe.jpg`,
+      {
+        method: "POST",
+        headers: {
+          apikey: ANON_KEY,
+          Authorization: `Bearer ${ANON_KEY}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ expiresIn: 60 }),
+      },
+    );
+    expect(res.status).toBeGreaterThanOrEqual(400);
+  });
+
+  it("os buckets de mídia continuam privados", async () => {
+    // Bucket público entrega o arquivo sem assinatura e torna todo o RLS
+    // acima decorativo.
+    const res = await fetch(`${SUPABASE_URL}/storage/v1/bucket`, {
+      headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}` },
+    });
+    if (res.status !== 200) return; // listar buckets como anon pode ser negado
+    const buckets = (await res.json().catch(() => [])) as Array<{ name: string; public: boolean }>;
+    for (const b of buckets) {
+      if (b.name === "product-images" || b.name === "company-assets") {
+        expect(b.public, `bucket ${b.name} está público`).toBe(false);
+      }
+    }
+  });
+});

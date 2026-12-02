@@ -94,27 +94,49 @@ function PainelLayout() {
   });
 
   useEffect(() => {
+    // Sem empresa resolvida não há escopo: assinar agora criaria um canal com
+    // `company_id=eq.undefined`, que não casa com nada e some depois.
+    if (!companyId) return;
     const channel = supabase
       .channel("leads-nav")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "leads" }, (payload) => {
-        queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] });
-        const lead = payload.new as { name?: string } | null;
-        toast.success("Novo pedido de orçamento", {
-          description: lead?.name ? `De ${lead.name}` : "Confira em Pedidos de orçamento.",
-          action: {
-            label: "Abrir",
-            onClick: () => navigate({ to: "/painel/leads" }),
-          },
-        });
-      })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "leads" }, () =>
-        queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] }),
+      // `filter` por empresa, não só a RLS: para o admin a RLS libera os leads
+      // de TODAS as empresas, então sem o filtro o toast "Novo pedido de
+      // orçamento" disparava por lead de empresa alheia.
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "leads",
+          filter: `company_id=eq.${companyId}`,
+        },
+        (payload) => {
+          queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] });
+          const lead = payload.new as { name?: string } | null;
+          toast.success("Novo pedido de orçamento", {
+            description: lead?.name ? `De ${lead.name}` : "Confira em Pedidos de orçamento.",
+            action: {
+              label: "Abrir",
+              onClick: () => navigate({ to: "/painel/leads" }),
+            },
+          });
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "leads",
+          filter: `company_id=eq.${companyId}`,
+        },
+        () => queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] }),
       )
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [queryClient, navigate]);
+  }, [queryClient, navigate, companyId]);
 
   useEffect(() => {
     if (!me) return;

@@ -298,7 +298,6 @@ function AdminDashboard() {
           value={kpi?.leadsTotal}
           icon={MessageSquare}
           tone="muted"
-          to="/painel/admin"
           loading={kpiLoading}
         />
         <KpiCard
@@ -306,7 +305,6 @@ function AdminDashboard() {
           value={kpi?.leadsNew}
           icon={Inbox}
           tone="warning"
-          to="/painel/admin"
           loading={kpiLoading}
         />
         <KpiCard
@@ -543,7 +541,8 @@ function KpiCard({
   value: number | undefined;
   icon: React.ElementType;
   tone: "warning" | "success" | "destructive" | "muted";
-  to: string;
+  /** Sem `to`, o cartão não é clicável — não existe destino para ele. */
+  to?: string;
   loading: boolean;
 }) {
   const toneClass =
@@ -554,17 +553,25 @@ function KpiCard({
         : tone === "destructive"
           ? "text-destructive"
           : "text-muted-foreground";
+  const conteudo = (
+    <Card className={to ? "transition-colors group-hover:border-primary/40" : undefined}>
+      <CardContent className="flex items-center justify-between p-4">
+        <div>
+          <p className="text-xs font-medium text-muted-foreground">{title}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums">{loading ? "—" : (value ?? 0)}</p>
+        </div>
+        <Icon className={`h-8 w-8 ${toneClass}`} />
+      </CardContent>
+    </Card>
+  );
+
+  // Dois KPIs de leads apontavam para `/painel/admin`, a PRÓPRIA página: o
+  // cartão parecia clicável, dava hover, e o clique não levava a lugar algum.
+  // Enquanto não existir uma visão de leads do admin, melhor não prometer.
+  if (!to) return conteudo;
   return (
     <Link to={to} className="group">
-      <Card className="transition-colors group-hover:border-primary/40">
-        <CardContent className="flex items-center justify-between p-4">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">{title}</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">{loading ? "—" : (value ?? 0)}</p>
-          </div>
-          <Icon className={`h-8 w-8 ${toneClass}`} />
-        </CardContent>
-      </Card>
+      {conteudo}
     </Link>
   );
 }

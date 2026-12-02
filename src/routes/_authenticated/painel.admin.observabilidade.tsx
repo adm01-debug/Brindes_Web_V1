@@ -560,11 +560,25 @@ function WebVitalsPanel() {
     },
   });
 
-  // Agrega: por métrica, p75 mais recente (último dia) e média ponderada
+  /**
+   * Por métrica: MÉDIA PONDERADA dos p75 diários de todo o período (dia x
+   * rota), ponderada por amostras.
+   *
+   * O nome anterior era `p75_latest` e o comentário dizia "p75 mais recente
+   * (último dia)" — nada disso: o cálculo sempre varreu a janela inteira, e
+   * média de percentis não é percentil. O cartão prometia um p75 e entregava
+   * outra estatística. Um p75 real do período exigiria recalcular a partir de
+   * `web_vitals_events` (que o cron purga em 7 dias) ou guardar histogramas no
+   * rollup — mudança de banco, separada desta correção de rótulo. O p75 de
+   * verdade continua na tabela por (dia, métrica, rota), onde o dado é esse.
+   */
   const summary = (() => {
-    if (!data) return [] as { metric: string; p75_latest: number; samples: number }[];
+    if (!data) return [] as { metric: string; p75_avg_weighted: number; samples: number }[];
     const byMetric = new Map<string, WebVitalRow[]>();
     for (const r of data) {
+      // `p75` é nullable no schema; sem o filtro, `null * samples` virava 0 e
+      // puxava a média para baixo como se a rota fosse rápida.
+      if (r.p75 == null) continue;
       const arr = byMetric.get(r.metric) ?? [];
       arr.push(r);
       byMetric.set(r.metric, arr);
@@ -573,7 +587,7 @@ function WebVitalsPanel() {
       const totalSamples = rows.reduce((a, r) => a + r.samples, 0);
       const weighted =
         totalSamples > 0 ? rows.reduce((a, r) => a + r.p75 * r.samples, 0) / totalSamples : 0;
-      return { metric, p75_latest: weighted, samples: totalSamples };
+      return { metric, p75_avg_weighted: weighted, samples: totalSamples };
     });
   })();
 
@@ -581,10 +595,10 @@ function WebVitalsPanel() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
-          <CardTitle className="text-base">Web Vitals (p75) — últimos {days} dias</CardTitle>
+          <CardTitle className="text-base">Web Vitals — últimos {days} dias</CardTitle>
           <p className="mt-1 text-xs text-muted-foreground">
-            Coleta RUM via <code>navigator.sendBeacon</code>. Agregação diária p75 por rota e
-            métrica.
+            Coleta RUM via <code>navigator.sendBeacon</code>. Os cartões mostram a média ponderada
+            dos p75 diários do período; o p75 em si está na tabela por dia, métrica e rota.
           </p>
         </div>
         <div className="flex gap-2">
@@ -616,7 +630,7 @@ function WebVitalsPanel() {
         {summary.length > 0 && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {summary.map((s) => {
-              const rating = ratingFor(s.metric, s.p75_latest);
+              const rating = ratingFor(s.metric, s.p75_avg_weighted);
               const color =
                 rating === "good"
                   ? "border-green-500/40 bg-green-500/5"
@@ -629,7 +643,7 @@ function WebVitalsPanel() {
                     {s.metric}
                   </div>
                   <div className="mt-1 text-2xl font-bold tabular-nums">
-                    {formatP75(s.metric, s.p75_latest)}
+                    {formatP75(s.metric, s.p75_avg_weighted)}
                   </div>
                   <div className="mt-1 text-[11px] text-muted-foreground">
                     {s.samples.toLocaleString("pt-BR")} amostras

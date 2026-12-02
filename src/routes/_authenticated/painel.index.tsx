@@ -84,6 +84,27 @@ function DashboardPage() {
     },
   });
 
+  /**
+   * Totais ACUMULADOS, da materialized view `mv_company_stats`.
+   *
+   * Os cartões acima são de 30 dias, calculados ao vivo. Estes são de toda a
+   * vida da empresa e vêm de um snapshot que o cron atualiza a cada 30 min —
+   * até aqui a view era atualizada 48 vezes por dia e NINGUÉM lia (`
+   * get_company_stats` não tinha nenhum call site). Em vez de descartar o
+   * trabalho, ele passa a mostrar o que de fato mede, com a hora do snapshot
+   * exposta para o número não parecer ao vivo.
+   */
+  const { data: totais } = useQuery({
+    queryKey: ["company-stats-mv", company?.slug],
+    enabled: !!company?.slug && company?.status === "approved",
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_company_stats", { _slug: company!.slug });
+      if (error) throw error;
+      return data?.[0] ?? null;
+    },
+  });
+
   if (!company) return null;
 
   const statusBadge = {
@@ -177,6 +198,40 @@ function DashboardPage() {
           highlight={!!stats?.newLeads}
         />
       </div>
+
+      {totais && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Desde o início</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Snapshot atualizado a cada 30 minutos
+              {totais.refreshed_at
+                ? ` — última vez às ${new Date(totais.refreshed_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
+                : ""}
+              .
+            </p>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <p className="text-sm text-muted-foreground">Visualizações totais</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums">{totais.total_views ?? 0}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Pedidos de orçamento totais</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums">{totais.leads_total ?? 0}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Produtos publicados</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums">
+                {totais.products_approved ?? 0}
+                <span className="ml-1 text-sm font-normal text-muted-foreground">
+                  de {totais.products_total ?? 0}
+                </span>
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Chart */}
       {company.status === "approved" && stats && (

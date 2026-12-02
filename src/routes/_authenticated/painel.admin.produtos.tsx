@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { getSignedUrl, formatBRL } from "@/lib/portal";
 import { pgErrorMessage } from "@/lib/pg-errors";
+import { ModerationPreviewDialog } from "@/components/moderation-preview-dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -65,7 +66,7 @@ type ProductRow = {
   moderation_reason: string | null;
   created_at: string;
   company: { name: string; slug: string; status: string } | null;
-  cover: { url: string } | null;
+  cover: { url: string; is_primary?: boolean; sort_order?: number } | null;
 };
 
 function AdminProdutosPage() {
@@ -75,6 +76,7 @@ function AdminProdutosPage() {
   const [search, setSearch] = useState("");
   const [rejectTarget, setRejectTarget] = useState<{ id: string; name: string } | null>(null);
   const [reason, setReason] = useState("");
+  const [preview, setPreview] = useState<{ id: string; name: string } | null>(null);
 
   const { data: products, isLoading } = useQuery({
     queryKey: ["admin-products", statusFilter],
@@ -83,7 +85,7 @@ function AdminProdutosPage() {
       let q = supabase
         .from("products")
         .select(
-          "id, name, slug, price, price_on_request, is_active, moderation_status, moderation_reason, created_at, company:companies!inner(name, slug, status), cover:product_images(url)",
+          "id, name, slug, price, price_on_request, is_active, moderation_status, moderation_reason, created_at, company:companies!inner(name, slug, status), cover:product_images(url, is_primary, sort_order)",
         )
         .is("deleted_at", null)
         .order("created_at", { ascending: false })
@@ -93,7 +95,14 @@ function AdminProdutosPage() {
       if (error) throw error;
       return (data ?? []).map((p) => ({
         ...p,
-        cover: Array.isArray(p.cover) ? (p.cover[0] ?? null) : p.cover,
+        // `is_primary` primeiro, depois `sort_order`: sem ordenar, o embed
+        // devolve uma imagem ARBITRÁRIA e o admin vê uma capa diferente da que
+        // o comprador verá na vitrine.
+        cover: Array.isArray(p.cover)
+          ? ([...p.cover].sort(
+              (a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order,
+            )[0] ?? null)
+          : p.cover,
       })) as ProductRow[];
     },
   });
@@ -226,6 +235,7 @@ function AdminProdutosPage() {
                 setReason(p.moderation_reason ?? "");
               }}
               onToggleActive={() => mutation.mutate({ id: p.id, is_active: !p.is_active })}
+              onPreview={() => setPreview({ id: p.id, name: p.name })}
             />
           ))}
         </div>
@@ -287,6 +297,12 @@ function AdminProdutosPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ModerationPreviewDialog
+        productId={preview?.id ?? null}
+        productName={preview?.name ?? ""}
+        onOpenChange={(open) => !open && setPreview(null)}
+      />
     </div>
   );
 }
@@ -297,12 +313,14 @@ function ProductRowCard({
   onApprove,
   onReject,
   onToggleActive,
+  onPreview,
 }: {
   product: ProductRow;
   busy: boolean;
   onApprove: () => void;
   onReject: () => void;
   onToggleActive: () => void;
+  onPreview: () => void;
 }) {
   const [thumb, setThumb] = useState<string | null>(null);
   useEffect(() => {
@@ -315,6 +333,10 @@ function ProductRowCard({
   const Icon = meta.icon;
   const price = product.price_on_request ? "Sob consulta" : (formatBRL(product.price) ?? "—");
   const companyPending = product.company?.status !== "approved";
+  // Mesmo critério da consulta pública (produto.$id.tsx): qualquer desvio aqui
+  // vira link quebrado para o admin.
+  const publiclyVisible =
+    product.moderation_status === "approved" && product.is_active && !companyPending;
 
   return (
     <Card>
@@ -361,12 +383,21 @@ function ProductRowCard({
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" asChild>
-            <Link to="/produto/$id" params={{ id: product.id }} target="_blank">
-              <ExternalLink className="mr-1 h-3.5 w-3.5" />
-              Ver
-            </Link>
+          {/* Pré-visualização sempre disponível: a fila abre em `pending`, e
+              `/produto/$id` filtra `approved` — o link público caía em 404
+              justamente na tela onde a moderação acontece. */}
+          <Button variant="outline" size="sm" onClick={onPreview}>
+            <Eye className="mr-1 h-3.5 w-3.5" />
+            Pré-visualizar
           </Button>
+          {publiclyVisible && (
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/produto/$id" params={{ id: product.id }} target="_blank">
+                <ExternalLink className="mr-1 h-3.5 w-3.5" />
+                Ver no site
+              </Link>
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={onToggleActive} disabled={busy}>
             {product.is_active ? (
               <>

@@ -88,15 +88,10 @@ BEGIN
     b.total_count
   FROM counted b
   ORDER BY
-    -- Destaque vigente e plano pago primeiro, só no modo 'plan'.
-    CASE
-      WHEN _sort = 'plan'
-      THEN (b.featured_until IS NOT NULL AND b.featured_until > now())
-    END DESC NULLS LAST,
-    CASE
-      WHEN _sort = 'plan'
-      THEN CASE b.plan WHEN 'premium' THEN 3 WHEN 'pro' THEN 2 ELSE 1 END
-    END DESC NULLS LAST,
+    -- Plano pago primeiro, só no modo 'plan'. `plan_rank` desconta destaque
+    -- vencido: premium com validade expirada ordena como gratuita, igual ao
+    -- que `isFeatured()` já fazia no selo da UI.
+    CASE WHEN _sort = 'plan' THEN public.plan_rank(b.plan::text, b.featured_until) END DESC NULLS LAST,
     CASE WHEN _sort = 'relevance' AND v_q IS NOT NULL THEN b.sim END DESC NULLS LAST,
     CASE WHEN _sort IN ('name', 'plan') THEN b.name END ASC NULLS LAST,
     b.created_at DESC

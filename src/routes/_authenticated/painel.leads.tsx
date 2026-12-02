@@ -108,17 +108,24 @@ function LeadsPage() {
     const unreadIds = data.filter((l) => !l.read_at).map((l) => l.id);
     if (unreadIds.length === 0) return;
     autoReadRef.current = true;
-    const now = new Date().toISOString();
-    supabase
-      .from("leads")
-      .update({ read_at: now })
-      .in("id", unreadIds)
-      .then(({ error }) => {
-        if (!error) {
-          queryClient.invalidateQueries({ queryKey: ["leads"] });
-          queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] });
-        }
-      });
+    // `mark_leads_read` existia com grants e nunca era chamada; a tela
+    // reimplementava o UPDATE no cliente. A RPC é melhor por dois motivos:
+    // aplica a regra de dono/admin no SERVIDOR (não duplicada em TypeScript) e
+    // devolve o número de linhas afetadas — então "0 linhas" deixa de ser
+    // confundido com sucesso quando a RLS barra a escrita.
+    supabase.rpc("mark_leads_read", { _ids: unreadIds }).then(({ data: marcados, error }) => {
+      if (error) {
+        // Não incomoda com toast: é um efeito de fundo. Mas registra, senão
+        // uma quebra de permissão viraria "nada acontece, para sempre".
+        console.error("[leads] mark_leads_read falhou:", error);
+        autoReadRef.current = false;
+        return;
+      }
+      if ((marcados ?? 0) > 0) {
+        queryClient.invalidateQueries({ queryKey: ["leads"] });
+        queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] });
+      }
+    });
   }, [data, queryClient]);
 
   const mutation = useMutation({
@@ -129,8 +136,18 @@ function LeadsPage() {
       id: string;
       patch: Partial<Pick<LeadRow, "status" | "read_at">>;
     }) => {
-      const { error } = await supabase.from("leads").update(patch).eq("id", id);
+      // `.select("id")` para distinguir "deu certo" de "a RLS filtrou a
+      // linha": sem isso, um UPDATE que não alcança nenhuma linha volta sem
+      // erro e a UI reverte calada, sem dizer nada ao usuário.
+      const { data: afetados, error } = await supabase
+        .from("leads")
+        .update(patch)
+        .eq("id", id)
+        .select("id");
       if (error) throw error;
+      if (!afetados || afetados.length === 0) {
+        throw new Error("Pedido não encontrado ou sem permissão para alterar.");
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["leads"] });

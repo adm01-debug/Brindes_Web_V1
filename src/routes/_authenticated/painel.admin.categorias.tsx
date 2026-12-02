@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,6 +23,20 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { CheckCircle2, EyeOff, Pencil, Plus, ShieldAlert, Tag } from "lucide-react";
+
+/**
+ * Invalida TODO cache de categoria.
+ *
+ * Antes, criar ou desativar categoria invalidava só `["admin-categories"]`:
+ * a vitrine, o hub `/categorias`, o filtro da busca e o índice A-Z continuavam
+ * mostrando o estado antigo até o cache expirar. Escolher chaves a dedo erra
+ * por omissão a cada chave nova — o predicado pega todas.
+ */
+function invalidateCategories(qc: QueryClient) {
+  return qc.invalidateQueries({
+    predicate: (q) => typeof q.queryKey[0] === "string" && q.queryKey[0].includes("categor"),
+  });
+}
 
 export const Route = createFileRoute("/_authenticated/painel/admin/categorias")({
   component: AdminCategoriasPage,
@@ -83,7 +97,7 @@ function AdminCategoriasPage() {
     },
     onSuccess: (_d, vars) => {
       toast.success(vars.is_active ? "Categoria ativada." : "Categoria desativada.");
-      qc.invalidateQueries({ queryKey: ["admin-categories"] });
+      invalidateCategories(qc);
     },
     onError: (e) => toast.error(pgErrorMessage(e, "Erro ao atualizar.")),
   });
@@ -202,7 +216,7 @@ function AdminCategoriasPage() {
         initial={null}
         onSaved={() => {
           setCreating(false);
-          qc.invalidateQueries({ queryKey: ["admin-categories"] });
+          invalidateCategories(qc);
         }}
       />
       <CategoryFormDialog
@@ -211,9 +225,7 @@ function AdminCategoriasPage() {
         initial={editing}
         onSaved={() => {
           setEditing(null);
-          qc.invalidateQueries({ queryKey: ["admin-categories"] });
-          qc.invalidateQueries({ queryKey: ["categories"] });
-          qc.invalidateQueries({ queryKey: ["all-categories"] });
+          invalidateCategories(qc);
         }}
       />
     </div>

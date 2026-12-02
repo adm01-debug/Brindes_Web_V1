@@ -314,9 +314,19 @@ function AdminEmpresasPage() {
                               }
                               disabled={planMutation.isPending}
                             />
-                            <span className="text-xs text-muted-foreground">
+                            {/* Vencido precisa gritar: o plano continua pago
+                                no dado, mas a empresa já ordena como gratuita
+                                na vitrine. Sem este aviso o admin não sabe que
+                                precisa renovar ou rebaixar. */}
+                            <span
+                              className={
+                                c.featured_until && new Date(c.featured_until) <= new Date()
+                                  ? "text-xs font-medium text-destructive"
+                                  : "text-xs text-muted-foreground"
+                              }
+                            >
                               {c.featured_until
-                                ? `até ${new Date(c.featured_until).toLocaleDateString("pt-BR")}`
+                                ? `${new Date(c.featured_until) <= new Date() ? "vencido em" : "até"} ${new Date(c.featured_until).toLocaleDateString("pt-BR")}`
                                 : "sem validade"}
                             </span>
                           </>

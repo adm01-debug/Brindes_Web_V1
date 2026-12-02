@@ -140,7 +140,13 @@ export function ProductForm({
   const { data: categories } = useQuery({
     queryKey: ["all-categories"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("categories").select("id, name").order("name");
+      // `is_active`: sem o filtro, o admin logado via categoria desativada na
+      // lista e podia cadastrar produto nela.
+      const { data, error } = await supabase
+        .from("categories")
+        .select("id, name, parent_id")
+        .eq("is_active", true)
+        .order("name");
       if (error) throw error;
       return data ?? [];
     },
