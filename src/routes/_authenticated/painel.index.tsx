@@ -20,20 +20,14 @@ import {
 } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts";
+import { useMyCompany } from "@/hooks/use-my-company";
 
 export const Route = createFileRoute("/_authenticated/painel/")({
   component: DashboardPage,
 });
 
 function DashboardPage() {
-  const { data: company } = useQuery({
-    queryKey: ["my-company"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("companies").select("*").maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
+  const { data: company } = useMyCompany();
 
   const { data: stats } = useQuery({
     queryKey: ["dashboard-stats", company?.id],

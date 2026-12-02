@@ -22,6 +22,7 @@ import { useIsAdmin } from "@/hooks/use-is-admin";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";
+import { useMyCompanyId } from "@/hooks/use-my-company";
 
 export const Route = createFileRoute("/_authenticated/painel")({
   component: PainelLayout,
@@ -58,12 +59,17 @@ function PainelLayout() {
     staleTime: Infinity,
   });
 
+  const { companyId } = useMyCompanyId();
   const { data: unreadLeads = 0 } = useQuery({
-    queryKey: ["leads-unread-count"],
+    queryKey: ["leads-unread-count", companyId],
+    enabled: !!companyId,
     queryFn: async () => {
       const { count } = await supabase
         .from("leads")
         .select("id", { count: "exact", head: true })
+        // Mesmo motivo do escopo em /painel/leads: sem o filtro, o admin via no
+        // menu o total de leads não lidos de TODAS as empresas.
+        .eq("company_id", companyId!)
         .is("read_at", null);
       return count ?? 0;
     },

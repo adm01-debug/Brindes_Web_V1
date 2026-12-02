@@ -52,10 +52,22 @@ const productQueryOptions = (id: string) =>
         )
 
         .eq("id", id)
-        .eq("is_active", true)
-        .eq("moderation_status", "approved")
+        // Sem filtro de visibilidade aqui, de propósito: quem decide é a RLS.
+        //
+        // Antes a consulta exigia `is_active`, `moderation_status = approved` e
+        // empresa aprovada. O resultado é que o botão "Ver" da moderação, no
+        // painel admin, SEMPRE caía em notFound — justamente nos produtos que o
+        // admin precisa olhar para aprovar ou rejeitar. O dono também não
+        // conseguia pré-visualizar o próprio produto antes de ser aprovado.
+        //
+        // A policy pública de `products` já exige
+        // `is_active AND deleted_at IS NULL AND moderation_status = 'approved'`
+        // e empresa aprovada, então para visitante anônimo nada muda: a linha
+        // não volta e a rota responde 404. Se a linha VOLTA e não está
+        // publicada, então quem está olhando só pode ser o dono ou um admin —
+        // e aí a página se identifica como pré-visualização (ver o banner e o
+        // `noindex` abaixo).
         .is("deleted_at", null)
-        .eq("company.status", "approved")
         .maybeSingle();
       if (error) throw error;
       return data;
@@ -90,7 +102,14 @@ export const Route = createFileRoute("/produto/$id")({
       .filter((u): u is string => !!u)
       .slice(0, 5)
       .map((u) => `https://brinde-gallery.lovable.app${u}`);
+    const isPublic =
+      product.is_active === true &&
+      product.moderation_status === "approved" &&
+      product.deleted_at == null &&
+      product.company?.status === "approved";
+
     return {
+      isPublic,
       title: product.name,
       companyName: product.company?.name ?? "BrindesHub",
       companySlug: product.company?.slug ?? "",
@@ -202,6 +221,12 @@ export const Route = createFileRoute("/produto/$id")({
     const ogImage = `https://brinde-gallery.lovable.app/api/public/og/produto/${params.id}`;
     return {
       meta: [
+        // Produto não publicado só é visível ao dono e ao admin (a RLS garante
+        // isso). Mesmo assim vai `noindex`: pré-visualização não entra em
+        // índice de busca em nenhuma circunstância.
+        ...(loaderData && !loaderData.isPublic
+          ? [{ name: "robots", content: "noindex, nofollow" } as const]
+          : []),
         { title },
         { name: "description", content: description },
         { property: "og:type", content: "product" },
@@ -257,10 +282,22 @@ function ProductPage() {
         `,
         )
         .eq("id", id)
-        .eq("is_active", true)
-        .eq("moderation_status", "approved")
+        // Sem filtro de visibilidade aqui, de propósito: quem decide é a RLS.
+        //
+        // Antes a consulta exigia `is_active`, `moderation_status = approved` e
+        // empresa aprovada. O resultado é que o botão "Ver" da moderação, no
+        // painel admin, SEMPRE caía em notFound — justamente nos produtos que o
+        // admin precisa olhar para aprovar ou rejeitar. O dono também não
+        // conseguia pré-visualizar o próprio produto antes de ser aprovado.
+        //
+        // A policy pública de `products` já exige
+        // `is_active AND deleted_at IS NULL AND moderation_status = 'approved'`
+        // e empresa aprovada, então para visitante anônimo nada muda: a linha
+        // não volta e a rota responde 404. Se a linha VOLTA e não está
+        // publicada, então quem está olhando só pode ser o dono ou um admin —
+        // e aí a página se identifica como pré-visualização (ver o banner e o
+        // `noindex` abaixo).
         .is("deleted_at", null)
-        .eq("company.status", "approved")
         .maybeSingle();
       if (error) throw error;
       return data;
@@ -318,6 +355,19 @@ function ProductPage() {
   const tiers = normalizeTiers((product as { tiers?: unknown }).tiers);
   const tierLow = lowestTierPrice(tiers);
 
+  const isPublic =
+    product.is_active === true &&
+    product.moderation_status === "approved" &&
+    product.company?.status === "approved";
+  const statusPreview =
+    product.moderation_status === "pending"
+      ? "O produto está em análise pela curadoria."
+      : product.moderation_status === "rejected"
+        ? "O produto foi rejeitado pela moderação."
+        : product.is_active !== true
+          ? "O produto está desativado."
+          : "A empresa ainda não foi aprovada.";
+
   const priceLabel =
     tierLow != null
       ? `A partir de ${formatBRL(tierLow)}`
@@ -336,6 +386,21 @@ function ProductPage() {
       <SiteHeader />
       <main id="conteudo" className="flex-1 bg-muted/30">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          {/*
+            Se a linha chegou aqui e o produto não está publicado, quem está
+            vendo é o dono ou um admin — a RLS não devolveria a linha para mais
+            ninguém. O aviso evita o pior mal-entendido possível: achar que o
+            produto já está no ar para os compradores.
+          */}
+          {!isPublic && (
+            <div
+              role="status"
+              className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm"
+            >
+              <strong className="font-semibold">Pré-visualização.</strong> {statusPreview} Esta
+              página não aparece para compradores nem é indexada.
+            </div>
+          )}
           <Breadcrumbs
             className="mb-4"
             items={[

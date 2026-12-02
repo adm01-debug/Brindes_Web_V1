@@ -4,20 +4,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { ProductForm } from "@/components/product-form";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
+import { useMyCompany } from "@/hooks/use-my-company";
 
 export const Route = createFileRoute("/_authenticated/painel/produtos/novo")({
   component: NewProductPage,
 });
 
 function NewProductPage() {
-  const { data: company } = useQuery({
-    queryKey: ["my-company"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("companies").select("id").maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
+  const { data: company } = useMyCompany("id");
 
   return (
     <div className="mx-auto max-w-3xl">

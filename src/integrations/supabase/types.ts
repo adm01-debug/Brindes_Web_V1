@@ -1726,6 +1726,7 @@ export type Database = {
         Args: { _force?: boolean };
         Returns: boolean;
       };
+      request_product_remoderation: { Args: { _product_id: string }; Returns: undefined };
       reset_query_stats: { Args: never; Returns: undefined };
       search_companies: {
         Args: {

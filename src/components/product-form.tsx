@@ -112,10 +112,17 @@ export function ProductForm({
   companyId,
   initial,
   productId,
+  moderationStatus,
 }: {
   companyId: string;
   initial?: Partial<ProductInput>;
   productId?: string;
+  /**
+   * Status de moderação atual, quando se está editando. Usado para reenviar
+   * à análise um produto rejeitado — ver a chamada de
+   * `request_product_remoderation` no submit.
+   */
+  moderationStatus?: "pending" | "approved" | "rejected" | null;
 }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -395,12 +402,36 @@ export function ProductForm({
         }
       }
 
+      // Reenvio à análise. A UI do painel promete, em dois lugares, que salvar
+      // um produto rejeitado o devolve para a fila de moderação — e isso nunca
+      // existiu: a trigger `products_guard_owner_update` bloqueia (com razão)
+      // qualquer alteração de `moderation_status` feita pelo dono, então o
+      // produto ficava rejeitado para sempre. A RPC
+      // `request_product_remoderation` faz só a transição
+      // 'rejected' -> 'pending', e só para produto de quem chama.
+      let reenviado = false;
+      if (productId && moderationStatus === "rejected") {
+        const { error: reErr } = await supabase.rpc("request_product_remoderation", {
+          _product_id: productId,
+        });
+        if (reErr) {
+          toast.error(pgErrorMessage(reErr, "Não foi possível reenviar para análise"));
+        } else {
+          reenviado = true;
+          qc.invalidateQueries({ queryKey: ["edit-product", productId] });
+        }
+      }
+
       qc.invalidateQueries({ queryKey: ["my-products"] });
       if (falhas.length > 0) {
         toast.warning(
           `Produto ${productId ? "atualizado" : "criado"}, mas ${falhas.length} foto(s) não subiram.`,
           { description: `${falhas[0]} Você pode tentar de novo editando o produto.` },
         );
+      } else if (reenviado) {
+        toast.success("Produto atualizado e reenviado para análise!", {
+          description: "A curadoria revisa em até 24 horas úteis.",
+        });
       } else {
         toast.success(productId ? "Produto atualizado!" : "Produto criado!");
       }

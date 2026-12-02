@@ -22,6 +22,7 @@ import { ptBR } from "date-fns/locale";
 import { Link } from "@tanstack/react-router";
 import { LeadNotes } from "@/components/lead-notes";
 import { useAuth } from "@/hooks/use-auth";
+import { useMyCompanyId } from "@/hooks/use-my-company";
 
 export const Route = createFileRoute("/_authenticated/painel/leads")({
   component: LeadsPage,
@@ -78,14 +79,20 @@ function LeadsPage() {
   const [kindFilter, setKindFilter] = useState<LeadKind | "all">("all");
   const [search, setSearch] = useState("");
 
+  const { companyId } = useMyCompanyId();
   const { data, isLoading } = useQuery({
-    queryKey: ["leads", statusFilter, kindFilter],
+    queryKey: ["leads", companyId, statusFilter, kindFilter],
+    enabled: !!companyId,
     queryFn: async () => {
       let q = supabase
         .from("leads")
         .select(
           "id, name, email, phone, quantity, message, status, kind, shipping_address, shipping_city, read_at, created_at, product_id, product:products(id, name, slug)",
         )
+        // Escopo por empresa: a RLS libera todos os leads para o admin, e esta
+        // tela é a caixa de pedidos de UMA empresa. Sem o filtro, o admin via
+        // (e marcava como lidos) os leads de todas as empresas do portal.
+        .eq("company_id", companyId!)
         .order("created_at", { ascending: false });
       if (statusFilter !== "all") q = q.eq("status", statusFilter);
       if (kindFilter !== "all") q = q.eq("kind", kindFilter);

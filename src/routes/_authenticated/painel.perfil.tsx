@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSignedUrl, uploadFile } from "@/lib/portal";
 import { pgErrorMessage } from "@/lib/pg-errors";
 import { Building2, Loader2, Upload, ImageIcon } from "lucide-react";
+import { useMyCompany } from "@/hooks/use-my-company";
 
 export const Route = createFileRoute("/_authenticated/painel/perfil")({
   component: PerfilPage,
@@ -18,14 +19,7 @@ export const Route = createFileRoute("/_authenticated/painel/perfil")({
 
 function PerfilPage() {
   const qc = useQueryClient();
-  const { data: company, isLoading } = useQuery({
-    queryKey: ["my-company"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("companies").select("*").maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
+  const { data: company, isLoading } = useMyCompany();
 
   const [saving, setSaving] = useState(false);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);

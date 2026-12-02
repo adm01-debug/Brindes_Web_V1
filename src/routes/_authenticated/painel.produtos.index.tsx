@@ -21,6 +21,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { getSignedUrl, formatBRL } from "@/lib/portal";
 import { pgErrorMessage } from "@/lib/pg-errors";
+import { useMyCompanyId } from "@/hooks/use-my-company";
 import {
   Plus,
   Package,
@@ -40,14 +41,22 @@ export const Route = createFileRoute("/_authenticated/painel/produtos/")({
 
 function ProductsPage() {
   const qc = useQueryClient();
+  const { companyId } = useMyCompanyId();
   const { data: products, isLoading } = useQuery({
-    queryKey: ["my-products"],
+    queryKey: ["my-products", companyId],
+    enabled: !!companyId,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
         .select(
           "id, name, price, price_on_request, is_active, views_count, moderation_status, moderation_reason, product_images(url, sort_order)",
         )
+        // Escopo explícito por empresa. Sem ele, a tela confiava só na RLS — e
+        // a RLS deixa o ADMIN ver os produtos de todas as empresas, então uma
+        // tela chamada "Meus produtos" listava o catálogo inteiro do portal,
+        // com os botões de ativar/desativar e excluir agindo sobre produto de
+        // terceiro.
+        .eq("company_id", companyId!)
         .is("deleted_at", null)
         .order("created_at", { ascending: false });
       if (error) throw error;
