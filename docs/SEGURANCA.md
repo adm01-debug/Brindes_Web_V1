@@ -1,0 +1,86 @@
+# Segurança
+
+## Ações que dependem do dono
+
+### 1. Rotacionar a `service_role` key e a senha do banco — URGENTE
+
+O repositório continha a edge function `supabase/functions/migrate-helper` com:
+
+- `verify_jwt = false` no `config.toml`, isto é, **chamável por qualquer um na
+  internet**, sem sessão;
+- autenticação por uma `ACCESS_KEY` de 48 caracteres **escrita no próprio
+  arquivo versionado** — portanto conhecida por todo mundo com acesso ao repo,
+  presente para sempre no histórico do git e exposta a qualquer ferramenta ou
+  log que leia o código;
+- a ação `?action=credentials`, que devolvia em texto puro
+  `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_URL` e `SUPABASE_DB_URL`;
+- `Access-Control-Allow-Origin: *` combinado com autenticação por header, então
+  qualquer página web podia chamá-la do navegador da vítima.
+
+A `service_role` **ignora RLS por completo**: com ela se lê, altera e apaga
+tudo — empresas, leads, mensagens privadas, usuários. Com a `SUPABASE_DB_URL`,
+conecta-se direto no Postgres.
+
+O cabeçalho do próprio arquivo dizia _"Edge function temporária para migração de
+banco. Após a migração, remova esta função."_ Ela ficou. **Foi removida**, mas o
+segredo deve ser considerado vazado:
+
+1. No painel do Supabase, gerar nova `service_role` key e nova senha do banco.
+2. Atualizar onde a antiga estiver configurada (variáveis do Lovable, de CI, de
+   qualquer integração).
+3. Guardar a nova **fora do repositório**.
+
+`src/lib/edge-security.test.ts` passa a recusar esse padrão: nenhuma edge
+function pode citar `SUPABASE_SERVICE_ROLE_KEY` ou `SUPABASE_DB_URL`, usar
+segredo hex fixo no código, ou combinar CORS `*` com autenticação por header; e
+`verify_jwt = false` é proibido no `config.toml`.
+
+### 2. Nunca colocar segredo no `.env` do repositório
+
+O `.env` é versionado (é gerenciado pelo Lovable) e hoje tem **só chaves
+públicas**: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e os equivalentes
+`VITE_`. A chave publicável vai embutida no bundle do navegador por definição —
+não é segredo.
+
+Mas `src/integrations/supabase/client.server.ts` exige
+`SUPABASE_SERVICE_ROLE_KEY` em `process.env`. Essa chave **não pode** ir para o
+`.env` do repo. O `.gitignore` já barra `.env.local`, `.env.production` e
+afins, para o arquivo criado para guardá-la não escapar.
+
+## Falhas já fechadas
+
+| Falha                                    | O que permitia                                                                                                                                                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Guarda sem `plan`/`featured_until`       | Dono de empresa se promovia a `premium` com um UPDATE e ia ao topo da home, de `/empresas` e dos comparativos — comprando de graça o que o portal vende                                                            |
+| `video_url` validado com `.url()` do Zod | `.url()` aceita `javascript:`, `data:`, `vbscript:` e `file:`. O valor ia a um `<a href>` na página pública: XSS armazenado, gravado uma vez pelo vendedor e executado no navegador de cada comprador que clicasse |
+| `?next=` com `startsWith("/")`           | Redirect aberto: `/auth?next=//site-falso.tld` é link do domínio real, a vítima entra de verdade e cai num clone pedindo a senha                                                                                   |
+| Rate limit por `X-Forwarded-For[0]`      | O primeiro elemento do XFF é escrito pelo CLIENTE: trocá-lo dava cota infinita, e dava para queimar a cota de um IP escolhido                                                                                      |
+| Guarda de path traversal antes do decode | `%252e%252e%252f` passava pela checagem e chegava ao storage como `../`. De carona, `%` no nome do arquivo derrubava a rota com 500                                                                                |
+| `/api/public/hooks/indexnow` aberto      | Duas consultas de até 5.000 linhas e submissão de até 5.000 URLs a terceiro, com a janela escolhida por quem chama, repetível em laço                                                                              |
+| Prompt de chat no HTML público           | Um `<div id="master-prompt-hardening">` injetava o texto de um prompt do dono em toda página servida — confirmado em produção                                                                                      |
+
+## Modelo de segurança, em resumo
+
+- **Autorização no banco, não na UI.** Esconder botão não é controle de acesso.
+  Toda regra vive em policy de RLS + grant + trigger de guarda.
+- **O cliente valida para dar boa mensagem; o banco valida porque é a verdade.**
+  As duas validações devem espelhar-se — e isso é testado: os 6 casos inválidos
+  que a UI recusa foram exercitados contra o banco de produção, que recusa
+  todos.
+- **Papel do servidor nunca chega ao cliente.** `client.server.ts` só pode ser
+  importado dentro de handler de servidor, via `await import()`.
+- **Escopo explícito, não implícito.** O painel do vendedor filtra por
+  `company_id` mesmo tendo RLS: a RLS libera tudo para o admin, e uma tela que
+  diz "Meus produtos" não pode listar o portal inteiro.
+
+## O que ainda incomoda (e por que não foi mexido)
+
+- **CSP com `script-src 'unsafe-inline'`.** A política com nonce +
+  `strict-dynamic` existe, mas só em `Report-Only`. Trocar sem acompanhar os
+  relatórios quebra a página em produção. Ver `ROADMAP.md`.
+- **RLS do Storage é por bucket, não por objeto.** Despublicar ou reprovar um
+  produto não revoga o acesso ao arquivo de imagem dele. Exige repensar as
+  policies de `storage.objects` amarrando ao status do produto.
+- **Sessão do Supabase em `localStorage`.** Padrão do SDK; combinado com
+  `unsafe-inline`, qualquer injeção de HTML viraria roubo de conta. Resolver o
+  CSP reduz muito esse risco.

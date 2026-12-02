@@ -1,94 +1,85 @@
 # Brindes Online Hub
 
+## Documentação
+
+A pasta [`docs/`](./docs/) é a fonte de verdade sobre como o sistema funciona, o
+que está pronto e o que falta:
+
+| Arquivo                                                    | Para quê                                                    |
+| ---------------------------------------------------------- | ----------------------------------------------------------- |
+| [`docs/ARQUITETURA.md`](./docs/ARQUITETURA.md)             | Stack, rotas, SSR, dados, imagens, erros                    |
+| [`docs/BANCO-DE-DADOS.md`](./docs/BANCO-DE-DADOS.md)       | Tabelas, RLS, guardas, RPCs, storage, cron, realtime        |
+| [`docs/SEGURANCA.md`](./docs/SEGURANCA.md)                 | Modelo de segurança e ações pendentes                       |
+| [`docs/OPERACAO.md`](./docs/OPERACAO.md)                   | Rodar, testar, aplicar migrations, ambientes                |
+| [`docs/AUDITORIA-2026-12.md`](./docs/AUDITORIA-2026-12.md) | Auditoria completa, com evidência e situação de cada achado |
+| [`docs/ROADMAP.md`](./docs/ROADMAP.md)                     | O que falta, em ordem de prioridade                         |
+
+O texto abaixo é a especificação original do produto, mantida como referência de
+intenção.
+
 # Criação de Portal de Divulgação para Empresas de Brindes
-
-
 
 ## Objetivo
 
-
-
 Desenvolver um portal online onde centenas de empresas de brindes possam anunciar seus produtos. Cada empresa terá um painel de controle administrativo acessível via login e senha para gerenciar seu catálogo de produtos e informações.
-
-
 
 ## Funcionalidades Principais
 
-
-
 1.  **Cadastro e Gerenciamento de Empresas:**
 
-    *   Sistema de registro para novas empresas de brindes.
+    - Sistema de registro para novas empresas de brindes.
 
-    *   Cada empresa terá um perfil único.
+    - Cada empresa terá um perfil único.
 
-    *   Login e senha individuais para acesso ao painel administrativo da empresa.
-
-
+    - Login e senha individuais para acesso ao painel administrativo da empresa.
 
 2.  **Gerenciamento de Produtos por Empresa:**
 
-    *   Funcionalidade para adicionar, editar e remover produtos.
+    - Funcionalidade para adicionar, editar e remover produtos.
 
-    *   Campos para descrição detalhada do produto (nome, material, dimensões, cores, etc.).
+    - Campos para descrição detalhada do produto (nome, material, dimensões, cores, etc.).
 
-    *   Upload de imagens de alta qualidade para cada produto.
+    - Upload de imagens de alta qualidade para cada produto.
 
-    *   Categorização de produtos.
+    - Categorização de produtos.
 
-    *   Definição de preços e opções de personalização (se aplicável).
-
-
+    - Definição de preços e opções de personalização (se aplicável).
 
 3.  **Exibição Pública de Produtos:**
 
-    *   Página principal com listagem de empresas anunciantes.
+    - Página principal com listagem de empresas anunciantes.
 
-    *   Páginas dedicadas para cada empresa, exibindo seus produtos.
+    - Páginas dedicadas para cada empresa, exibindo seus produtos.
 
-    *   Funcionalidade de busca e filtros para os usuários encontrarem produtos (por categoria, empresa, tipo de brinde, etc.).
+    - Funcionalidade de busca e filtros para os usuários encontrarem produtos (por categoria, empresa, tipo de brinde, etc.).
 
-    *   Página de detalhes do produto com todas as informações e imagens.
-
-
+    - Página de detalhes do produto com todas as informações e imagens.
 
 4.  **Painel Administrativo da Empresa:**
 
-    *   Dashboard intuitivo para gerenciamento de produtos.
+    - Dashboard intuitivo para gerenciamento de produtos.
 
-    *   Visualização de estatísticas básicas (visualizações de produtos, etc.).
+    - Visualização de estatísticas básicas (visualizações de produtos, etc.).
 
-    *   Gerenciamento de informações do perfil da empresa.
-
-
+    - Gerenciamento de informações do perfil da empresa.
 
 ## Requisitos Técnicos
 
+- **Tecnologia:** A ser definida (sugestões: framework web moderno como React/Vue/Angular no frontend e Node.js/Python/PHP no backend, ou uma solução CMS robusta com customizações).
 
+- **Banco de Dados:** Adequado para gerenciar um grande volume de dados de produtos e empresas.
 
-*   **Tecnologia:** A ser definida (sugestões: framework web moderno como React/Vue/Angular no frontend e Node.js/Python/PHP no backend, ou uma solução CMS robusta com customizações).
+- **Design Responsivo:** O portal deve ser totalmente adaptável a diferentes tamanhos de tela (desktops, tablets, smartphones).
 
-*   **Banco de Dados:** Adequado para gerenciar um grande volume de dados de produtos e empresas.
+- **Performance:** Otimização para carregamento rápido das páginas e imagens.
 
-*   **Design Responsivo:** O portal deve ser totalmente adaptável a diferentes tamanhos de tela (desktops, tablets, smartphones).
-
-*   **Performance:** Otimização para carregamento rápido das páginas e imagens.
-
-*   **Segurança:** Implementação de medidas de segurança para proteger dados de login e informações das empresas.
-
-
+- **Segurança:** Implementação de medidas de segurança para proteger dados de login e informações das empresas.
 
 ## Referência de Modelo
 
-
-
 O portal deve se inspirar na estrutura e funcionalidades do site: [https://www.freeshop.com.br/](https://www.freeshop.com.br/)
 
-
-
 ## Próximos Passos
-
-
 
 1.  Definição da stack tecnológica.
 
