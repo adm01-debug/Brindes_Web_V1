@@ -65,16 +65,12 @@ function AdminDashboard() {
     enabled: !!isAdmin,
     queryFn: async (): Promise<KPI> => {
       const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-      const countBy = async (
-        table: "companies" | "products" | "categories" | "leads" | "company_reviews",
-        filter: (q: any) => any,
-      ) => {
-        const q = supabase.from(table).select("id", { count: "exact", head: true });
-        const { count } = await filter(q);
-        return count ?? 0;
-      };
-
-      const since30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+      // Cada contagem monta o seu proprio builder dentro do thunk: assim o
+      // TypeScript infere a tabela e valida as colunas de cada filtro. O helper
+      // anterior recebia `(q: any) => any` e perdia toda essa checagem.
+      const COUNT = { count: "exact", head: true } as const;
+      const countOf = async (build: () => PromiseLike<{ count: number | null }>) =>
+        (await build()).count ?? 0;
 
       const [
         companiesPending,
@@ -91,40 +87,55 @@ function AdminDashboard() {
         leadsNew,
         leadsLast7d,
         reviewsPending,
-        leadsSeriesRes,
-        productsSeriesRes,
+        serieRes,
       ] = await Promise.all([
-        countBy("companies", (q) => q.eq("status", "pending")),
-        countBy("companies", (q) => q.eq("status", "approved")),
-        countBy("companies", (q) => q.eq("status", "rejected")),
-        countBy("companies", (q) => q.eq("status", "suspended")),
-        countBy("products", (q) => q.eq("moderation_status", "pending").is("deleted_at", null)),
-        countBy("products", (q) => q.eq("moderation_status", "approved").is("deleted_at", null)),
-        countBy("products", (q) => q.eq("moderation_status", "rejected").is("deleted_at", null)),
-        countBy("categories", (q) => q.eq("is_active", true)),
-        countBy("companies", (q) => q.gte("created_at", since)),
-        countBy("products", (q) => q.gte("created_at", since).is("deleted_at", null)),
-        countBy("leads", (q) => q),
-        countBy("leads", (q) => q.eq("status", "new")),
-        countBy("leads", (q) => q.gte("created_at", since)),
-        countBy("company_reviews", (q) => q.eq("status", "pending")),
-        supabase.from("leads").select("created_at").gte("created_at", since30).limit(5000),
-        supabase.from("products").select("created_at").gte("created_at", since30).is("deleted_at", null).limit(5000),
+        countOf(() => supabase.from("companies").select("id", COUNT).eq("status", "pending")),
+        countOf(() => supabase.from("companies").select("id", COUNT).eq("status", "approved")),
+        countOf(() => supabase.from("companies").select("id", COUNT).eq("status", "rejected")),
+        countOf(() => supabase.from("companies").select("id", COUNT).eq("status", "suspended")),
+        countOf(() =>
+          supabase
+            .from("products")
+            .select("id", COUNT)
+            .eq("moderation_status", "pending")
+            .is("deleted_at", null),
+        ),
+        countOf(() =>
+          supabase
+            .from("products")
+            .select("id", COUNT)
+            .eq("moderation_status", "approved")
+            .is("deleted_at", null),
+        ),
+        countOf(() =>
+          supabase
+            .from("products")
+            .select("id", COUNT)
+            .eq("moderation_status", "rejected")
+            .is("deleted_at", null),
+        ),
+        countOf(() => supabase.from("categories").select("id", COUNT).eq("is_active", true)),
+        countOf(() => supabase.from("companies").select("id", COUNT).gte("created_at", since)),
+        countOf(() =>
+          supabase
+            .from("products")
+            .select("id", COUNT)
+            .gte("created_at", since)
+            .is("deleted_at", null),
+        ),
+        countOf(() => supabase.from("leads").select("id", COUNT)),
+        countOf(() => supabase.from("leads").select("id", COUNT).eq("status", "new")),
+        countOf(() => supabase.from("leads").select("id", COUNT).gte("created_at", since)),
+        countOf(() => supabase.from("company_reviews").select("id", COUNT).eq("status", "pending")),
+        // Série agregada NO BANCO. Antes eram duas consultas baixando
+        // `created_at` com `.limit(5000)` e a contagem feita em JavaScript —
+        // mesmo padrão que truncava os números do painel do vendedor. E o
+        // `.data ?? []` descartava o erro, então queda de banco virava gráfico
+        // zerado em vez de erro visível.
+        supabase.rpc("get_admin_daily_series", { _days: 30 }),
       ]);
 
-      const days: Record<string, { date: string; leads: number; products: number }> = {};
-      for (let i = 29; i >= 0; i--) {
-        const d = new Date(Date.now() - i * 24 * 3600 * 1000).toISOString().slice(0, 10);
-        days[d] = { date: d, leads: 0, products: 0 };
-      }
-      (leadsSeriesRes.data ?? []).forEach((r: { created_at: string }) => {
-        const d = r.created_at.slice(0, 10);
-        if (days[d]) days[d].leads++;
-      });
-      (productsSeriesRes.data ?? []).forEach((r: { created_at: string }) => {
-        const d = r.created_at.slice(0, 10);
-        if (days[d]) days[d].products++;
-      });
+      if (serieRes.error) throw serieRes.error;
 
       return {
         companiesPending,
@@ -141,7 +152,11 @@ function AdminDashboard() {
         leadsNew,
         leadsLast7d,
         reviewsPending,
-        series: Object.values(days),
+        series: (serieRes.data ?? []).map((d) => ({
+          date: d.day,
+          leads: Number(d.leads),
+          products: Number(d.products),
+        })),
       };
     },
   });
@@ -153,20 +168,28 @@ function AdminDashboard() {
       const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
       const { data, error } = await supabase
         .from("leads")
-        .select("company_id, product_id, company:companies(name, slug), product:products(name, slug, id)")
+        .select("company_id, product_id, company:companies(name, slug), product:products(name, id)")
         .gte("created_at", since)
         .limit(5000);
       if (error) throw error;
       const companies = new Map<string, { name: string; slug: string; count: number }>();
-      const products = new Map<string, { name: string; slug: string; id: string; count: number }>();
-      (data ?? []).forEach((r: any) => {
+      const products = new Map<string, { name: string; id: string; count: number }>();
+      (data ?? []).forEach((r) => {
         if (r.company_id && r.company) {
-          const c = companies.get(r.company_id) ?? { name: r.company.name, slug: r.company.slug, count: 0 };
+          const c = companies.get(r.company_id) ?? {
+            name: r.company.name,
+            slug: r.company.slug,
+            count: 0,
+          };
           c.count++;
           companies.set(r.company_id, c);
         }
         if (r.product_id && r.product) {
-          const p = products.get(r.product_id) ?? { name: r.product.name, slug: r.product.slug, id: r.product.id, count: 0 };
+          const p = products.get(r.product_id) ?? {
+            name: r.product.name,
+            id: r.product.id,
+            count: 0,
+          };
           p.count++;
           products.set(r.product_id, p);
         }
@@ -191,7 +214,6 @@ function AdminDashboard() {
       return (data ?? []) as AuditRow[];
     },
   });
-
 
   if (adminLoading) return <div className="p-6 text-muted-foreground">Carregando…</div>;
   if (!isAdmin) return <Navigate to="/painel" />;
@@ -276,7 +298,6 @@ function AdminDashboard() {
           value={kpi?.leadsTotal}
           icon={MessageSquare}
           tone="muted"
-          to="/painel/admin"
           loading={kpiLoading}
         />
         <KpiCard
@@ -284,7 +305,6 @@ function AdminDashboard() {
           value={kpi?.leadsNew}
           icon={Inbox}
           tone="warning"
-          to="/painel/admin"
           loading={kpiLoading}
         />
         <KpiCard
@@ -321,16 +341,46 @@ function AdminDashboard() {
                       <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="admProd" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="hsl(var(--accent-foreground))" stopOpacity={0.4} />
-                      <stop offset="100%" stopColor="hsl(var(--accent-foreground))" stopOpacity={0} />
+                      <stop
+                        offset="0%"
+                        stopColor="hsl(var(--accent-foreground))"
+                        stopOpacity={0.4}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="hsl(var(--accent-foreground))"
+                        stopOpacity={0}
+                      />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis dataKey="date" tickFormatter={(d: string) => d.slice(5)} className="text-xs" stroke="hsl(var(--muted-foreground))" />
-                  <YAxis allowDecimals={false} className="text-xs" stroke="hsl(var(--muted-foreground))" width={30} />
+                  <XAxis
+                    dataKey="date"
+                    tickFormatter={(d: string) => d.slice(5)}
+                    className="text-xs"
+                    stroke="hsl(var(--muted-foreground))"
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    className="text-xs"
+                    stroke="hsl(var(--muted-foreground))"
+                    width={30}
+                  />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Area type="monotone" dataKey="leads" stroke="hsl(var(--primary))" fill="url(#admLeads)" strokeWidth={2} />
-                  <Area type="monotone" dataKey="products" stroke="hsl(var(--accent-foreground))" fill="url(#admProd)" strokeWidth={2} />
+                  <Area
+                    type="monotone"
+                    dataKey="leads"
+                    stroke="hsl(var(--primary))"
+                    fill="url(#admLeads)"
+                    strokeWidth={2}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="products"
+                    stroke="hsl(var(--accent-foreground))"
+                    fill="url(#admProd)"
+                    strokeWidth={2}
+                  />
                 </AreaChart>
               </ResponsiveContainer>
             </ChartContainer>
@@ -347,14 +397,31 @@ function AdminDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-3 gap-4">
-            <Metric icon={Building2} label="Empresas" value={kpi?.companiesLast7d} loading={kpiLoading} />
-            <Metric icon={Package} label="Produtos" value={kpi?.productsLast7d} loading={kpiLoading} />
-            <Metric icon={MessageSquare} label="Leads" value={kpi?.leadsLast7d} loading={kpiLoading} />
+            <Metric
+              icon={Building2}
+              label="Empresas"
+              value={kpi?.companiesLast7d}
+              loading={kpiLoading}
+            />
+            <Metric
+              icon={Package}
+              label="Produtos"
+              value={kpi?.productsLast7d}
+              loading={kpiLoading}
+            />
+            <Metric
+              icon={MessageSquare}
+              label="Leads"
+              value={kpi?.leadsLast7d}
+              loading={kpiLoading}
+            />
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2 flex flex-row items-center justify-between">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Ações rápidas</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Ações rápidas
+            </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Button variant="outline" asChild>
@@ -399,7 +466,9 @@ function AdminDashboard() {
                   <span className="w-5 text-xs text-muted-foreground tabular-nums">{i + 1}.</span>
                   <span className="truncate">{c.name}</span>
                 </span>
-                <Badge variant="secondary" className="tabular-nums">{c.count}</Badge>
+                <Badge variant="secondary" className="tabular-nums">
+                  {c.count}
+                </Badge>
               </Link>
             ))}
           </CardContent>
@@ -426,7 +495,9 @@ function AdminDashboard() {
                   <span className="w-5 text-xs text-muted-foreground tabular-nums">{i + 1}.</span>
                   <span className="truncate">{p.name}</span>
                 </span>
-                <Badge variant="secondary" className="tabular-nums">{p.count}</Badge>
+                <Badge variant="secondary" className="tabular-nums">
+                  {p.count}
+                </Badge>
               </Link>
             ))}
           </CardContent>
@@ -470,7 +541,8 @@ function KpiCard({
   value: number | undefined;
   icon: React.ElementType;
   tone: "warning" | "success" | "destructive" | "muted";
-  to: string;
+  /** Sem `to`, o cartão não é clicável — não existe destino para ele. */
+  to?: string;
   loading: boolean;
 }) {
   const toneClass =
@@ -481,19 +553,25 @@ function KpiCard({
         : tone === "destructive"
           ? "text-destructive"
           : "text-muted-foreground";
+  const conteudo = (
+    <Card className={to ? "transition-colors group-hover:border-primary/40" : undefined}>
+      <CardContent className="flex items-center justify-between p-4">
+        <div>
+          <p className="text-xs font-medium text-muted-foreground">{title}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums">{loading ? "—" : (value ?? 0)}</p>
+        </div>
+        <Icon className={`h-8 w-8 ${toneClass}`} />
+      </CardContent>
+    </Card>
+  );
+
+  // Dois KPIs de leads apontavam para `/painel/admin`, a PRÓPRIA página: o
+  // cartão parecia clicável, dava hover, e o clique não levava a lugar algum.
+  // Enquanto não existir uma visão de leads do admin, melhor não prometer.
+  if (!to) return conteudo;
   return (
     <Link to={to} className="group">
-      <Card className="transition-colors group-hover:border-primary/40">
-        <CardContent className="flex items-center justify-between p-4">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground">{title}</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">
-              {loading ? "—" : (value ?? 0)}
-            </p>
-          </div>
-          <Icon className={`h-8 w-8 ${toneClass}`} />
-        </CardContent>
-      </Card>
+      {conteudo}
     </Link>
   );
 }

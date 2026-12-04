@@ -33,10 +33,16 @@ export const Route = createFileRoute("/comparar")({
   head: () => ({
     meta: [
       { title: "Comparar produtos — BrindesHub" },
-      { name: "description", content: "Compare até 4 brindes lado a lado: preço, prazo, quantidade mínima e variantes." },
+      {
+        name: "description",
+        content: "Compare até 4 brindes lado a lado: preço, prazo, quantidade mínima e variantes.",
+      },
       { name: "robots", content: "noindex, follow" },
       { property: "og:title", content: "Comparador de brindes — BrindesHub" },
-      { property: "og:description", content: "Escolha o melhor brinde comparando preço, prazo e variações." },
+      {
+        property: "og:description",
+        content: "Escolha o melhor brinde comparando preço, prazo e variações.",
+      },
       { property: "og:type", content: "website" },
     ],
     links: [{ rel: "canonical", href: "https://brinde-gallery.lovable.app/comparar" }],
@@ -61,7 +67,9 @@ function ComparePage() {
         .eq("moderation_status", "approved")
         .is("deleted_at", null);
       if (error) throw error;
-      const rows = ((data ?? []) as unknown as CompareProduct[]).filter((p) => p.company?.status === "approved");
+      const rows = ((data ?? []) as unknown as CompareProduct[]).filter(
+        (p) => p.company?.status === "approved",
+      );
       // preserve ordem dos ids selecionados
       return ids.map((id) => rows.find((r) => r.id === id)).filter(Boolean) as CompareProduct[];
     },
@@ -70,7 +78,7 @@ function ComparePage() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="container mx-auto flex-1 px-4 py-8">
+      <main id="conteudo" className="container mx-auto flex-1 px-4 py-8">
         <Breadcrumbs items={[{ label: "Início", href: "/" }, { label: "Comparar produtos" }]} />
         <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -79,7 +87,8 @@ function ComparePage() {
               Comparar produtos
             </h1>
             <p className="mt-2 text-muted-foreground">
-              Compare até 4 brindes lado a lado. Adicione produtos pelo botão "Comparar" nas listagens.
+              Compare até 4 brindes lado a lado. Adicione produtos pelo botão "Comparar" nas
+              listagens.
             </p>
           </div>
           {hydrated && ids.length > 0 && (
@@ -118,7 +127,13 @@ function EmptyState({ message }: { message?: string }) {
   );
 }
 
-function CompareTable({ products, onRemove }: { products: CompareProduct[]; onRemove: (id: string) => void }) {
+function CompareTable({
+  products,
+  onRemove,
+}: {
+  products: CompareProduct[];
+  onRemove: (id: string) => void;
+}) {
   const rows: { label: string; render: (p: CompareProduct) => React.ReactNode }[] = [
     {
       label: "Preço",
@@ -144,13 +159,13 @@ function CompareTable({ products, onRemove }: { products: CompareProduct[]; onRe
     {
       label: "Variantes",
       render: (p) =>
-        p.variants && p.variants.length > 0
-          ? p.variants.map((v) => v.name).join(", ")
-          : "—",
+        p.variants && p.variants.length > 0 ? p.variants.map((v) => v.name).join(", ") : "—",
     },
     {
       label: "Descrição",
-      render: (p) => <span className="text-sm text-muted-foreground">{p.short_description ?? "—"}</span>,
+      render: (p) => (
+        <span className="text-sm text-muted-foreground">{p.short_description ?? "—"}</span>
+      ),
     },
   ];
 
@@ -160,7 +175,9 @@ function CompareTable({ products, onRemove }: { products: CompareProduct[]; onRe
         {/* Header cards */}
         <div
           className="grid gap-4"
-          style={{ gridTemplateColumns: `minmax(140px, 180px) repeat(${products.length}, minmax(220px, 1fr))` }}
+          style={{
+            gridTemplateColumns: `minmax(140px, 180px) repeat(${products.length}, minmax(220px, 1fr))`,
+          }}
         >
           <div />
           {products.map((p) => (
@@ -174,7 +191,9 @@ function CompareTable({ products, onRemove }: { products: CompareProduct[]; onRe
             <div
               key={row.label}
               className={`grid gap-4 px-4 py-3 ${idx % 2 === 0 ? "bg-muted/40" : ""}`}
-              style={{ gridTemplateColumns: `minmax(140px, 180px) repeat(${products.length}, minmax(220px, 1fr))` }}
+              style={{
+                gridTemplateColumns: `minmax(140px, 180px) repeat(${products.length}, minmax(220px, 1fr))`,
+              }}
             >
               <div className="text-sm font-medium text-muted-foreground">{row.label}</div>
               {products.map((p) => (
@@ -191,8 +210,9 @@ function CompareTable({ products, onRemove }: { products: CompareProduct[]; onRe
 }
 
 function ProductHeader({ product, onRemove }: { product: CompareProduct; onRemove: () => void }) {
-  const primary =
-    product.images?.slice().sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)[0];
+  const primary = product.images
+    ?.slice()
+    .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order)[0];
   const imgUrl = mediaUrl("product-images", primary?.url, 400);
   const imgSrcSet = mediaSrcSet("product-images", primary?.url, [240, 400, 640]);
 

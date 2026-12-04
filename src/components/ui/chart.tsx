@@ -70,9 +70,9 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
 
   const nonce =
     typeof window !== "undefined"
-      ? (window as unknown as { __CSP_NONCE__?: string }).__CSP_NONCE__ ??
+      ? ((window as unknown as { __CSP_NONCE__?: string }).__CSP_NONCE__ ??
         document.documentElement.getAttribute("data-csp-nonce") ??
-        undefined
+        undefined)
       : undefined;
 
   return (

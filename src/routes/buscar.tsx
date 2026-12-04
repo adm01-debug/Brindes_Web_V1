@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { z } from "zod";
+import { z, type zt } from "@/lib/zod";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { supabase } from "@/integrations/supabase/client";
 import { SearchAutocomplete } from "@/components/search-autocomplete";
@@ -18,9 +18,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, Package, ChevronLeft, ChevronRight, X, History } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, History, Package, Search, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SearchFacetFilter, MAX_SEARCH_FACETS } from "@/components/search-facet-filter";
+import { searchPatch } from "@/lib/search-state";
 
 /**
  * Todos os filtros são OPCIONAIS na URL. Aplicar `.default()` aqui faria o
@@ -45,7 +46,7 @@ const searchSchema = z.object({
   page: fallback(z.number().int(), 1).optional(),
 });
 
-type RawSearch = z.infer<typeof searchSchema>;
+type RawSearch = zt.infer<typeof searchSchema>;
 
 /** Valores considerados "vazios": nunca são serializados na URL. */
 const SEARCH_DEFAULTS = {
@@ -64,11 +65,13 @@ const SEARCH_DEFAULTS = {
   page: 1,
 } as const;
 
-type SearchState = { -readonly [K in keyof typeof SEARCH_DEFAULTS]: (typeof SEARCH_DEFAULTS)[K] extends boolean
-  ? boolean
-  : (typeof SEARCH_DEFAULTS)[K] extends number
-    ? number
-    : string };
+type SearchState = {
+  -readonly [K in keyof typeof SEARCH_DEFAULTS]: (typeof SEARCH_DEFAULTS)[K] extends boolean
+    ? boolean
+    : (typeof SEARCH_DEFAULTS)[K] extends number
+      ? number
+      : string;
+};
 
 /** Preenche os padrões para que o componente trabalhe sempre com valores concretos. */
 function normalizeSearch(raw: RawSearch): SearchState {
@@ -103,9 +106,35 @@ function parseFacets(csv: string): string[] {
   ).slice(0, MAX_SEARCH_FACETS);
 }
 
-
-
-const UFS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
+const UFS = [
+  "AC",
+  "AL",
+  "AP",
+  "AM",
+  "BA",
+  "CE",
+  "DF",
+  "ES",
+  "GO",
+  "MA",
+  "MT",
+  "MS",
+  "MG",
+  "PA",
+  "PB",
+  "PR",
+  "PE",
+  "PI",
+  "RJ",
+  "RN",
+  "RS",
+  "RO",
+  "RR",
+  "SC",
+  "SP",
+  "SE",
+  "TO",
+];
 
 const PAGE_SIZE = 24;
 
@@ -127,12 +156,16 @@ export const Route = createFileRoute("/buscar")({
       { property: "og:title", content: "Buscar brindes personalizados — BrindesHub" },
       {
         property: "og:description",
-        content: "Catálogo completo de brindes corporativos com filtros por categoria, preço e mais.",
+        content:
+          "Catálogo completo de brindes corporativos com filtros por categoria, preço e mais.",
       },
       { property: "og:url", content: BUSCAR_URL },
       { property: "og:type", content: "website" },
       { name: "twitter:title", content: "Buscar brindes personalizados — BrindesHub" },
-      { name: "twitter:description", content: "Catálogo completo de brindes corporativos com filtros." },
+      {
+        name: "twitter:description",
+        content: "Catálogo completo de brindes corporativos com filtros.",
+      },
     ],
     links: [{ rel: "canonical", href: BUSCAR_URL }],
     scripts: [
@@ -152,7 +185,12 @@ export const Route = createFileRoute("/buscar")({
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Início", item: "https://brinde-gallery.lovable.app/" },
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "Início",
+              item: "https://brinde-gallery.lovable.app/",
+            },
             { "@type": "ListItem", position: 2, name: "Buscar", item: BUSCAR_URL },
           ],
         }),
@@ -225,7 +263,10 @@ function SearchPage() {
     const value = raw.trim().slice(0, 80);
     if (value.length < 2) return;
     setRecent((prev) => {
-      const next = [value, ...prev.filter((v) => v.toLowerCase() !== value.toLowerCase())].slice(0, MAX_RECENT);
+      const next = [value, ...prev.filter((v) => v.toLowerCase() !== value.toLowerCase())].slice(
+        0,
+        MAX_RECENT,
+      );
       try {
         localStorage.setItem(RECENT_KEY, JSON.stringify(next));
       } catch {
@@ -247,11 +288,12 @@ function SearchPage() {
   const { data: categories } = useQuery({
     queryKey: ["all-categories-active"],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("categories")
         .select("id, slug, name")
         .eq("is_active", true)
         .order("name");
+      if (error) throw error;
       return data ?? [];
     },
     staleTime: 5 * 60_000,
@@ -260,7 +302,7 @@ function SearchPage() {
   /** Facetas normalizadas a partir da URL (fonte única para query e UI). */
   const selectedFacets = useMemo(() => parseFacets(search.facetas), [search.facetas]);
 
-  const { data, isLoading, isFetching } = useQuery({
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: [
       "search-products-rpc",
       search.q,
@@ -303,7 +345,7 @@ function SearchPage() {
   const total = data?.[0]?.total_count ?? 0;
   const totalPages = Math.max(1, Math.ceil(Number(total) / PAGE_SIZE));
 
-  const isEmptyResult = !isLoading && Array.isArray(data) && data.length === 0;
+  const isEmptyResult = !isLoading && !isError && Array.isArray(data) && data.length === 0;
 
   /** Sugestões alternativas exibidas apenas quando a busca não retorna nada. */
   const { data: fallbackSuggestions } = useQuery({
@@ -336,12 +378,21 @@ function SearchPage() {
   };
 
   const clearAll = () => {
-    setTerm(""); setPriceMin(""); setPriceMax(""); setMaterial(""); setCor(""); setMoq(""); setPrazo("");
+    setTerm("");
+    setPriceMin("");
+    setPriceMax("");
+    setMaterial("");
+    setCor("");
+    setMoq("");
+    setPrazo("");
     navigate({ search: () => ({}) });
   };
 
   const setFilter = <K extends keyof SearchState>(key: K, value: SearchState[K]) => {
-    applySearch({ [key]: value, page: 1 } as Partial<SearchState>);
+    // `searchPatch` decide se o patch reseta a página. Ver src/lib/search-state.ts:
+    // montar `{ [key]: value, page: 1 }` aqui fazia a paginação nunca sair da
+    // página 1, porque com key === "page" o literal sobrescrevia o valor.
+    applySearch(searchPatch(key, value) as Partial<SearchState>);
   };
 
   /** Aplica a nova seleção de vitrines na URL (fonte de verdade do filtro). */
@@ -351,7 +402,6 @@ function SearchPage() {
     },
     [applySearch],
   );
-
 
   /** Rótulos legíveis das vitrines selecionadas (para os chips de filtros ativos). */
   const { data: facetLabels } = useQuery({
@@ -364,25 +414,96 @@ function SearchPage() {
         .select("slug, name")
         .in("slug", selectedFacets);
       if (error) return {} as Record<string, string>;
-      return Object.fromEntries((data ?? []).map((t) => [t.slug, t.name])) as Record<string, string>;
+      return Object.fromEntries((data ?? []).map((t) => [t.slug, t.name])) as Record<
+        string,
+        string
+      >;
     },
   });
 
   /** Chips de filtros ativos: label legível + ação de remoção (URL + estado local). */
   const activeChips = useMemo(() => {
-    const categoryName = categories?.find((c) => c.slug === search.categoria)?.name ?? search.categoria;
+    const categoryName =
+      categories?.find((c) => c.slug === search.categoria)?.name ?? search.categoria;
     const chips: Array<{ key: string; label: string; clear: () => void }> = [];
 
-    if (search.q) chips.push({ key: "q", label: `Termo: "${search.q}"`, clear: () => { setTerm(""); setFilter("q", ""); } });
-    if (search.categoria) chips.push({ key: "categoria", label: `Categoria: ${categoryName}`, clear: () => setFilter("categoria", "") });
-    if (search.min > 0) chips.push({ key: "min", label: `Mín: R$ ${search.min}`, clear: () => { setPriceMin(""); setFilter("min", 0); } });
-    if (search.max > 0) chips.push({ key: "max", label: `Máx: R$ ${search.max}`, clear: () => { setPriceMax(""); setFilter("max", 0); } });
-    if (search.material) chips.push({ key: "material", label: `Material: ${search.material}`, clear: () => { setMaterial(""); setFilter("material", ""); } });
-    if (search.cor) chips.push({ key: "cor", label: `Cor: ${search.cor}`, clear: () => { setCor(""); setFilter("cor", ""); } });
-    if (search.moq > 0) chips.push({ key: "moq", label: `Pedido até ${search.moq} un.`, clear: () => { setMoq(""); setFilter("moq", 0); } });
-    if (search.prazo > 0) chips.push({ key: "prazo", label: `Prazo até ${search.prazo} dias`, clear: () => { setPrazo(""); setFilter("prazo", 0); } });
-    if (search.uf) chips.push({ key: "uf", label: `Estado: ${search.uf}`, clear: () => setFilter("uf", "") });
-    if (search.video) chips.push({ key: "video", label: "Somente com vídeo", clear: () => setFilter("video", false) });
+    if (search.q)
+      chips.push({
+        key: "q",
+        label: `Termo: "${search.q}"`,
+        clear: () => {
+          setTerm("");
+          setFilter("q", "");
+        },
+      });
+    if (search.categoria)
+      chips.push({
+        key: "categoria",
+        label: `Categoria: ${categoryName}`,
+        clear: () => setFilter("categoria", ""),
+      });
+    if (search.min > 0)
+      chips.push({
+        key: "min",
+        label: `Mín: R$ ${search.min}`,
+        clear: () => {
+          setPriceMin("");
+          setFilter("min", 0);
+        },
+      });
+    if (search.max > 0)
+      chips.push({
+        key: "max",
+        label: `Máx: R$ ${search.max}`,
+        clear: () => {
+          setPriceMax("");
+          setFilter("max", 0);
+        },
+      });
+    if (search.material)
+      chips.push({
+        key: "material",
+        label: `Material: ${search.material}`,
+        clear: () => {
+          setMaterial("");
+          setFilter("material", "");
+        },
+      });
+    if (search.cor)
+      chips.push({
+        key: "cor",
+        label: `Cor: ${search.cor}`,
+        clear: () => {
+          setCor("");
+          setFilter("cor", "");
+        },
+      });
+    if (search.moq > 0)
+      chips.push({
+        key: "moq",
+        label: `Pedido até ${search.moq} un.`,
+        clear: () => {
+          setMoq("");
+          setFilter("moq", 0);
+        },
+      });
+    if (search.prazo > 0)
+      chips.push({
+        key: "prazo",
+        label: `Prazo até ${search.prazo} dias`,
+        clear: () => {
+          setPrazo("");
+          setFilter("prazo", 0);
+        },
+      });
+    if (search.uf)
+      chips.push({ key: "uf", label: `Estado: ${search.uf}`, clear: () => setFilter("uf", "") });
+    if (search.video)
+      chips.push({
+        key: "video",
+        label: "Somente com vídeo",
+        clear: () => setFilter("video", false),
+      });
     for (const slug of selectedFacets) {
       chips.push({
         key: `faceta:${slug}`,
@@ -402,7 +523,10 @@ function SearchPage() {
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <h1 className="text-3xl font-bold tracking-tight">Buscar produtos</h1>
 
-          <form onSubmit={submitSearch} className="mt-6 grid gap-3 md:grid-cols-[1fr_auto_auto_auto_auto]">
+          <form
+            onSubmit={submitSearch}
+            className="mt-6 grid gap-3 md:grid-cols-[1fr_auto_auto_auto_auto]"
+          >
             <SearchAutocomplete
               value={term}
               onValueChange={setTerm}
@@ -467,10 +591,16 @@ function SearchPage() {
                 value={search.uf || "all"}
                 onValueChange={(v) => setFilter("uf", v === "all" ? "" : v)}
               >
-                <SelectTrigger aria-label="Filtrar por estado (UF)"><SelectValue placeholder="Estado (UF)" /></SelectTrigger>
+                <SelectTrigger aria-label="Filtrar por estado (UF)">
+                  <SelectValue placeholder="Estado (UF)" />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Todos os estados</SelectItem>
-                  {UFS.map((uf) => <SelectItem key={uf} value={uf}>{uf}</SelectItem>)}
+                  {UFS.map((uf) => (
+                    <SelectItem key={uf} value={uf}>
+                      {uf}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               <label className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
@@ -487,7 +617,11 @@ function SearchPage() {
               <SearchFacetFilter selected={selectedFacets} onChange={setFacets} />
             </div>
             <div className="mt-3 flex gap-2">
-              <Button type="button" size="sm" onClick={(e) => submitSearch(e as unknown as React.FormEvent)}>
+              <Button
+                type="button"
+                size="sm"
+                onClick={(e) => submitSearch(e as unknown as React.FormEvent)}
+              >
                 Aplicar filtros
               </Button>
               <Button type="button" size="sm" variant="ghost" onClick={clearAll}>
@@ -526,7 +660,11 @@ function SearchPage() {
                 <button
                   key={r}
                   type="button"
-                  onClick={() => { setTerm(r); pushRecent(r); setFilter("q", r); }}
+                  onClick={() => {
+                    setTerm(r);
+                    pushRecent(r);
+                    setFilter("q", r);
+                  }}
                   className="rounded-full border bg-card px-3 py-1 text-xs transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {r}
@@ -575,13 +713,46 @@ function SearchPage() {
             </div>
 
             <p className="text-sm text-muted-foreground">
-              {isLoading ? "Buscando..." : `${total} resultado(s)`}
+              {isError
+                ? "Não foi possível buscar agora"
+                : isLoading
+                  ? "Buscando..."
+                  : `${total} resultado(s)`}
             </p>
           </div>
 
           <div className="mt-6 grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {isLoading && <ProductCardSkeleton count={8} />}
+            {isLoading && !isError && <ProductCardSkeleton count={8} />}
+            {/*
+              Estado de erro. Sem ele, uma falha da RPC `search_products` deixava
+              a página em branco anunciando "0 resultado(s)": o comprador
+              concluía que o portal não tem o produto, e um crawler indexava a
+              busca como vazia. Agora a falha é dita, com ação de repetir.
+            */}
+            {isError && (
+              <div
+                role="alert"
+                className="col-span-full rounded-lg border border-dashed border-destructive/40 bg-destructive/5 px-4 py-12 text-center"
+              >
+                <AlertCircle className="mx-auto h-8 w-8 text-destructive" aria-hidden="true" />
+                <p className="mt-2 text-sm font-medium">Não foi possível carregar a busca.</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  O problema é do nosso lado e costuma ser passageiro. Nada do que você filtrou foi
+                  perdido.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="mt-4"
+                  onClick={() => refetch()}
+                >
+                  Tentar de novo
+                </Button>
+              </div>
+            )}
             {!isLoading &&
+              !isError &&
               data?.map((p, i) => (
                 <ProductCard
                   key={p.id}
@@ -623,12 +794,24 @@ function SearchPage() {
                     variant="outline"
                     className="mt-4"
                     onClick={() => {
-                      setPriceMin(""); setPriceMax(""); setMaterial(""); setCor(""); setMoq(""); setPrazo("");
+                      setPriceMin("");
+                      setPriceMax("");
+                      setMaterial("");
+                      setCor("");
+                      setMoq("");
+                      setPrazo("");
                       applySearch({
-                        categoria: "", min: 0, max: 0, material: "", cor: "",
-                        moq: 0, prazo: 0, uf: "", video: false, page: 1,
+                        categoria: "",
+                        min: 0,
+                        max: 0,
+                        material: "",
+                        cor: "",
+                        moq: 0,
+                        prazo: 0,
+                        uf: "",
+                        video: false,
+                        page: 1,
                       });
-
                     }}
                   >
                     Buscar apenas pelo termo (remover filtros)
@@ -649,7 +832,11 @@ function SearchPage() {
                                 ? "/empresa/$slug"
                                 : "/categoria/$slug"
                           }
-                          params={(sug.kind === "product" ? { id: sug.slug } : { slug: sug.slug }) as never}
+                          params={
+                            (sug.kind === "product"
+                              ? { id: sug.slug }
+                              : { slug: sug.slug }) as never
+                          }
                           className="rounded-full border bg-card px-3 py-1 text-xs transition-colors hover:bg-accent hover:text-accent-foreground"
                         >
                           {sug.label}

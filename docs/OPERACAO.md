@@ -1,0 +1,103 @@
+# Operação
+
+## Rodar localmente
+
+O projeto usa **bun** (`bun.lock` é o lockfile de verdade; o Lovable usa bun).
+O `npm` também funciona, mas precisa de `--legacy-peer-deps`: há um conflito
+conhecido entre `@tanstack/zod-adapter@1.167` (que pede `zod@^3`) e o `zod@^4`
+do projeto.
+
+```bash
+bun install --frozen-lockfile
+```
+
+```bash
+npm install --legacy-peer-deps
+```
+
+```bash
+npx vite dev --port 8080
+```
+
+## Testar
+
+```bash
+npx vitest run
+```
+
+São 388 testes em 23 arquivos, de duas naturezas:
+
+- **Offline** — lógica pura e lint estático das migrations. Rodam sem nada de
+  pé: `error-page`, `ssr-status`, `schema-guards`, `edge-security`,
+  `a11y-contract`, `safe-redirect`, `safe-url`, `media-path`, `client-ip`,
+  `search-state`, `admin-gate`, `price-tiers`, `product-variants`, `facet-seo`,
+  `sitemap-xml`.
+- **De integração** — exigem o app servindo em `localhost:8080` **com banco de
+  pé**: `ssr-integrity`, `crawl-coverage`, `performance-budget`,
+  `preload-contract`, `image-cls`, `media-route`, `search-url`. E
+  `rls-contract`, que bate no PostgREST real (se não houver backend alcançável,
+  ele se pula sozinho com aviso, em vez de falhar).
+
+Para a suíte completa passar: subir o dev server e rodar o vitest com o banco
+acessível.
+
+## Aplicar migrations
+
+1. Criar `supabase/migrations/<timestamp>_<descricao>.sql`.
+2. Aplicar no banco.
+3. **Registrar a versão** em `supabase_migrations.schema_migrations`.
+4. Rodar `npx vitest run src/lib/schema-guards.test.ts`.
+5. **Conferir no banco** que a mudança surtiu efeito.
+
+O passo 5 não é zelo excessivo: em 02/12/2026 havia 7 migrations no repositório
+que nunca tinham sido aplicadas, incluindo correções de segurança. Arquivo no
+repo não é mudança no banco.
+
+## Ambientes e credenciais
+
+| Onde                | O quê                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| `.env` (versionado) | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e equivalentes `VITE_`. Só chave pública         |
+| Variáveis do host   | `SUPABASE_SERVICE_ROLE_KEY` (ignora RLS — nunca no repo), `INDEXNOW_HOOK_SECRET` (opcional) |
+| Supabase            | Projeto `styrwgbaiexckidrmnha`, organização `Promo \| TI02`, região `us-east-2`             |
+| Produção            | `brinde-gallery.lovable.app` (Lovable)                                                      |
+
+## O incidente do backend — 02/12/2026
+
+**Sintoma.** Produção em HTTP 500. O HTML de erro trazia `error code: 1016`
+(Cloudflare _Origin DNS error_), e o host do `.env`
+(`atphsqbixdfqwobhiaoz.supabase.co`) não resolvia DNS.
+
+**Diagnóstico errado que quase foi tomado como verdade.** "O projeto Supabase
+foi deletado; é preciso recriar o banco." Isso levaria a recriar o schema do
+zero e **perder todos os dados**.
+
+**O que era de fato.** O backend havia sido recriado em **outro projeto**
+(`styrwgbaiexckidrmnha`, em outra organização) e o `.env` do repositório ficou
+apontando para o ref antigo. O projeto estava `ACTIVE_HEALTHY`, com as 33
+tabelas e os dados intactos.
+
+**Como se confirmou, antes de mexer em qualquer coisa.** Listando os projetos
+pela Management API com um token que tivesse alcance na organização certa, e
+comparando o schema do candidato com as migrations: as 33 tabelas, exatas.
+
+**Lição operacional.** Antes de concluir que um banco morreu:
+
+1. liste os projetos da conta — o token em uso pode não ver a organização certa;
+2. compare o schema do candidato com as migrations;
+3. só então toque no `.env`.
+
+E a lição de prevenção: **o ref do Supabase não deve ficar escrito no código**.
+O `preconnect` do `__root.tsx` tinha o ref antigo fixo, e o teste de RLS também
+— os dois passaram a ler do ambiente.
+
+## Notas sobre ambiente de agente (sessão em nuvem)
+
+- O `fetch` embutido do Node **não usa** `HTTPS_PROXY`. Para o SSR alcançar o
+  Supabase num container com proxy, rode com `NODE_USE_ENV_PROXY=1`. Sem isso o
+  sintoma é `ENOTFOUND` no host do Supabase, que se confunde com "o projeto não
+  existe".
+- O `bun install` não funciona atrás do proxy neste ambiente (403 nos tarballs);
+  use `npm install --legacy-peer-deps`.
+- Exclusão de branch pela API ou por `git push --delete` pode ser bloqueada pelo
+  proxy (403). Nesse caso o comando fica para o dono rodar.

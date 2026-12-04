@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createClient } from "@supabase/supabase-js";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { withRetry } from "@/lib/fetch-retry";
-
+import { getClientIp } from "@/lib/client-ip";
 
 const schema = z.object({
   metric: z.enum(["LCP", "INP", "CLS", "TTFB", "FCP"]),
@@ -27,17 +26,6 @@ const RATE_MAX = 60;
 const RATE_WINDOW_MS = 60_000;
 const MAX_BUCKETS = 5_000;
 const buckets = new Map<string, number[]>();
-
-function getClientIp(request: Request): string {
-  const h = request.headers;
-  const xff = h.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0]!.trim();
-  return (
-    h.get("cf-connecting-ip") ??
-    h.get("x-real-ip") ??
-    "unknown"
-  );
-}
 
 function rateLimited(ip: string): boolean {
   const now = Date.now();
@@ -88,18 +76,25 @@ export const Route = createFileRoute("/api/public/hooks/web-vitals")({
               headers: { "Content-Type": "application/json", ...CORS },
             });
           }
-          const supabase = createClient(
-            process.env.SUPABASE_URL!,
-            process.env.SUPABASE_PUBLISHABLE_KEY!,
-            { auth: { persistSession: false, autoRefreshToken: false, storage: undefined } },
-          );
+          // Escrita com service_role, não com a chave publicável. Com a
+          // publicável o rate limit acima era dispensável: qualquer um podia
+          // chamar o PostgREST direto e inserir sem limite nenhum em
+          // `web_vitals_events`. Agora o INSERT do anon está revogado no banco
+          // e este endpoint é a única porta — logo o limite por IP vale.
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           await withRetry(
             async () => {
-              const { error } = await supabase.from("web_vitals_events").insert(parsed.data);
+              const { error } = await supabaseAdmin.from("web_vitals_events").insert(parsed.data);
               if (error) throw error;
             },
             { retries: 1, timeoutMs: 2_500, totalBudgetMs: 5_000, label: "web-vitals.insert" },
-          ).catch(() => { /* best-effort */ });
+          ).catch((error: unknown) => {
+            // Segue devolvendo 204 (o beacon do browser não faz nada com erro),
+            // mas registra: antes o `.catch(() => {})` escondia uma quebra de
+            // ingestão inteira — o dashboard mostraria "sem dados" como se o
+            // site estivesse sem tráfego.
+            console.error("[web-vitals] falha ao gravar evento:", error);
+          });
           return new Response(null, { status: 204, headers: CORS });
         } catch {
           return new Response(null, { status: 204, headers: CORS });

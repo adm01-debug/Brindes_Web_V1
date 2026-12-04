@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
+import { isSafeObjectPath } from "@/lib/media-path";
 
 /**
  * Proxy de mídia com URL estável: `/i/<bucket>/<path>`.
@@ -12,8 +13,17 @@ import { createClient } from "@supabase/supabase-js";
  *
  * Com esta rota, o HTML já sai com `src="/i/product-images/…"`, o navegador
  * inicia o download no parser e a assinatura acontece no servidor (uma vez,
- * cacheável na borda). Nenhum privilégio extra é usado: a assinatura roda com
- * a chave publicável, exatamente com as mesmas permissões do navegador.
+ * cacheável na borda).
+ *
+ * Sobre privilégio: a assinatura roda com a chave PUBLICÁVEL, nunca com
+ * service_role — então o que esta rota consegue assinar é exatamente o que o
+ * RLS de `storage.objects` libera para anônimo. Isso só é uma garantia útil
+ * desde que o RLS seja por OBJETO: enquanto a policy era
+ * `bucket_id = 'product-images'` (até 02/12/2026), esta rota assinava por 24h
+ * a foto de qualquer produto reprovado, desativado ou excluído, e o logo de
+ * empresa ainda pendente. Ver `20261202150000_storage_rls_por_objeto.sql`;
+ * `storage_object_is_public()` é a fonte dessa decisão. Objeto não público faz
+ * `createSignedUrl` falhar e a rota responder 404 com `no-store`.
  */
 
 // Allow-list rígida: impede que a rota vire um oráculo genérico de storage.
@@ -38,14 +48,12 @@ const STALE_WHILE_REVALIDATE_SECONDS = 60 * 60 * 6; // 6h
 // de propagar erro — imagem antiga é infinitamente melhor que imagem quebrada.
 const STALE_IF_ERROR_SECONDS = 60 * 60 * 6; // 6h
 
-
 function badRequest(message: string, status = 400) {
   return new Response(message, {
     status,
     headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
   });
 }
-
 
 export const Route = createFileRoute("/i/$")({
   server: {
@@ -59,8 +67,13 @@ export const Route = createFileRoute("/i/$")({
         const objectPath = splat.slice(slashIndex + 1);
 
         if (!ALLOWED_BUCKETS.has(bucket)) return badRequest("Bucket não permitido", 403);
-        // Path traversal e caminhos vazios não chegam ao storage.
-        if (!objectPath || objectPath.includes("..")) return badRequest("Caminho de mídia inválido");
+
+        // O `_splat` do roteador já chega decodificado: ele É o object key do
+        // storage. Antes havia um `decodeURIComponent` extra DEPOIS desta
+        // validação, o que abria duas falhas (ver src/lib/media-path.ts):
+        // `%252e%252e%252f` passava pelo guard e só então virava `../`, e uma
+        // chave com `%` literal fazia o decode lançar URIError -> 500.
+        if (!isSafeObjectPath(objectPath)) return badRequest("Caminho de mídia inválido");
 
         // Redimensionamento opcional: `?w=400`. Fora da allow-list, ignoramos
         // silenciosamente (serve o original) em vez de responder erro — uma
@@ -88,15 +101,13 @@ export const Route = createFileRoute("/i/$")({
           },
         });
 
-        const decodedPath = decodeURIComponent(objectPath);
-
         // Tentativa 1: URL assinada com transformação (o render do storage
         // devolve WebP/AVIF automaticamente conforme o Accept do cliente).
         let signedUrl: string | null = null;
         if (width) {
           const { data } = await supabase.storage
             .from(bucket)
-            .createSignedUrl(decodedPath, SIGNED_TTL_SECONDS, {
+            .createSignedUrl(objectPath, SIGNED_TTL_SECONDS, {
               transform: { width, resize: "contain", quality: DEFAULT_QUALITY },
             });
           signedUrl = data?.signedUrl ?? null;
@@ -107,7 +118,7 @@ export const Route = createFileRoute("/i/$")({
         if (!signedUrl) {
           const { data } = await supabase.storage
             .from(bucket)
-            .createSignedUrl(decodedPath, SIGNED_TTL_SECONDS);
+            .createSignedUrl(objectPath, SIGNED_TTL_SECONDS);
           signedUrl = data?.signedUrl ?? null;
         }
 
@@ -133,9 +144,7 @@ export const Route = createFileRoute("/i/$")({
             vary: "Accept",
           },
         });
-
       },
-
     },
   },
 });

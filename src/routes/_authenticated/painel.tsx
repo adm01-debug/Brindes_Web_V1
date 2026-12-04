@@ -1,18 +1,33 @@
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, Package2, User, LogOut, Package, ArrowLeft, ShieldCheck, Tag, Gauge, Inbox, Activity, Star, MessageSquare, MessageCircle } from "lucide-react";
+import {
+  Activity,
+  ArrowLeft,
+  Gauge,
+  Inbox,
+  LayoutDashboard,
+  LogOut,
+  MessageCircle,
+  MessageSquare,
+  Package,
+  Package2,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Tag,
+  User,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";
-
+import { useMyCompanyId } from "@/hooks/use-my-company";
 
 export const Route = createFileRoute("/_authenticated/painel")({
   component: PainelLayout,
 });
-
 
 type NavItem = { to: string; label: string; icon: React.ElementType; exact?: boolean };
 const BASE_NAV: NavItem[] = [
@@ -28,6 +43,7 @@ const ADMIN_NAV: NavItem[] = [
   { to: "/painel/admin/empresas", label: "Admin: empresas", icon: ShieldCheck },
   { to: "/painel/admin/produtos", label: "Admin: produtos", icon: Package },
   { to: "/painel/admin/categorias", label: "Admin: categorias", icon: Tag },
+  { to: "/painel/admin/kits", label: "Admin: kits", icon: Sparkles },
   { to: "/painel/admin/avaliacoes", label: "Admin: avaliações", icon: Star },
   { to: "/painel/admin/observabilidade", label: "Admin: observabilidade", icon: Activity },
 ];
@@ -45,12 +61,17 @@ function PainelLayout() {
     staleTime: Infinity,
   });
 
+  const { companyId } = useMyCompanyId();
   const { data: unreadLeads = 0 } = useQuery({
-    queryKey: ["leads-unread-count"],
+    queryKey: ["leads-unread-count", companyId],
+    enabled: !!companyId,
     queryFn: async () => {
       const { count } = await supabase
         .from("leads")
         .select("id", { count: "exact", head: true })
+        // Mesmo motivo do escopo em /painel/leads: sem o filtro, o admin via no
+        // menu o total de leads não lidos de TODAS as empresas.
+        .eq("company_id", companyId!)
         .is("read_at", null);
       return count ?? 0;
     },
@@ -72,13 +93,23 @@ function PainelLayout() {
     refetchInterval: 60_000,
   });
 
-
   useEffect(() => {
+    // Sem empresa resolvida não há escopo: assinar agora criaria um canal com
+    // `company_id=eq.undefined`, que não casa com nada e some depois.
+    if (!companyId) return;
     const channel = supabase
       .channel("leads-nav")
+      // `filter` por empresa, não só a RLS: para o admin a RLS libera os leads
+      // de TODAS as empresas, então sem o filtro o toast "Novo pedido de
+      // orçamento" disparava por lead de empresa alheia.
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "leads" },
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "leads",
+          filter: `company_id=eq.${companyId}`,
+        },
         (payload) => {
           queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] });
           const lead = payload.new as { name?: string } | null;
@@ -93,50 +124,73 @@ function PainelLayout() {
       )
       .on(
         "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "leads" },
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "leads",
+          filter: `company_id=eq.${companyId}`,
+        },
         () => queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] }),
       )
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [queryClient, navigate]);
+  }, [queryClient, navigate, companyId]);
 
   useEffect(() => {
     if (!me) return;
     const channel = supabase
       .channel("messages-nav")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "messages" },
-        (payload) => {
-          queryClient.invalidateQueries({ queryKey: ["messages-unread-count", me] });
-          if (payload.eventType !== "INSERT") return;
-          const msg = payload.new as { sender_id?: string; conversation_id?: string } | null;
-          if (!msg || msg.sender_id === me) return;
-          if (location.pathname.startsWith("/painel/mensagens")) return;
-          toast.message("Nova mensagem", {
-            description: "Você recebeu uma nova mensagem.",
-            action: {
-              label: "Abrir",
-              onClick: () =>
-                msg.conversation_id
-                  ? navigate({ to: "/painel/mensagens/$id", params: { id: msg.conversation_id } })
-                  : navigate({ to: "/painel/mensagens" }),
-            },
-          });
-        },
-      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (payload) => {
+        queryClient.invalidateQueries({ queryKey: ["messages-unread-count", me] });
+        if (payload.eventType !== "INSERT") return;
+        const msg = payload.new as { sender_id?: string; conversation_id?: string } | null;
+        if (!msg || msg.sender_id === me) return;
+        if (location.pathname.startsWith("/painel/mensagens")) return;
+        toast.message("Nova mensagem", {
+          description: "Você recebeu uma nova mensagem.",
+          action: {
+            label: "Abrir",
+            onClick: () =>
+              msg.conversation_id
+                ? navigate({ to: "/painel/mensagens/$id", params: { id: msg.conversation_id } })
+                : navigate({ to: "/painel/mensagens" }),
+          },
+        });
+      })
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
   }, [me, queryClient, navigate, location.pathname]);
 
+  /**
+   * Perguntas aguardando resposta.
+   *
+   * Não havia nenhum sinal: a pergunta de um comprador ficava esperando até o
+   * vendedor abrir a aba por conta própria. A RLS resolve o escopo — para quem
+   * não é dono, as policies só expõem `answered`, então o filtro `pending`
+   * devolve 0.
+   */
+  const { data: pendingQuestions = 0 } = useQuery({
+    queryKey: ["questions-pending-count", companyId],
+    enabled: !!companyId,
+    queryFn: async () => {
+      const { count } = await supabase
+        .from("product_questions")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", companyId!)
+        .eq("status", "pending");
+      return count ?? 0;
+    },
+    refetchInterval: 60_000,
+  });
 
   const badgeFor = (to: string) => {
     if (to === "/painel/leads" && unreadLeads > 0) return unreadLeads;
     if (to === "/painel/mensagens" && unreadMessages > 0) return unreadMessages;
+    if (to === "/painel/perguntas" && pendingQuestions > 0) return pendingQuestions;
     return null;
   };
 
@@ -144,7 +198,6 @@ function PainelLayout() {
     await supabase.auth.signOut();
     navigate({ to: "/" });
   };
-
 
   return (
     <div className="flex min-h-screen bg-muted/30">
@@ -177,17 +230,20 @@ function PainelLayout() {
                 <Icon className="h-4 w-4" />
                 <span className="flex-1">{item.label}</span>
                 {badge !== null && (
-                  <span className={cn(
-                    "ml-auto inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold",
-                    active ? "bg-primary-foreground/20 text-primary-foreground" : "bg-primary text-primary-foreground",
-                  )}>
+                  <span
+                    className={cn(
+                      "ml-auto inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold",
+                      active
+                        ? "bg-primary-foreground/20 text-primary-foreground"
+                        : "bg-primary text-primary-foreground",
+                    )}
+                  >
                     {badge > 99 ? "99+" : badge}
                   </span>
                 )}
               </Link>
             );
           })}
-
         </nav>
         <div className="border-t p-3 space-y-1">
           <Button variant="ghost" className="w-full justify-start" asChild>
@@ -196,7 +252,11 @@ function PainelLayout() {
               Ver portal
             </Link>
           </Button>
-          <Button variant="ghost" className="w-full justify-start text-destructive hover:text-destructive" onClick={handleSignOut}>
+          <Button
+            variant="ghost"
+            className="w-full justify-start text-destructive hover:text-destructive"
+            onClick={handleSignOut}
+          >
             <LogOut className="mr-2 h-4 w-4" />
             Sair
           </Button>
@@ -244,7 +304,6 @@ function PainelLayout() {
               </Link>
             );
           })}
-
         </nav>
 
         <div className="p-4 pb-20 sm:p-6 md:pb-6 lg:p-8">

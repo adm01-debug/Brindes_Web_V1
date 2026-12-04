@@ -36,6 +36,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TiposDeBrindeIndexRouteImport } from './routes/tipos-de-brinde.index'
+import { Route as OrcamentoIndexRouteImport } from './routes/orcamento.index'
 import { Route as KitsIndexRouteImport } from './routes/kits.index'
 import { Route as IdeiasIndexRouteImport } from './routes/ideias.index'
 import { Route as EmpresasIndexRouteImport } from './routes/empresas.index'
@@ -45,7 +46,7 @@ import { Route as BrindesPorEventoIndexRouteImport } from './routes/brindes-por-
 import { Route as BrindesPorDataIndexRouteImport } from './routes/brindes-por-data.index'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as TiposDeBrindeSlugRouteImport } from './routes/tipos-de-brinde.$slug'
-import { Route as SitemapProdutosPageDotxmlRouteImport } from './routes/sitemap-produtos.$page[.]xml'
+import { Route as SitemapProdutosChar123pageChar125DotxmlRouteImport } from './routes/sitemap-produtos.{$page}[.]xml'
 import { Route as ProdutoIdRouteImport } from './routes/produto.$id'
 import { Route as OrcamentoEnviadoRouteImport } from './routes/orcamento.enviado'
 import { Route as KitSlugRouteImport } from './routes/kit.$slug'
@@ -75,6 +76,7 @@ import { Route as AuthenticatedPainelProdutosNovoRouteImport } from './routes/_a
 import { Route as AuthenticatedPainelMensagensIdRouteImport } from './routes/_authenticated/painel.mensagens.$id'
 import { Route as AuthenticatedPainelAdminProdutosRouteImport } from './routes/_authenticated/painel.admin.produtos'
 import { Route as AuthenticatedPainelAdminObservabilidadeRouteImport } from './routes/_authenticated/painel.admin.observabilidade'
+import { Route as AuthenticatedPainelAdminKitsRouteImport } from './routes/_authenticated/painel.admin.kits'
 import { Route as AuthenticatedPainelAdminEmpresasRouteImport } from './routes/_authenticated/painel.admin.empresas'
 import { Route as AuthenticatedPainelAdminCategoriasRouteImport } from './routes/_authenticated/painel.admin.categorias'
 import { Route as AuthenticatedPainelAdminAvaliacoesRouteImport } from './routes/_authenticated/painel.admin.avaliacoes'
@@ -216,6 +218,11 @@ const TiposDeBrindeIndexRoute = TiposDeBrindeIndexRouteImport.update({
   path: '/tipos-de-brinde/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrcamentoIndexRoute = OrcamentoIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => OrcamentoRoute,
+} as any)
 const KitsIndexRoute = KitsIndexRouteImport.update({
   id: '/kits/',
   path: '/kits/',
@@ -262,10 +269,10 @@ const TiposDeBrindeSlugRoute = TiposDeBrindeSlugRouteImport.update({
   path: '/tipos-de-brinde/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SitemapProdutosPageDotxmlRoute =
-  SitemapProdutosPageDotxmlRouteImport.update({
-    id: '/sitemap-produtos/$page.xml',
-    path: '/sitemap-produtos/$page.xml',
+const SitemapProdutosChar123pageChar125DotxmlRoute =
+  SitemapProdutosChar123pageChar125DotxmlRouteImport.update({
+    id: '/sitemap-produtos/{$page}.xml',
+    path: '/sitemap-produtos/{$page}.xml',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ProdutoIdRoute = ProdutoIdRouteImport.update({
@@ -425,6 +432,12 @@ const AuthenticatedPainelAdminObservabilidadeRoute =
     path: '/admin/observabilidade',
     getParentRoute: () => AuthenticatedPainelRoute,
   } as any)
+const AuthenticatedPainelAdminKitsRoute =
+  AuthenticatedPainelAdminKitsRouteImport.update({
+    id: '/admin/kits',
+    path: '/admin/kits',
+    getParentRoute: () => AuthenticatedPainelRoute,
+  } as any)
 const AuthenticatedPainelAdminEmpresasRoute =
   AuthenticatedPainelAdminEmpresasRouteImport.update({
     id: '/admin/empresas',
@@ -500,7 +513,7 @@ export interface FileRoutesByFullPath {
   '/kit/$slug': typeof KitSlugRoute
   '/orcamento/enviado': typeof OrcamentoEnviadoRoute
   '/produto/$id': typeof ProdutoIdRoute
-  '/sitemap-produtos/$page.xml': typeof SitemapProdutosPageDotxmlRoute
+  '/sitemap-produtos/{$page}.xml': typeof SitemapProdutosChar123pageChar125DotxmlRoute
   '/tipos-de-brinde/$slug': typeof TiposDeBrindeSlugRoute
   '/blog/': typeof BlogIndexRoute
   '/brindes-por-data/': typeof BrindesPorDataIndexRoute
@@ -510,6 +523,7 @@ export interface FileRoutesByFullPath {
   '/empresas/': typeof EmpresasIndexRoute
   '/ideias/': typeof IdeiasIndexRoute
   '/kits/': typeof KitsIndexRoute
+  '/orcamento/': typeof OrcamentoIndexRoute
   '/tipos-de-brinde/': typeof TiposDeBrindeIndexRoute
   '/painel/leads': typeof AuthenticatedPainelLeadsRoute
   '/painel/perfil': typeof AuthenticatedPainelPerfilRoute
@@ -519,6 +533,7 @@ export interface FileRoutesByFullPath {
   '/painel/admin/avaliacoes': typeof AuthenticatedPainelAdminAvaliacoesRoute
   '/painel/admin/categorias': typeof AuthenticatedPainelAdminCategoriasRoute
   '/painel/admin/empresas': typeof AuthenticatedPainelAdminEmpresasRoute
+  '/painel/admin/kits': typeof AuthenticatedPainelAdminKitsRoute
   '/painel/admin/observabilidade': typeof AuthenticatedPainelAdminObservabilidadeRoute
   '/painel/admin/produtos': typeof AuthenticatedPainelAdminProdutosRoute
   '/painel/mensagens/$id': typeof AuthenticatedPainelMensagensIdRoute
@@ -547,7 +562,6 @@ export interface FileRoutesByTo {
   '/favoritos': typeof FavoritosRoute
   '/inusitados': typeof InusitadosRoute
   '/ofertas': typeof OfertasRoute
-  '/orcamento': typeof OrcamentoRouteWithChildren
   '/planos': typeof PlanosRoute
   '/privacidade': typeof PrivacidadeRoute
   '/sitemap-conteudo.xml': typeof SitemapConteudoDotxmlRoute
@@ -572,7 +586,7 @@ export interface FileRoutesByTo {
   '/kit/$slug': typeof KitSlugRoute
   '/orcamento/enviado': typeof OrcamentoEnviadoRoute
   '/produto/$id': typeof ProdutoIdRoute
-  '/sitemap-produtos/$page.xml': typeof SitemapProdutosPageDotxmlRoute
+  '/sitemap-produtos/{$page}.xml': typeof SitemapProdutosChar123pageChar125DotxmlRoute
   '/tipos-de-brinde/$slug': typeof TiposDeBrindeSlugRoute
   '/blog': typeof BlogIndexRoute
   '/brindes-por-data': typeof BrindesPorDataIndexRoute
@@ -582,6 +596,7 @@ export interface FileRoutesByTo {
   '/empresas': typeof EmpresasIndexRoute
   '/ideias': typeof IdeiasIndexRoute
   '/kits': typeof KitsIndexRoute
+  '/orcamento': typeof OrcamentoIndexRoute
   '/tipos-de-brinde': typeof TiposDeBrindeIndexRoute
   '/painel/leads': typeof AuthenticatedPainelLeadsRoute
   '/painel/perfil': typeof AuthenticatedPainelPerfilRoute
@@ -591,6 +606,7 @@ export interface FileRoutesByTo {
   '/painel/admin/avaliacoes': typeof AuthenticatedPainelAdminAvaliacoesRoute
   '/painel/admin/categorias': typeof AuthenticatedPainelAdminCategoriasRoute
   '/painel/admin/empresas': typeof AuthenticatedPainelAdminEmpresasRoute
+  '/painel/admin/kits': typeof AuthenticatedPainelAdminKitsRoute
   '/painel/admin/observabilidade': typeof AuthenticatedPainelAdminObservabilidadeRoute
   '/painel/admin/produtos': typeof AuthenticatedPainelAdminProdutosRoute
   '/painel/mensagens/$id': typeof AuthenticatedPainelMensagensIdRoute
@@ -647,7 +663,7 @@ export interface FileRoutesById {
   '/kit/$slug': typeof KitSlugRoute
   '/orcamento/enviado': typeof OrcamentoEnviadoRoute
   '/produto/$id': typeof ProdutoIdRoute
-  '/sitemap-produtos/$page.xml': typeof SitemapProdutosPageDotxmlRoute
+  '/sitemap-produtos/{$page}.xml': typeof SitemapProdutosChar123pageChar125DotxmlRoute
   '/tipos-de-brinde/$slug': typeof TiposDeBrindeSlugRoute
   '/blog/': typeof BlogIndexRoute
   '/brindes-por-data/': typeof BrindesPorDataIndexRoute
@@ -657,6 +673,7 @@ export interface FileRoutesById {
   '/empresas/': typeof EmpresasIndexRoute
   '/ideias/': typeof IdeiasIndexRoute
   '/kits/': typeof KitsIndexRoute
+  '/orcamento/': typeof OrcamentoIndexRoute
   '/tipos-de-brinde/': typeof TiposDeBrindeIndexRoute
   '/_authenticated/painel/leads': typeof AuthenticatedPainelLeadsRoute
   '/_authenticated/painel/perfil': typeof AuthenticatedPainelPerfilRoute
@@ -666,6 +683,7 @@ export interface FileRoutesById {
   '/_authenticated/painel/admin/avaliacoes': typeof AuthenticatedPainelAdminAvaliacoesRoute
   '/_authenticated/painel/admin/categorias': typeof AuthenticatedPainelAdminCategoriasRoute
   '/_authenticated/painel/admin/empresas': typeof AuthenticatedPainelAdminEmpresasRoute
+  '/_authenticated/painel/admin/kits': typeof AuthenticatedPainelAdminKitsRoute
   '/_authenticated/painel/admin/observabilidade': typeof AuthenticatedPainelAdminObservabilidadeRoute
   '/_authenticated/painel/admin/produtos': typeof AuthenticatedPainelAdminProdutosRoute
   '/_authenticated/painel/mensagens/$id': typeof AuthenticatedPainelMensagensIdRoute
@@ -722,7 +740,7 @@ export interface FileRouteTypes {
     | '/kit/$slug'
     | '/orcamento/enviado'
     | '/produto/$id'
-    | '/sitemap-produtos/$page.xml'
+    | '/sitemap-produtos/{$page}.xml'
     | '/tipos-de-brinde/$slug'
     | '/blog/'
     | '/brindes-por-data/'
@@ -732,6 +750,7 @@ export interface FileRouteTypes {
     | '/empresas/'
     | '/ideias/'
     | '/kits/'
+    | '/orcamento/'
     | '/tipos-de-brinde/'
     | '/painel/leads'
     | '/painel/perfil'
@@ -741,6 +760,7 @@ export interface FileRouteTypes {
     | '/painel/admin/avaliacoes'
     | '/painel/admin/categorias'
     | '/painel/admin/empresas'
+    | '/painel/admin/kits'
     | '/painel/admin/observabilidade'
     | '/painel/admin/produtos'
     | '/painel/mensagens/$id'
@@ -769,7 +789,6 @@ export interface FileRouteTypes {
     | '/favoritos'
     | '/inusitados'
     | '/ofertas'
-    | '/orcamento'
     | '/planos'
     | '/privacidade'
     | '/sitemap-conteudo.xml'
@@ -794,7 +813,7 @@ export interface FileRouteTypes {
     | '/kit/$slug'
     | '/orcamento/enviado'
     | '/produto/$id'
-    | '/sitemap-produtos/$page.xml'
+    | '/sitemap-produtos/{$page}.xml'
     | '/tipos-de-brinde/$slug'
     | '/blog'
     | '/brindes-por-data'
@@ -804,6 +823,7 @@ export interface FileRouteTypes {
     | '/empresas'
     | '/ideias'
     | '/kits'
+    | '/orcamento'
     | '/tipos-de-brinde'
     | '/painel/leads'
     | '/painel/perfil'
@@ -813,6 +833,7 @@ export interface FileRouteTypes {
     | '/painel/admin/avaliacoes'
     | '/painel/admin/categorias'
     | '/painel/admin/empresas'
+    | '/painel/admin/kits'
     | '/painel/admin/observabilidade'
     | '/painel/admin/produtos'
     | '/painel/mensagens/$id'
@@ -868,7 +889,7 @@ export interface FileRouteTypes {
     | '/kit/$slug'
     | '/orcamento/enviado'
     | '/produto/$id'
-    | '/sitemap-produtos/$page.xml'
+    | '/sitemap-produtos/{$page}.xml'
     | '/tipos-de-brinde/$slug'
     | '/blog/'
     | '/brindes-por-data/'
@@ -878,6 +899,7 @@ export interface FileRouteTypes {
     | '/empresas/'
     | '/ideias/'
     | '/kits/'
+    | '/orcamento/'
     | '/tipos-de-brinde/'
     | '/_authenticated/painel/leads'
     | '/_authenticated/painel/perfil'
@@ -887,6 +909,7 @@ export interface FileRouteTypes {
     | '/_authenticated/painel/admin/avaliacoes'
     | '/_authenticated/painel/admin/categorias'
     | '/_authenticated/painel/admin/empresas'
+    | '/_authenticated/painel/admin/kits'
     | '/_authenticated/painel/admin/observabilidade'
     | '/_authenticated/painel/admin/produtos'
     | '/_authenticated/painel/mensagens/$id'
@@ -941,7 +964,7 @@ export interface RootRouteChildren {
   IdeiasSlugRoute: typeof IdeiasSlugRoute
   KitSlugRoute: typeof KitSlugRoute
   ProdutoIdRoute: typeof ProdutoIdRoute
-  SitemapProdutosPageDotxmlRoute: typeof SitemapProdutosPageDotxmlRoute
+  SitemapProdutosChar123pageChar125DotxmlRoute: typeof SitemapProdutosChar123pageChar125DotxmlRoute
   TiposDeBrindeSlugRoute: typeof TiposDeBrindeSlugRoute
   BlogIndexRoute: typeof BlogIndexRoute
   BrindesPorDataIndexRoute: typeof BrindesPorDataIndexRoute
@@ -1151,6 +1174,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TiposDeBrindeIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/orcamento/': {
+      id: '/orcamento/'
+      path: '/'
+      fullPath: '/orcamento/'
+      preLoaderRoute: typeof OrcamentoIndexRouteImport
+      parentRoute: typeof OrcamentoRoute
+    }
     '/kits/': {
       id: '/kits/'
       path: '/kits'
@@ -1214,11 +1244,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TiposDeBrindeSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/sitemap-produtos/$page.xml': {
-      id: '/sitemap-produtos/$page.xml'
-      path: '/sitemap-produtos/$page.xml'
-      fullPath: '/sitemap-produtos/$page.xml'
-      preLoaderRoute: typeof SitemapProdutosPageDotxmlRouteImport
+    '/sitemap-produtos/{$page}.xml': {
+      id: '/sitemap-produtos/{$page}.xml'
+      path: '/sitemap-produtos/{$page}.xml'
+      fullPath: '/sitemap-produtos/{$page}.xml'
+      preLoaderRoute: typeof SitemapProdutosChar123pageChar125DotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/produto/$id': {
@@ -1424,6 +1454,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelAdminObservabilidadeRouteImport
       parentRoute: typeof AuthenticatedPainelRoute
     }
+    '/_authenticated/painel/admin/kits': {
+      id: '/_authenticated/painel/admin/kits'
+      path: '/admin/kits'
+      fullPath: '/painel/admin/kits'
+      preLoaderRoute: typeof AuthenticatedPainelAdminKitsRouteImport
+      parentRoute: typeof AuthenticatedPainelRoute
+    }
     '/_authenticated/painel/admin/empresas': {
       id: '/_authenticated/painel/admin/empresas'
       path: '/admin/empresas'
@@ -1477,6 +1514,7 @@ interface AuthenticatedPainelRouteChildren {
   AuthenticatedPainelAdminAvaliacoesRoute: typeof AuthenticatedPainelAdminAvaliacoesRoute
   AuthenticatedPainelAdminCategoriasRoute: typeof AuthenticatedPainelAdminCategoriasRoute
   AuthenticatedPainelAdminEmpresasRoute: typeof AuthenticatedPainelAdminEmpresasRoute
+  AuthenticatedPainelAdminKitsRoute: typeof AuthenticatedPainelAdminKitsRoute
   AuthenticatedPainelAdminObservabilidadeRoute: typeof AuthenticatedPainelAdminObservabilidadeRoute
   AuthenticatedPainelAdminProdutosRoute: typeof AuthenticatedPainelAdminProdutosRoute
   AuthenticatedPainelMensagensIdRoute: typeof AuthenticatedPainelMensagensIdRoute
@@ -1497,6 +1535,7 @@ const AuthenticatedPainelRouteChildren: AuthenticatedPainelRouteChildren = {
   AuthenticatedPainelAdminCategoriasRoute:
     AuthenticatedPainelAdminCategoriasRoute,
   AuthenticatedPainelAdminEmpresasRoute: AuthenticatedPainelAdminEmpresasRoute,
+  AuthenticatedPainelAdminKitsRoute: AuthenticatedPainelAdminKitsRoute,
   AuthenticatedPainelAdminObservabilidadeRoute:
     AuthenticatedPainelAdminObservabilidadeRoute,
   AuthenticatedPainelAdminProdutosRoute: AuthenticatedPainelAdminProdutosRoute,
@@ -1526,10 +1565,12 @@ const AuthenticatedRouteRouteWithChildren =
 
 interface OrcamentoRouteChildren {
   OrcamentoEnviadoRoute: typeof OrcamentoEnviadoRoute
+  OrcamentoIndexRoute: typeof OrcamentoIndexRoute
 }
 
 const OrcamentoRouteChildren: OrcamentoRouteChildren = {
   OrcamentoEnviadoRoute: OrcamentoEnviadoRoute,
+  OrcamentoIndexRoute: OrcamentoIndexRoute,
 }
 
 const OrcamentoRouteWithChildren = OrcamentoRoute._addFileChildren(
@@ -1575,7 +1616,8 @@ const rootRouteChildren: RootRouteChildren = {
   IdeiasSlugRoute: IdeiasSlugRoute,
   KitSlugRoute: KitSlugRoute,
   ProdutoIdRoute: ProdutoIdRoute,
-  SitemapProdutosPageDotxmlRoute: SitemapProdutosPageDotxmlRoute,
+  SitemapProdutosChar123pageChar125DotxmlRoute:
+    SitemapProdutosChar123pageChar125DotxmlRoute,
   TiposDeBrindeSlugRoute: TiposDeBrindeSlugRoute,
   BlogIndexRoute: BlogIndexRoute,
   BrindesPorDataIndexRoute: BrindesPorDataIndexRoute,
@@ -1596,3 +1638,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

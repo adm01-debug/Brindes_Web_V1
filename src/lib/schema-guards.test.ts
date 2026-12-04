@@ -1,0 +1,310 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { FACET_AXES, FACET_AXIS_HUB } from "@/lib/facets";
+
+/**
+ * Lint estático das migrations — roda sem banco.
+ *
+ * Existe por causa de uma regressão real: a trigger
+ * `companies_guard_owner_update` nasceu bloqueando status, rejection_reason,
+ * owner_id e slug; uma migration posterior adicionou as colunas `plan` e
+ * `featured_until` (que são o que o ranking público usa para colocar a empresa
+ * no topo) e ninguém estendeu a guarda. O dono de uma empresa aprovada podia
+ * se auto-promover a premium com um único UPDATE.
+ *
+ * O teste de RLS de verdade (`rls-contract.test.ts`) bate no PostgREST e só
+ * roda com o backend de pé. Este aqui lê o SQL versionado, então pega a classe
+ * de bug "coluna sensível adicionada depois, guarda esquecida" no commit em que
+ * ela acontece — que é quando custa barato.
+ */
+
+const DIR = join(import.meta.dirname, "..", "..", "supabase", "migrations");
+
+/** Migrations na ordem em que o Postgres as aplica (nome = timestamp). */
+function sqlConcatenado(): string {
+  const arquivos = readdirSync(DIR)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  expect(arquivos.length, "nenhuma migration encontrada").toBeGreaterThan(0);
+  return arquivos.map((f) => readFileSync(join(DIR, f), "utf8")).join("\n");
+}
+
+/**
+ * Corpo da ÚLTIMA definição da função — é ela que vale no banco, já que as
+ * anteriores foram substituídas por CREATE OR REPLACE.
+ */
+function corpoDaUltimaDefinicao(sql: string, fn: string): string {
+  const re = new RegExp(
+    String.raw`CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.` +
+      fn +
+      String.raw`\s*\([^)]*\)([\s\S]*?)\$\$;`,
+    "gi",
+  );
+  const todas = [...sql.matchAll(re)];
+  expect(todas.length, `função ${fn} não encontrada nas migrations`).toBeGreaterThan(0);
+  return todas[todas.length - 1][1];
+}
+
+const SQL = sqlConcatenado();
+
+describe("guardas de UPDATE nas migrations", () => {
+  const CASOS = [
+    {
+      fn: "companies_guard_owner_update",
+      colunas: ["status", "rejection_reason", "owner_id", "slug", "plan", "featured_until"],
+      porque:
+        "plan e featured_until decidem o ranking público (home-queries, /empresas, selos de plano): sem guarda, o dono compra destaque de graça",
+    },
+    {
+      fn: "products_guard_owner_update",
+      colunas: [
+        "moderation_status",
+        "moderation_reason",
+        "moderated_by",
+        "moderated_at",
+        "company_id",
+      ],
+      porque: "deixariam o dono aprovar o próprio produto ou movê-lo para outra empresa",
+    },
+  ];
+
+  for (const caso of CASOS) {
+    describe(caso.fn, () => {
+      const corpo = corpoDaUltimaDefinicao(SQL, caso.fn);
+
+      it("só libera quem é admin", () => {
+        expect(corpo).toMatch(/has_role\(\s*auth\.uid\(\)\s*,\s*'admin'\s*\)/);
+      });
+
+      it.each(caso.colunas)("bloqueia alteração de %s", (coluna) => {
+        const re = new RegExp(
+          String.raw`NEW\.` + coluna + String.raw`\s+IS\s+DISTINCT\s+FROM\s+OLD\.` + coluna,
+          "i",
+        );
+        expect(
+          corpo,
+          `${caso.fn} não protege "${coluna}". ${caso.porque}. Adicione o IF ... RAISE EXCEPTION numa migration nova.`,
+        ).toMatch(re);
+      });
+
+      it("roda como SECURITY DEFINER com search_path fixo", () => {
+        expect(corpo).toMatch(/SECURITY\s+DEFINER/i);
+        expect(corpo).toMatch(/SET\s+search_path\s*=\s*public/i);
+      });
+    });
+  }
+});
+
+describe("handle_new_user — geração do slug da empresa", () => {
+  const corpo = corpoDaUltimaDefinicao(SQL, "handle_new_user");
+
+  /**
+   * O bug: `lower(regexp_replace(unaccent_safe(nome), '[^a-z0-9]+', '-', 'g'))`.
+   * A classe `[^a-z0-9]` não inclui maiúsculas, então com o `lower()` por fora
+   * toda maiúscula era tratada como separador e apagada — "Brindes ABC" virava
+   * "rindes" e "ACME" virava "empresa". O slug é a URL pública da empresa.
+   */
+  it("minuscula ANTES de aplicar a classe [^a-z0-9]", () => {
+    expect(
+      corpo,
+      "o lower() tem de ficar DENTRO do regexp_replace; por fora, maiúsculas são apagadas do slug",
+    ).toMatch(/regexp_replace\(\s*lower\(/i);
+  });
+
+  it("não volta ao padrão quebrado de lower() por fora", () => {
+    expect(corpo).not.toMatch(/lower\(\s*regexp_replace\(/i);
+  });
+
+  it("trata colisão de slug no INSERT, não num SELECT antes dele", () => {
+    // `WHILE EXISTS (SELECT ...)` antes do INSERT é corrida: dois cadastros
+    // simultâneos passam os dois e o segundo derruba o signup.
+    expect(corpo).toMatch(/EXCEPTION\s+WHEN\s+unique_violation/i);
+  });
+
+  it("tem limite de tentativas para não girar para sempre", () => {
+    expect(corpo).toMatch(/counter\s*>\s*\d+/);
+  });
+});
+
+describe("buckets de storage", () => {
+  /**
+   * Regressão real: 40 policies em storage.objects referenciavam buckets por
+   * nome e o código subia arquivo em três deles, mas nenhuma migration criava
+   * bucket algum. Num banco novo o schema sobe "sem erro" e todo upload falha.
+   */
+  const referenciados = [
+    ...new Set(
+      [...SQL.matchAll(/bucket_id\s*=\s*'([a-z0-9-]+)'/gi)].map((m) => m[1].toLowerCase()),
+    ),
+  ];
+
+  it("há buckets referenciados por policy", () => {
+    expect(referenciados.length).toBeGreaterThan(0);
+  });
+
+  it.each(referenciados)("bucket %s é criado por alguma migration", (bucket) => {
+    const re = new RegExp(String.raw`'` + bucket + String.raw`'`, "i");
+    const criaBuckets = /INSERT\s+INTO\s+storage\.buckets[\s\S]*?;/gi;
+    const inserts = [...SQL.matchAll(criaBuckets)].map((m) => m[0]).join("\n");
+    expect(
+      inserts,
+      `o bucket "${bucket}" é usado em policy/código mas nenhuma migration o cria — todo upload nele falha num banco novo`,
+    ).toMatch(re);
+  });
+
+  it("nenhum bucket é público (as imagens são servidas pelo proxy /i assinado)", () => {
+    const inserts = [...SQL.matchAll(/INSERT\s+INTO\s+storage\.buckets[\s\S]*?;/gi)]
+      .map((m) => m[0])
+      .join("\n");
+    expect(inserts).not.toMatch(/,\s*true\s*,/);
+  });
+});
+
+describe("eixos de faceta", () => {
+  /**
+   * Dois problemas reais vindos de trabalho incremental:
+   *
+   * 1. O eixo "tipo" foi adicionado por uma migration POSTERIOR já com
+   *    `sort_order = 40`, valor que "data" usava. Com as consultas ordenando só
+   *    por sort_order, a ordem dos filtros ficava indefinida — o Postgres
+   *    devolve na ordem que quiser e ela muda entre execuções.
+   * 2. O mapa eixo -> caminho público existe em TRÊS lugares: a coluna
+   *    `facet_axes.hub_path`, a constante `FACET_AXIS_HUB` (que o app usa) e,
+   *    antes, uma segunda constante literal no sitemap. O teste trava a
+   *    divergência entre o código e o que as migrations semeiam.
+   */
+
+  /** Estado final de cada eixo: o seed, com os UPDATE posteriores aplicados. */
+  function eixosDasMigrations(): Map<string, { hubPath: string; sortOrder: number }> {
+    const eixos = new Map<string, { hubPath: string; sortOrder: number }>();
+
+    // Tuplas do seed: ('slug', 'Nome', '/caminho', 'titulo', 'descricao', N[, bool])
+    const tupla =
+      /\(\s*'([a-z]+)'\s*,\s*'[^']*'\s*,\s*'(\/[a-z0-9-]+)'\s*,[\s\S]*?,\s*(\d+)\s*(?:,\s*(?:true|false)\s*)?\)/gi;
+    for (const m of SQL.matchAll(tupla)) {
+      eixos.set(m[1].toLowerCase(), { hubPath: m[2], sortOrder: Number(m[3]) });
+    }
+
+    // UPDATE de ordem aplicado depois.
+    const upd =
+      /UPDATE\s+public\.facet_axes\s+SET\s+sort_order\s*=\s*(\d+)[\s\S]*?slug\s*=\s*'([a-z]+)'/gi;
+    for (const m of SQL.matchAll(upd)) {
+      const atual = eixos.get(m[2].toLowerCase());
+      if (atual) atual.sortOrder = Number(m[1]);
+    }
+    return eixos;
+  }
+
+  const EIXOS = eixosDasMigrations();
+
+  it("as migrations semeiam os eixos esperados", () => {
+    expect([...EIXOS.keys()].sort()).toEqual([...FACET_AXES].sort());
+  });
+
+  it.each([...FACET_AXES])("o hub_path de %s no banco casa com FACET_AXIS_HUB", (eixo) => {
+    const doBanco = EIXOS.get(eixo);
+    expect(doBanco, `eixo "${eixo}" não aparece no seed das migrations`).toBeDefined();
+    expect(
+      doBanco!.hubPath,
+      `facet_axes.hub_path de "${eixo}" divergiu de FACET_AXIS_HUB em src/lib/facets.ts`,
+    ).toBe(FACET_AXIS_HUB[eixo]);
+  });
+
+  it("nenhum par de eixos termina com o mesmo sort_order", () => {
+    const ordens = [...EIXOS.entries()].map(([slug, v]) => ({ slug, ordem: v.sortOrder }));
+    const repetidos = ordens.filter(
+      (a, _i, todos) => todos.filter((b) => b.ordem === a.ordem).length > 1,
+    );
+    expect(
+      repetidos.map((r) => `${r.slug}=${r.ordem}`),
+      "eixos com sort_order repetido deixam a ordem dos filtros indefinida",
+    ).toEqual([]);
+  });
+});
+
+describe("publicação realtime", () => {
+  /**
+   * Regressão real e silenciosa: três das cinco tabelas que o app assina via
+   * `postgres_changes` (notifications, conversations, messages) tinham
+   * `REPLICA IDENTITY FULL` configurado mas nunca entraram na publicação
+   * `supabase_realtime`. Sem estar na publicação, o Postgres não emite as
+   * mudanças: o `.subscribe()` conecta, não dá erro, e nada chega. O chat
+   * interno não recebia mensagem em tempo real.
+   *
+   * O teste lê as tabelas assinadas no próprio código-fonte, então uma
+   * subscrição nova sem a migration correspondente falha aqui.
+   */
+  const SRC = join(import.meta.dirname, "..");
+
+  function tabelasAssinadasNoCodigo(): string[] {
+    const encontradas = new Set<string>();
+    const andar = (dir: string) => {
+      for (const entrada of readdirSync(dir, { withFileTypes: true })) {
+        const caminho = join(dir, entrada.name);
+        if (entrada.isDirectory()) {
+          andar(caminho);
+        } else if (/\.(ts|tsx)$/.test(entrada.name) && !entrada.name.includes(".test.")) {
+          const conteudo = readFileSync(caminho, "utf8");
+          if (!conteudo.includes("postgres_changes")) continue;
+          for (const m of conteudo.matchAll(/table:\s*"([a-z_]+)"/g)) encontradas.add(m[1]);
+        }
+      }
+    };
+    andar(SRC);
+    return [...encontradas].sort();
+  }
+
+  const ASSINADAS = tabelasAssinadasNoCodigo();
+
+  it("há tabelas assinadas para verificar", () => {
+    expect(ASSINADAS.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it.each(ASSINADAS)("%s está na publicação supabase_realtime", (tabela) => {
+    const naPublicacao =
+      new RegExp(
+        String.raw`ALTER\s+PUBLICATION\s+supabase_realtime\s+ADD\s+TABLE\s+public\.` + tabela,
+        "i",
+      ).test(SQL) ||
+      // Forma com DO/IF e `format(... %I)`, usada para ser idempotente: a
+      // tabela aparece numa lista de nomes.
+      new RegExp(String.raw`'` + tabela + String.raw`'`).test(
+        [...SQL.matchAll(/FOREACH[\s\S]*?END \$\$;/g)].map((m) => m[0]).join("\n"),
+      );
+    expect(
+      naPublicacao,
+      `o código assina mudanças de "${tabela}" via postgres_changes, mas nenhuma migration a adiciona à publicação supabase_realtime — a subscrição conecta e nunca recebe evento`,
+    ).toBe(true);
+  });
+
+  it.each(ASSINADAS)("%s tem REPLICA IDENTITY FULL (necessário para filtro por coluna)", (t) => {
+    expect(SQL).toMatch(
+      new RegExp(
+        String.raw`ALTER\s+TABLE\s+public\.` + t + String.raw`\s+REPLICA\s+IDENTITY\s+FULL`,
+        "i",
+      ),
+    );
+  });
+});
+
+describe("RLS habilitada em toda tabela de public", () => {
+  const criadas = [
+    ...SQL.matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?"?([a-z_]+)"?/gi),
+  ].map((m) => m[1].toLowerCase());
+  const tabelas = [...new Set(criadas)];
+
+  it("há tabelas para verificar", () => {
+    expect(tabelas.length).toBeGreaterThan(10);
+  });
+
+  it.each(tabelas)("%s tem ENABLE ROW LEVEL SECURITY", (t) => {
+    const re = new RegExp(
+      String.raw`ALTER\s+TABLE\s+(?:public\.)?"?` +
+        t +
+        String.raw`"?\s+ENABLE\s+ROW\s+LEVEL\s+SECURITY`,
+      "i",
+    );
+    expect(SQL, `tabela "${t}" criada sem RLS habilitada`).toMatch(re);
+  });
+});

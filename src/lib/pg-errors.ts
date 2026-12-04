@@ -2,7 +2,10 @@
  * Mapeia códigos de erro do Postgres/Supabase para mensagens amigáveis em PT-BR.
  * Códigos referenciados vêm dos triggers/RPCs de segurança do banco.
  */
-export function pgErrorMessage(err: unknown, fallback = "Ocorreu um erro. Tente novamente."): string {
+export function pgErrorMessage(
+  err: unknown,
+  fallback = "Ocorreu um erro. Tente novamente.",
+): string {
   if (!err) return fallback;
   const e = err as { code?: string; message?: string; details?: string };
   const code = e.code ?? "";
@@ -25,6 +28,13 @@ export function pgErrorMessage(err: unknown, fallback = "Ocorreu um erro. Tente 
   if (code === "23514") return "Valor não atende às regras de validação.";
   // RLS
   if (/row-level security/i.test(msg)) return "Você não tem permissão para acessar este recurso.";
+
+  // Overflow numérico: sem isto o vendedor via "numeric field overflow" em
+  // inglês, direto do Postgres.
+  if (code === "22003") {
+    return "Valor numérico acima do limite permitido. Verifique preços e quantidades.";
+  }
+  if (code === "22P02") return "Formato de número inválido.";
 
   return msg || fallback;
 }

@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { withRetry } from "@/lib/fetch-retry";
 
-
 const PLACEHOLDER_SVG = `<?xml version="1.0"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <rect width="1200" height="630" fill="#0f172a"/>
@@ -48,7 +47,12 @@ export const Route = createFileRoute("/api/public/og/produto/$id")({
                 .from("product_images")
                 .select("url, product:products!inner(id, is_active, deleted_at, moderation_status)")
                 .eq("product_id", params.id)
-                .eq("is_primary", true)
+                // Ordenar em vez de exigir `is_primary = true`: cobre também
+                // linha legada sem primária (anteriores à migration que passou
+                // a garantir uma), e usa idx_product_images_primary_lookup.
+                .order("is_primary", { ascending: false })
+                .order("sort_order", { ascending: true })
+                .limit(1)
                 .maybeSingle();
               if (error) throw error;
               return data;
@@ -56,28 +60,28 @@ export const Route = createFileRoute("/api/public/og/produto/$id")({
             { retries: 1, timeoutMs: 3_000, totalBudgetMs: 6_000, label: "og.produto.select" },
           );
 
-          let path = (img as { url?: string } | null)?.url ?? null;
-          const prod = (img as { product?: { is_active: boolean; deleted_at: string | null; moderation_status: string } } | null)?.product;
+          const path = (img as { url?: string } | null)?.url ?? null;
+          const prod = (
+            img as {
+              product?: {
+                is_active: boolean;
+                deleted_at: string | null;
+                moderation_status: string;
+              };
+            } | null
+          )?.product;
 
-          if (!path) {
-            const any1 = await withRetry(
-              async () => {
-                const { data, error } = await supabaseAdmin
-                  .from("product_images")
-                  .select("url")
-                  .eq("product_id", params.id)
-                  .order("sort_order", { ascending: true })
-                  .limit(1)
-                  .maybeSingle();
-                if (error) throw error;
-                return data;
-              },
-              { retries: 1, timeoutMs: 3_000, totalBudgetMs: 5_000, label: "og.produto.fallback" },
-            );
-            path = (any1 as { url?: string } | null)?.url ?? null;
-          }
-
-          if (!path || !prod || !prod.is_active || prod.deleted_at || prod.moderation_status !== "approved") {
+          // O fallback que existia aqui era código morto: buscava só `url`,
+          // sem o embed de `products`, então `prod` continuava undefined e a
+          // guarda abaixo caía no placeholder de qualquer forma. Com a consulta
+          // já ordenada acima, ele também deixou de ser necessário.
+          if (
+            !path ||
+            !prod ||
+            !prod.is_active ||
+            prod.deleted_at ||
+            prod.moderation_status !== "approved"
+          ) {
             return placeholderResponse();
           }
 
@@ -92,7 +96,6 @@ export const Route = createFileRoute("/api/public/og/produto/$id")({
             { retries: 2, timeoutMs: 4_000, totalBudgetMs: 9_000, label: "og.produto.download" },
           );
 
-
           const bytes = new Uint8Array(await file.arrayBuffer());
           const type = file.type || "image/jpeg";
           const etag = `"${await sha1Hex(bytes)}"`;
@@ -102,7 +105,8 @@ export const Route = createFileRoute("/api/public/og/produto/$id")({
               status: 304,
               headers: {
                 ETag: etag,
-                "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
+                "Cache-Control":
+                  "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
                 "X-Robots-Tag": "noindex",
               },
             });
@@ -111,7 +115,8 @@ export const Route = createFileRoute("/api/public/og/produto/$id")({
             status: 200,
             headers: {
               "Content-Type": type,
-              "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
+              "Cache-Control":
+                "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
               "X-Content-Type-Options": "nosniff",
               "X-Robots-Tag": "noindex",
               ETag: etag,

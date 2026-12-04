@@ -14,6 +14,8 @@ const BASE = "https://brinde-gallery.lovable.app";
 const categoryQO = (slug: string) =>
   queryOptions({
     queryKey: ["category-meta", slug],
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("categories")
@@ -28,6 +30,8 @@ const categoryQO = (slug: string) =>
 const suppliersQO = (slug: string) =>
   queryOptions({
     queryKey: ["compare-suppliers", slug],
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("compare_suppliers_by_category", {
         _category_slug: slug,
@@ -86,7 +90,7 @@ export const Route = createFileRoute("/fornecedores/$slug")({
   notFoundComponent: () => (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="flex-1 grid place-items-center p-10">
+      <main id="conteudo" className="flex-1 grid place-items-center p-10">
         <p className="text-muted-foreground">Categoria não encontrada.</p>
       </main>
       <SiteFooter />
@@ -95,7 +99,7 @@ export const Route = createFileRoute("/fornecedores/$slug")({
   errorComponent: () => (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="flex-1 grid place-items-center p-10">
+      <main id="conteudo" className="flex-1 grid place-items-center p-10">
         <p className="text-muted-foreground">Não foi possível carregar o comparativo.</p>
       </main>
       <SiteFooter />
@@ -123,7 +127,8 @@ function SuppliersComparePage() {
           <header className="mt-6">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Trophy className="h-4 w-4 text-primary" />
-              Comparativo público — {suppliers.length} fornecedor{suppliers.length === 1 ? "" : "es"}
+              Comparativo público — {suppliers.length} fornecedor
+              {suppliers.length === 1 ? "" : "es"}
             </div>
             <h1 className="mt-2 text-3xl font-bold tracking-tight">
               Melhores fornecedores de {cat?.name}
@@ -190,7 +195,9 @@ function SuppliersComparePage() {
                             <span className="inline-flex items-center gap-1">
                               <Star className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" />
                               {Number(s.avg_rating).toFixed(1)}
-                              <span className="text-xs text-muted-foreground">({s.review_count})</span>
+                              <span className="text-xs text-muted-foreground">
+                                ({s.review_count})
+                              </span>
                             </span>
                           ) : (
                             <span className="text-xs text-muted-foreground">Sem avaliações</span>

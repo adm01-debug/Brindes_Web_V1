@@ -108,7 +108,10 @@
   --accent: oklch(0.75 0.16 55);
   --accent-foreground: oklch(0.16 0.02 250);
   --destructive: oklch(0.7 0.19 22);
-  --destructive-foreground: oklch(0.97 0.005 240);
+  /* Texto ESCURO sobre o vermelho claro: 6.66:1. Escurecer o fundo em vez
+     disso daria AA no texto (6.12:1) mas derrubaria o selo para 2.59:1
+     contra `--card`, sumindo com badge e selo de desconto na vitrine. */
+  --destructive-foreground: oklch(0.16 0.02 250);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.72 0.14 250);
@@ -152,11 +155,17 @@
   }
 }
 
-/* Foco visível consistente para navegação por teclado. */
-:focus-visible {
-  outline: 2px solid var(--color-ring, currentColor);
-  outline-offset: 2px;
-  border-radius: 4px;
+/* Foco visível consistente para navegação por teclado.
+   Dentro de @layer base para que as utilities dos componentes
+   (`focus-visible:ring-2` + `focus-visible:outline-none`) tenham precedência —
+   fora da layer esta regra vencia e desenhava outline em cima do ring.
+   Sem `border-radius`: ele quadrava botões redondos (voltar-ao-topo, favorito,
+   setas do lightbox) no foco por teclado; o outline já segue o raio nativo. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-ring, currentColor);
+    outline-offset: 2px;
+  }
 }
 
 /* Impressão: economiza tinta e oculta elementos interativos. */

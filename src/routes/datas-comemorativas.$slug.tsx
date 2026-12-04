@@ -24,6 +24,8 @@ type ListedProduct = {
 const dateQO = (slug: string) =>
   queryOptions({
     queryKey: ["commemorative-date", slug],
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<CommemorativeDate | null> => {
       const { data, error } = await supabase
         .from("commemorative_dates")
@@ -39,6 +41,8 @@ const dateQO = (slug: string) =>
 const dateProductsQO = (date: CommemorativeDate) =>
   queryOptions({
     queryKey: ["commemorative-date-products", date.id],
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<ListedProduct[]> => {
       // 1) Produtos explicitamente marcados para esta data
       const { data: tagged, error: taggedError } = await supabase
@@ -57,15 +61,23 @@ const dateProductsQO = (date: CommemorativeDate) =>
       if (taggedError) throw taggedError;
 
       const explicit = (tagged ?? [])
-        .map((row) => row.product as unknown as (ListedProduct & {
-          is_active: boolean;
-          deleted_at: string | null;
-          moderation_status: string;
-          company: { id: string; slug: string; name: string; status: string } | null;
-        }) | null)
+        .map(
+          (row) =>
+            row.product as unknown as
+              | (ListedProduct & {
+                  is_active: boolean;
+                  deleted_at: string | null;
+                  moderation_status: string;
+                  company: { id: string; slug: string; name: string; status: string } | null;
+                })
+              | null,
+        )
         .filter(
           (p): p is NonNullable<typeof p> =>
-            !!p && p.is_active && !p.deleted_at && p.moderation_status === "approved" &&
+            !!p &&
+            p.is_active &&
+            !p.deleted_at &&
+            p.moderation_status === "approved" &&
             p.company?.status === "approved",
         );
 
@@ -80,7 +92,6 @@ const dateProductsQO = (date: CommemorativeDate) =>
         _page_size: 12,
         // desambigua a sobrecarga da função no Postgres
         _state: null as unknown as undefined,
-
       });
 
       if (error) throw error;
@@ -201,7 +212,7 @@ export const Route = createFileRoute("/datas-comemorativas/$slug")({
   notFoundComponent: () => (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="mx-auto max-w-3xl px-4 py-16 text-center">
+      <main id="conteudo" className="mx-auto max-w-3xl px-4 py-16 text-center">
         <h1 className="text-2xl font-bold">Data não encontrada</h1>
         <p className="mt-2 text-muted-foreground">Veja o calendário completo de datas.</p>
         <Button asChild className="mt-6">

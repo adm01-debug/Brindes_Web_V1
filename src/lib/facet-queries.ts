@@ -22,7 +22,13 @@ export type FacetListedProduct = {
   video_url: string | null;
   min_order_quantity: number | null;
   price_tiers: { min_qty: number; max_qty: number | null; unit_price: number }[] | null;
-  company: { id: string; slug: string; name: string; plan?: string | null; featured_until?: string | null } | null;
+  company: {
+    id: string;
+    slug: string;
+    name: string;
+    plan?: string | null;
+    featured_until?: string | null;
+  } | null;
   images: { url: string; sort_order: number }[] | null;
 };
 
@@ -101,6 +107,8 @@ export type FacetProductsPage = {
 export const facetProductsQO = (termId: string, page = 1) =>
   queryOptions({
     queryKey: ["facet-products", termId, page],
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
     queryFn: async (): Promise<FacetProductsPage> => {
       const safePage = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
       const from = (safePage - 1) * FACET_PAGE_SIZE;
@@ -141,14 +149,18 @@ export const facetProductsQO = (termId: string, page = 1) =>
       }
       if (error) throw error;
 
-
       const items = (data ?? [])
-        .map((row) => (row as { product: unknown }).product as (FacetListedProduct & {
-          is_active: boolean;
-          deleted_at: string | null;
-          moderation_status: string;
-          company: (FacetListedProduct["company"] & { status: string }) | null;
-        }) | null)
+        .map(
+          (row) =>
+            (row as { product: unknown }).product as
+              | (FacetListedProduct & {
+                  is_active: boolean;
+                  deleted_at: string | null;
+                  moderation_status: string;
+                  company: (FacetListedProduct["company"] & { status: string }) | null;
+                })
+              | null,
+        )
         // Rede de segurança: se o PostgREST ignorar algum filtro embutido,
         // o produto ainda assim não vaza para a vitrine.
         .filter(
@@ -170,7 +182,6 @@ export const facetProductsQO = (termId: string, page = 1) =>
       };
     },
   });
-
 
 export type FacetTermCount = {
   term_id: string;

@@ -5,60 +5,105 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Package, Eye, Building2, Plus, ArrowRight, CheckCircle2, Clock, XCircle, AlertTriangle, MessageSquare, TrendingUp } from "lucide-react";
+import {
+  Package,
+  Eye,
+  Building2,
+  Plus,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  AlertTriangle,
+  MessageSquare,
+  TrendingUp,
+} from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts";
+import { useMyCompany } from "@/hooks/use-my-company";
 
 export const Route = createFileRoute("/_authenticated/painel/")({
   component: DashboardPage,
 });
 
 function DashboardPage() {
-  const { data: company } = useQuery({
-    queryKey: ["my-company"],
-    queryFn: async () => {
-      const { data } = await supabase.from("companies").select("*").maybeSingle();
-      return data;
-    },
-  });
+  const { data: company } = useMyCompany();
 
   const { data: stats } = useQuery({
     queryKey: ["dashboard-stats", company?.id],
     enabled: !!company?.id,
     queryFn: async () => {
-      const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
-      const [{ count: totalProducts }, { count: activeProducts }, { data: views }, { data: leads }, { count: newLeads }] = await Promise.all([
-        supabase.from("products").select("id", { count: "exact", head: true }).eq("company_id", company!.id).is("deleted_at", null),
-        supabase.from("products").select("id", { count: "exact", head: true }).eq("company_id", company!.id).eq("is_active", true).is("deleted_at", null),
-        supabase.from("product_views").select("viewed_at, products!inner(company_id)").eq("products.company_id", company!.id).gte("viewed_at", since).limit(5000),
-        supabase.from("leads").select("created_at").eq("company_id", company!.id).gte("created_at", since).limit(2000),
-        supabase.from("leads").select("id", { count: "exact", head: true }).eq("company_id", company!.id).eq("status", "new"),
-      ]);
-      // Build 30-day series
-      const days: Record<string, { date: string; views: number; leads: number }> = {};
-      for (let i = 29; i >= 0; i--) {
-        const d = new Date(Date.now() - i * 24 * 3600 * 1000).toISOString().slice(0, 10);
-        days[d] = { date: d, views: 0, leads: 0 };
-      }
-      views?.forEach((v: { viewed_at: string }) => {
-        const d = v.viewed_at.slice(0, 10);
-        if (days[d]) days[d].views++;
-      });
-      leads?.forEach((l: { created_at: string }) => {
-        const d = l.created_at.slice(0, 10);
-        if (days[d]) days[d].leads++;
-      });
+      // Agregação no banco, não no cliente.
+      //
+      // Antes esta função baixava até 5.000 linhas de `product_views` e 2.000
+      // de `leads` e contava em JavaScript — até 7.000 linhas trafegadas a cada
+      // abertura do painel para virarem 30 números. E os totais exibidos eram
+      // `views.length` e `leads.length`, ou seja TRUNCADOS pelos próprios
+      // `.limit()`: uma empresa com mais de 5.000 visualizações em 30 dias via
+      // exatamente "5.000", para sempre, sem saber que era um teto do código.
+      //
+      // A RPC `get_company_daily_series` devolve a série já agregada (e com os
+      // dias sem movimento preenchidos com zero), e os contadores de produto e
+      // de leads novos continuam como `count` exato, que é barato.
+      const [{ count: totalProducts }, { count: activeProducts }, { count: newLeads }, serieRes] =
+        await Promise.all([
+          supabase
+            .from("products")
+            .select("id", { count: "exact", head: true })
+            .eq("company_id", company!.id)
+            .is("deleted_at", null),
+          supabase
+            .from("products")
+            .select("id", { count: "exact", head: true })
+            .eq("company_id", company!.id)
+            .eq("is_active", true)
+            .is("deleted_at", null),
+          supabase
+            .from("leads")
+            .select("id", { count: "exact", head: true })
+            .eq("company_id", company!.id)
+            .eq("status", "new"),
+          supabase.rpc("get_company_daily_series", { _company_id: company!.id, _days: 30 }),
+        ]);
+
+      if (serieRes.error) throw serieRes.error;
+      const serie = serieRes.data ?? [];
+
       return {
         totalProducts: totalProducts ?? 0,
         activeProducts: activeProducts ?? 0,
-        totalViews: views?.length ?? 0,
-        totalLeads: leads?.length ?? 0,
+        totalViews: serie.reduce((acc, d) => acc + Number(d.views), 0),
+        totalLeads: serie.reduce((acc, d) => acc + Number(d.leads), 0),
         newLeads: newLeads ?? 0,
-        series: Object.values(days),
+        series: serie.map((d) => ({
+          date: d.day,
+          views: Number(d.views),
+          leads: Number(d.leads),
+        })),
       };
     },
   });
 
+  /**
+   * Totais ACUMULADOS, da materialized view `mv_company_stats`.
+   *
+   * Os cartões acima são de 30 dias, calculados ao vivo. Estes são de toda a
+   * vida da empresa e vêm de um snapshot que o cron atualiza a cada 30 min —
+   * até aqui a view era atualizada 48 vezes por dia e NINGUÉM lia (`
+   * get_company_stats` não tinha nenhum call site). Em vez de descartar o
+   * trabalho, ele passa a mostrar o que de fato mede, com a hora do snapshot
+   * exposta para o número não parecer ao vivo.
+   */
+  const { data: totais } = useQuery({
+    queryKey: ["company-stats-mv", company?.slug],
+    enabled: !!company?.slug && company?.status === "approved",
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_company_stats", { _slug: company!.slug });
+      if (error) throw error;
+      return data?.[0] ?? null;
+    },
+  });
 
   if (!company) return null;
 
@@ -94,7 +139,8 @@ function DashboardPage() {
           </div>
           {company.status === "pending" && (
             <p className="text-sm text-muted-foreground sm:max-w-md sm:text-right">
-              Sua empresa está em análise. Assim que aprovada, seu perfil e produtos ficarão visíveis no portal público.
+              Sua empresa está em análise. Assim que aprovada, seu perfil e produtos ficarão
+              visíveis no portal público.
             </p>
           )}
           {company.status === "approved" && (
@@ -108,30 +154,84 @@ function DashboardPage() {
       </Card>
 
       {/* Rejection reason banner */}
-      {(company.status === "rejected" || company.status === "suspended") && company.rejection_reason && (
-        <Alert variant="destructive">
-          <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>
-            {company.status === "rejected" ? "Cadastro rejeitado" : "Empresa suspensa"}
-          </AlertTitle>
-          <AlertDescription className="mt-2 space-y-3">
-            <p><strong>Motivo:</strong> {company.rejection_reason}</p>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" asChild>
-                <Link to="/painel/perfil">Ajustar perfil e reenviar</Link>
-              </Button>
-            </div>
-          </AlertDescription>
-        </Alert>
-      )}
+      {(company.status === "rejected" || company.status === "suspended") &&
+        company.rejection_reason && (
+          <Alert variant="destructive">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertTitle>
+              {company.status === "rejected" ? "Cadastro rejeitado" : "Empresa suspensa"}
+            </AlertTitle>
+            <AlertDescription className="mt-2 space-y-3">
+              <p>
+                <strong>Motivo:</strong> {company.rejection_reason}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" asChild>
+                  <Link to="/painel/perfil">Ajustar perfil e reenviar</Link>
+                </Button>
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
 
       {/* Stats */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Produtos ativos" value={stats?.activeProducts ?? 0} icon={<Package className="h-4 w-4" />} />
-        <StatCard label="Visualizações (30d)" value={stats?.totalViews ?? 0} icon={<Eye className="h-4 w-4" />} />
-        <StatCard label="Leads (30d)" value={stats?.totalLeads ?? 0} icon={<MessageSquare className="h-4 w-4" />} />
-        <StatCard label="Leads não lidos" value={stats?.newLeads ?? 0} icon={<TrendingUp className="h-4 w-4" />} highlight={!!stats?.newLeads} />
+        <StatCard
+          label="Produtos ativos"
+          value={stats?.activeProducts ?? 0}
+          icon={<Package className="h-4 w-4" />}
+        />
+        <StatCard
+          label="Visualizações (30d)"
+          value={stats?.totalViews ?? 0}
+          icon={<Eye className="h-4 w-4" />}
+        />
+        <StatCard
+          label="Leads (30d)"
+          value={stats?.totalLeads ?? 0}
+          icon={<MessageSquare className="h-4 w-4" />}
+        />
+        <StatCard
+          label="Leads não lidos"
+          value={stats?.newLeads ?? 0}
+          icon={<TrendingUp className="h-4 w-4" />}
+          highlight={!!stats?.newLeads}
+        />
       </div>
+
+      {totais && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Desde o início</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Snapshot atualizado a cada 30 minutos
+              {totais.refreshed_at
+                ? ` — última vez às ${new Date(totais.refreshed_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
+                : ""}
+              .
+            </p>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <p className="text-sm text-muted-foreground">Visualizações totais</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums">{totais.total_views ?? 0}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Pedidos de orçamento totais</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums">{totais.leads_total ?? 0}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Produtos publicados</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums">
+                {totais.products_approved ?? 0}
+                <span className="ml-1 text-sm font-normal text-muted-foreground">
+                  de {totais.products_total ?? 0}
+                </span>
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Chart */}
       {company.status === "approved" && stats && (
@@ -155,8 +255,16 @@ function DashboardPage() {
                       <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="hsl(var(--accent-foreground))" stopOpacity={0.4} />
-                      <stop offset="100%" stopColor="hsl(var(--accent-foreground))" stopOpacity={0} />
+                      <stop
+                        offset="0%"
+                        stopColor="hsl(var(--accent-foreground))"
+                        stopOpacity={0.4}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="hsl(var(--accent-foreground))"
+                        stopOpacity={0}
+                      />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
@@ -166,17 +274,33 @@ function DashboardPage() {
                     className="text-xs"
                     stroke="hsl(var(--muted-foreground))"
                   />
-                  <YAxis allowDecimals={false} className="text-xs" stroke="hsl(var(--muted-foreground))" width={30} />
+                  <YAxis
+                    allowDecimals={false}
+                    className="text-xs"
+                    stroke="hsl(var(--muted-foreground))"
+                    width={30}
+                  />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Area type="monotone" dataKey="views" stroke="hsl(var(--primary))" fill="url(#gv)" strokeWidth={2} />
-                  <Area type="monotone" dataKey="leads" stroke="hsl(var(--accent-foreground))" fill="url(#gl)" strokeWidth={2} />
+                  <Area
+                    type="monotone"
+                    dataKey="views"
+                    stroke="hsl(var(--primary))"
+                    fill="url(#gv)"
+                    strokeWidth={2}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="leads"
+                    stroke="hsl(var(--accent-foreground))"
+                    fill="url(#gl)"
+                    strokeWidth={2}
+                  />
                 </AreaChart>
               </ResponsiveContainer>
             </ChartContainer>
           </CardContent>
         </Card>
       )}
-
 
       {/* Actions */}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -205,7 +329,8 @@ function DashboardPage() {
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
-              Uma página de empresa completa converte muito mais. Adicione logo, banner, contatos e descrição.
+              Uma página de empresa completa converte muito mais. Adicione logo, banner, contatos e
+              descrição.
             </p>
             <Button variant="outline" className="mt-4" asChild>
               <Link to="/painel/perfil">Editar perfil</Link>
@@ -217,7 +342,17 @@ function DashboardPage() {
   );
 }
 
-function StatCard({ label, value, icon, highlight }: { label: string; value: number; icon: React.ReactNode; highlight?: boolean }) {
+function StatCard({
+  label,
+  value,
+  icon,
+  highlight,
+}: {
+  label: string;
+  value: number;
+  icon: React.ReactNode;
+  highlight?: boolean;
+}) {
   return (
     <Card className={highlight ? "border-primary/50 bg-primary/5" : undefined}>
       <CardContent className="p-5">
@@ -230,4 +365,3 @@ function StatCard({ label, value, icon, highlight }: { label: string; value: num
     </Card>
   );
 }
-

@@ -9,7 +9,6 @@ import { AddToQuoteCartButton } from "@/components/add-to-quote-cart-button";
 import { PlanBadge, type CompanyPlan } from "@/components/plan-badge";
 import { lowestTierPrice, normalizeTiers } from "@/lib/price-tiers";
 
-
 type Product = {
   id: string;
   name: string;
@@ -26,19 +25,28 @@ type Product = {
   video_url?: string | null;
   /** Faixas de preço por quantidade — quando existem, o card mostra "a partir de". */
   price_tiers?: { min_qty: number; max_qty: number | null; unit_price: number }[] | null;
-  company:
-    | { id: string; slug: string; name: string; plan?: CompanyPlan | null; featured_until?: string | null }
-    | null;
+  company: {
+    id: string;
+    slug: string;
+    name: string;
+    plan?: CompanyPlan | null;
+    featured_until?: string | null;
+  } | null;
   images: { url: string; sort_order: number }[] | null;
 };
-
 
 /**
  * @param priority Marca o card como candidato a LCP (primeiras posições da
  * grade, acima da dobra): carrega a imagem com prioridade alta em vez de lazy.
  * Use em no máximo ~4 cards por página — prioridade em tudo é prioridade em nada.
  */
-export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
+export function ProductCard({
+  product,
+  priority = false,
+}: {
+  product: Product;
+  priority?: boolean;
+}) {
   // `toSorted`/cópia: `.sort()` mutaria o array vindo do cache do TanStack
   // Query, reordenando dados compartilhados por outros componentes.
   const rawUrl = product.images
@@ -49,8 +57,6 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   const imgUrl = mediaUrl("product-images", rawUrl, 400);
   // Variantes responsivas: o navegador baixa só o tamanho que vai exibir.
   const imgSrcSet = mediaSrcSet("product-images", rawUrl);
-
-
 
   // Preço promocional só é considerado válido quando existe, é positivo e
   // realmente menor que o preço base — evita "descontos" negativos por dado sujo.
@@ -76,7 +82,6 @@ export function ProductCard({ product, priority = false }: { product: Product; p
         ? "Sob consulta"
         : formatBRL(hasPromo ? product.promo_price! : product.price);
 
-
   return (
     <Card className="group relative h-full overflow-hidden transition-all hover:border-primary/50 hover:shadow-md">
       <Link to="/produto/$id" params={{ id: product.id }} className="block">
@@ -98,7 +103,6 @@ export function ProductCard({ product, priority = false }: { product: Product; p
               decoding="async"
               className="h-full w-full object-cover transition-transform group-hover:scale-105"
             />
-
           ) : (
             <div className="flex h-full w-full items-center justify-center text-muted-foreground">
               <Package className="h-10 w-10" />
@@ -116,7 +120,10 @@ export function ProductCard({ product, priority = false }: { product: Product; p
           </div>
           {product.company && (
             <div className="absolute left-2 top-2">
-              <PlanBadge plan={product.company.plan} featuredUntil={product.company.featured_until} />
+              <PlanBadge
+                plan={product.company.plan}
+                featuredUntil={product.company.featured_until}
+              />
             </div>
           )}
           <div className="absolute bottom-2 left-2 flex flex-wrap gap-1">

@@ -9,7 +9,13 @@ import { Check } from "lucide-react";
 export const MAX_SEARCH_FACETS = 6;
 
 type AxisRow = { id: string; slug: string; name: string; sort_order: number | null };
-type TermRow = { id: string; axis_id: string; slug: string; name: string; sort_order: number | null };
+type TermRow = {
+  id: string;
+  axis_id: string;
+  slug: string;
+  name: string;
+  sort_order: number | null;
+};
 
 export type SearchFacetFilterProps = {
   /** Slugs de termos atualmente selecionados (vêm da URL). */
@@ -34,7 +40,10 @@ export function SearchFacetFilter({ selected, onChange, className }: SearchFacet
           .select("id, slug, name, sort_order")
           .eq("is_active", true)
           .neq("slug", "categoria")
-          .order("sort_order", { ascending: true }),
+          // `slug` desempata: dois eixos já ficaram com o mesmo sort_order, e
+          // ordenar só por ele deixava a ordem dos filtros indefinida.
+          .order("sort_order", { ascending: true })
+          .order("slug", { ascending: true }),
         supabase
           .from("facet_terms")
           .select("id, axis_id, slug, name, sort_order")
@@ -111,7 +120,12 @@ export function SearchFacetFilter({ selected, onChange, className }: SearchFacet
                   {active && <Check className="h-3 w-3" aria-hidden="true" />}
                   {term.name}
                   {typeof counts?.[term.slug] === "number" && counts[term.slug] > 0 && (
-                    <span className={cn("tabular-nums", active ? "opacity-80" : "text-muted-foreground")}>
+                    <span
+                      className={cn(
+                        "tabular-nums",
+                        active ? "opacity-80" : "text-muted-foreground",
+                      )}
+                    >
                       ({counts[term.slug]})
                     </span>
                   )}

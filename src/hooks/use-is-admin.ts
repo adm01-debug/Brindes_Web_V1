@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { adminGateLoading } from "@/lib/admin-gate";
 
 export function useIsAdmin() {
   const { user, loading } = useAuth();
-  return useQuery({
+  const query = useQuery({
     queryKey: ["is-admin", user?.id],
     enabled: !loading && !!user?.id,
     queryFn: async () => {
@@ -17,4 +18,19 @@ export function useIsAdmin() {
     },
     staleTime: 60_000,
   });
+
+  return {
+    ...query,
+    /**
+     * `isLoading` corrigido. O do react-query vale false para query
+     * DESABILITADA, e esta fica desabilitada enquanto o `useAuth` resolve a
+     * sessão — o que fazia as seis rotas do painel admin expulsarem o admin
+     * para /painel no primeiro render. Ver src/lib/admin-gate.ts.
+     */
+    isLoading: adminGateLoading({
+      authLoading: loading,
+      hasUser: !!user?.id,
+      queryPending: query.isPending,
+    }),
+  };
 }

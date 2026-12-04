@@ -8,9 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getSignedUrl, uploadFile, slugify } from "@/lib/portal";
+import { getSignedUrl, uploadFile } from "@/lib/portal";
 import { pgErrorMessage } from "@/lib/pg-errors";
+import { companySchema } from "@/lib/schemas";
 import { Building2, Loader2, Upload, ImageIcon } from "lucide-react";
+import { useMyCompany } from "@/hooks/use-my-company";
 
 export const Route = createFileRoute("/_authenticated/painel/perfil")({
   component: PerfilPage,
@@ -18,13 +20,7 @@ export const Route = createFileRoute("/_authenticated/painel/perfil")({
 
 function PerfilPage() {
   const qc = useQueryClient();
-  const { data: company, isLoading } = useQuery({
-    queryKey: ["my-company"],
-    queryFn: async () => {
-      const { data } = await supabase.from("companies").select("*").maybeSingle();
-      return data;
-    },
-  });
+  const { data: company, isLoading } = useMyCompany();
 
   const [saving, setSaving] = useState(false);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
@@ -35,16 +31,23 @@ function PerfilPage() {
     if (company?.banner_url) getSignedUrl("company-assets", company.banner_url).then(setBannerUrl);
   }, [company?.logo_url, company?.banner_url]);
 
-  if (isLoading || !company) return <div className="mx-auto max-w-3xl h-64 animate-pulse rounded-lg bg-muted" />;
+  if (isLoading || !company)
+    return <div className="mx-auto max-w-3xl h-64 animate-pulse rounded-lg bg-muted" />;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSaving(true);
     const form = new FormData(e.currentTarget);
     const name = String(form.get("name") ?? "").trim();
+    // O slug NAO vai no update: ele e a URL publica da empresa e e imutavel por
+    // design — a trigger `companies_guard_owner_update` rejeita qualquer
+    // alteracao. Envia-lo aqui, recalculado a partir do nome, fazia o salvar
+    // falhar com "Alteracao de slug nao permitida" sempre que o slug gravado
+    // divergisse do nome: era o caso de praticamente toda empresa, por causa do
+    // bug de geracao de slug no cadastro, e tambem de qualquer empresa com
+    // sufixo de desduplicacao (`nome-1`).
     const updates = {
       name,
-      slug: slugify(name) || company.slug,
       tagline: String(form.get("tagline") ?? "").trim() || null,
       description: String(form.get("description") ?? "").trim() || null,
       email: String(form.get("email") ?? "").trim() || null,
@@ -58,10 +61,40 @@ function PerfilPage() {
       state: String(form.get("state") ?? "").trim() || null,
       cnpj: String(form.get("cnpj") ?? "").trim() || null,
     };
+    // Validação no cliente antes de chegar ao banco. Este formulário era o
+    // único que salvava sem nenhuma: e-mail inválido, nome de 1 caractere ou
+    // `javascript:` no site viravam erro do Postgres em inglês — ou passavam.
+    const validado = companySchema.safeParse(updates);
+    if (!validado.success) {
+      setSaving(false);
+      return toast.error(validado.error.issues[0]?.message ?? "Dados inválidos.");
+    }
+
     const { error } = await supabase.from("companies").update(updates).eq("id", company.id);
+    if (error) {
+      setSaving(false);
+      return toast.error(pgErrorMessage(error));
+    }
+
+    // Reenvio à análise. O banner do dashboard oferece "Ajustar perfil e
+    // reenviar", mas salvar o perfil não mudava `status` — a trigger
+    // `companies_guard_owner_update` bloqueia isso, com razão. A RPC
+    // `request_company_remoderation` faz só 'rejected' -> 'pending'.
+    let reenviado = false;
+    if (company.status === "rejected") {
+      const { error: reErr } = await supabase.rpc("request_company_remoderation");
+      if (reErr) toast.error(pgErrorMessage(reErr, "Não foi possível reenviar para análise"));
+      else reenviado = true;
+    }
+
     setSaving(false);
-    if (error) return toast.error(pgErrorMessage(error));
-    toast.success("Perfil atualizado!");
+    if (reenviado) {
+      toast.success("Perfil atualizado e empresa reenviada para análise!", {
+        description: "A curadoria revisa em até 24 horas úteis.",
+      });
+    } else {
+      toast.success("Perfil atualizado!");
+    }
     qc.invalidateQueries({ queryKey: ["my-company"] });
   };
 
@@ -93,6 +126,19 @@ function PerfilPage() {
         <p className="mt-1 text-muted-foreground">
           Essas informações aparecem na sua página pública.
         </p>
+        {/* O endereço público é derivado do nome no cadastro e é fixo: mudá-lo
+            quebraria links já compartilhados e o que o Google indexou. Mostrar
+            aqui evita que o vendedor procure onde editar algo que não muda. */}
+        <p className="mt-2 text-sm text-muted-foreground">
+          Endereço público:{" "}
+          <a
+            href={`/empresa/${company.slug}`}
+            className="font-medium text-foreground underline underline-offset-2"
+          >
+            /empresa/{company.slug}
+          </a>{" "}
+          <span className="text-xs">(fixo — fale com o suporte para alterar)</span>
+        </p>
       </div>
 
       {/* Images */}
@@ -120,35 +166,91 @@ function PerfilPage() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <Card>
-          <CardHeader><CardTitle className="text-base">Informações principais</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="text-base">Informações principais</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-4">
-            <Field label="Nome da empresa" name="name" defaultValue={company.name} required maxLength={120} />
-            <Field label="Slogan / tagline" name="tagline" defaultValue={company.tagline ?? ""} maxLength={160} />
-            <TextField label="Descrição" name="description" defaultValue={company.description ?? ""} rows={5} />
+            <Field
+              label="Nome da empresa"
+              name="name"
+              defaultValue={company.name}
+              required
+              maxLength={120}
+            />
+            <Field
+              label="Slogan / tagline"
+              name="tagline"
+              defaultValue={company.tagline ?? ""}
+              maxLength={160}
+            />
+            <TextField
+              label="Descrição"
+              name="description"
+              defaultValue={company.description ?? ""}
+              rows={5}
+            />
             <div className="grid grid-cols-2 gap-3">
               <Field label="Cidade" name="city" defaultValue={company.city ?? ""} />
-              <Field label="Estado (UF)" name="state" defaultValue={company.state ?? ""} maxLength={2} />
+              <Field
+                label="Estado (UF)"
+                name="state"
+                defaultValue={company.state ?? ""}
+                maxLength={2}
+              />
             </div>
             <Field label="CNPJ" name="cnpj" defaultValue={company.cnpj ?? ""} />
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="text-base">Contato</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="text-base">Contato</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-4">
             <Field label="E-mail" name="email" type="email" defaultValue={company.email ?? ""} />
             <Field label="Telefone" name="phone" defaultValue={company.phone ?? ""} />
-            <Field label="WhatsApp (com DDD, apenas números)" name="whatsapp" defaultValue={company.whatsapp ?? ""} placeholder="11999999999" />
-            <Field label="Site" name="website" type="url" defaultValue={company.website ?? ""} placeholder="https://" />
+            <Field
+              label="WhatsApp (com DDD, apenas números)"
+              name="whatsapp"
+              defaultValue={company.whatsapp ?? ""}
+              placeholder="11999999999"
+            />
+            <Field
+              label="Site"
+              name="website"
+              type="url"
+              defaultValue={company.website ?? ""}
+              placeholder="https://"
+            />
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="text-base">Redes sociais</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="text-base">Redes sociais</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-4">
-            <Field label="Instagram (URL)" name="instagram" type="url" defaultValue={company.instagram ?? ""} placeholder="https://instagram.com/..." />
-            <Field label="Facebook (URL)" name="facebook" type="url" defaultValue={company.facebook ?? ""} placeholder="https://facebook.com/..." />
-            <Field label="LinkedIn (URL)" name="linkedin" type="url" defaultValue={company.linkedin ?? ""} placeholder="https://linkedin.com/..." />
+            <Field
+              label="Instagram (URL)"
+              name="instagram"
+              type="url"
+              defaultValue={company.instagram ?? ""}
+              placeholder="https://instagram.com/..."
+            />
+            <Field
+              label="Facebook (URL)"
+              name="facebook"
+              type="url"
+              defaultValue={company.facebook ?? ""}
+              placeholder="https://facebook.com/..."
+            />
+            <Field
+              label="LinkedIn (URL)"
+              name="linkedin"
+              type="url"
+              defaultValue={company.linkedin ?? ""}
+              placeholder="https://linkedin.com/..."
+            />
           </CardContent>
         </Card>
 
@@ -200,9 +302,17 @@ function ImageUploader({
     <div>
       <Label className="mb-2 block">{label}</Label>
       <div className="flex items-center gap-4">
-        <div className={`overflow-hidden rounded-lg border bg-muted flex items-center justify-center text-muted-foreground ${aspectClass}`}>
+        <div
+          className={`overflow-hidden rounded-lg border bg-muted flex items-center justify-center text-muted-foreground ${aspectClass}`}
+        >
           {currentUrl ? (
-            <img loading="lazy" decoding="async" src={currentUrl} alt="" className="h-full w-full object-cover" />
+            <img
+              loading="lazy"
+              decoding="async"
+              src={currentUrl}
+              alt=""
+              className="h-full w-full object-cover"
+            />
           ) : (
             fallback
           )}

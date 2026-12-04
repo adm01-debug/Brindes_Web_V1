@@ -11,6 +11,7 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { FACET_AXIS_HUB } from "@/lib/facets";
 
 export const SITE_URL = "https://brinde-gallery.lovable.app";
 
@@ -59,11 +60,9 @@ export function urlset(entries: string[], withImages = false): string {
 
 /** Cliente publishable server-side: leituras públicas, sem sessão. */
 export function sitemapSupabase() {
-  return createClient<Database>(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_PUBLISHABLE_KEY!,
-    { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } },
-  );
+  return createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+  });
 }
 
 /**
@@ -138,15 +137,19 @@ export const STATIC_ROUTES: Array<{ path: string; changefreq: string; priority: 
 ];
 
 /**
- * Mapa eixo -> hub público. Um eixo novo só entra no sitemap depois de
- * ganhar rota, evitando 404 indexado.
+ * Mapa eixo -> hub público, para o sitemap.
+ *
+ * Derivado de `FACET_AXIS_HUB` (src/lib/facets.ts), que é a fonte única, para
+ * os dois não divergirem — era literal duplicado antes. O eixo `categoria` é
+ * omitido de propósito: as URLs de categoria vêm da tabela `categories`, em
+ * outro trecho do sitemap, e listá-las aqui as duplicaria.
+ *
+ * Um eixo novo só entra no sitemap depois de ganhar rota, evitando 404
+ * indexado — e é `FACET_AXIS_HUB` que registra isso.
  */
-export const FACET_AXIS_PATH: Record<string, string> = {
-  evento: "/brindes-por-evento",
-  publico: "/brindes-por-publico-alvo",
-  data: "/brindes-por-data",
-  tipo: "/tipos-de-brinde",
-};
+export const FACET_AXIS_PATH: Record<string, string> = Object.fromEntries(
+  Object.entries(FACET_AXIS_HUB).filter(([eixo]) => eixo !== "categoria"),
+) as Record<string, string>;
 
 /** Espelha FACET_PAGE_SIZE de src/lib/facet-queries.ts (24 itens/página). */
 export const FACET_PAGE_SIZE = 24;

@@ -36,13 +36,19 @@ function clearLocal(): void {
   }
 }
 
-async function fetchRemote(userId: string): Promise<string[]> {
+/**
+ * Lê os favoritos do servidor. Devolve `null` em caso de erro — e não lista
+ * vazia: a diferença importa, porque "não consegui ler" não pode ser
+ * confundido com "o usuário não tem favoritos" na hora de decidir se é seguro
+ * apagar a cópia local.
+ */
+async function fetchRemote(userId: string): Promise<string[] | null> {
   const { data, error } = await supabase
     .from("favorites")
     .select("product_id")
     .eq("user_id", userId)
     .not("product_id", "is", null);
-  if (error || !data) return [];
+  if (error || !data) return null;
   return data.map((r) => r.product_id as string).filter(Boolean);
 }
 
@@ -62,27 +68,74 @@ export function useFavorites() {
         setHydrated(true);
         return;
       }
-      // Autenticado: migra localStorage → remoto (uma vez por sessão de user)
+      // Autenticado: migra localStorage -> remoto (uma vez por sessão de user).
+      //
+      // Duas correções em relação à versão anterior, que juntas causavam perda
+      // de dados garantida:
+      //
+      // 1. O `upsert(..., { onConflict: "user_id,product_id" })` falhava
+      //    SEMPRE. Os índices únicos de `favorites` são PARCIAIS
+      //    (`WHERE product_id IS NOT NULL`, porque a tabela também guarda
+      //    favorito de empresa), e o Postgres não infere ON CONFLICT a partir
+      //    de índice parcial — devolve 42P10. Além disso a tabela só concede
+      //    SELECT, INSERT e DELETE ao papel `authenticated`: um upsert que
+      //    precise atualizar linha seria negado de todo jeito. Agora lemos o
+      //    que já existe no servidor e inserimos apenas o que falta, com
+      //    INSERT simples.
+      //
+      // 2. O `clearLocal()` rodava fora de qualquer verificação de erro. Com o
+      //    upsert falhando, o efeito era: usuário faz login, os favoritos que
+      //    ele juntou antes de se cadastrar são APAGADOS do localStorage e
+      //    nunca chegam ao servidor. Agora o local só é apagado depois de
+      //    confirmar que o servidor tem tudo.
       if (migratedFor.current !== user.id) {
         migratedFor.current = user.id;
         const local = readLocal();
         if (local.length > 0) {
-          const rows = local.map((pid) => ({ user_id: user.id, product_id: pid }));
-          await supabase.from("favorites").upsert(rows, { onConflict: "user_id,product_id", ignoreDuplicates: true });
-          clearLocal();
+          const jaNoServidor = await fetchRemote(user.id);
+          if (jaNoServidor === null) {
+            // Não deu para ler: não arrisca apagar o local. Tenta na próxima.
+            migratedFor.current = null;
+          } else {
+            const faltando = local.filter((pid) => !jaNoServidor.includes(pid));
+            let migrou = true;
+            if (faltando.length > 0) {
+              const { error } = await supabase
+                .from("favorites")
+                .insert(faltando.map((pid) => ({ user_id: user.id, product_id: pid })));
+              // 23505 = outra aba inseriu entre a leitura e a escrita. O dado
+              // está lá, então é sucesso para o nosso propósito.
+              migrou = !error || error.code === "23505";
+            }
+            if (migrou) clearLocal();
+            else migratedFor.current = null;
+          }
         }
       }
       const remote = await fetchRemote(user.id);
       if (!cancelled) {
-        setIds(remote);
+        // Falha de leitura mantém o que já estava na tela em vez de esvaziar a
+        // lista de favoritos do usuário.
+        if (remote !== null) setIds(remote);
         setHydrated(true);
         window.dispatchEvent(new CustomEvent(EVENT));
       }
     }
     load();
 
+    // Mantém todas as instâncias do hook em sincronia. Antes isto só valia
+    // para visitante anônimo (`if (!user)`), então com o usuário logado o
+    // contador do cabeçalho, a página /favoritos e os botões de cada card
+    // divergiam até um recarregamento: favoritar num card não atualizava o
+    // resto da tela.
     const sync = () => {
-      if (!user) setIds(readLocal());
+      if (!user) {
+        setIds(readLocal());
+        return;
+      }
+      fetchRemote(user.id).then((remote) => {
+        if (!cancelled && remote !== null) setIds(remote);
+      });
     };
     window.addEventListener(EVENT, sync);
     window.addEventListener("storage", sync);

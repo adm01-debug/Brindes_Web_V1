@@ -1,5 +1,10 @@
 User-agent: *
 Allow: /
+# As imagens de preview (og:image) de produto e empresa moram sob /api/, que o
+# Disallow abaixo bloqueia. Sem este Allow mais específico, o crawler do
+# Google, do Facebook e do WhatsApp não busca a imagem e todo link
+# compartilhado do portal aparece sem thumbnail.
+Allow: /api/public/og/
 Disallow: /painel
 Disallow: /painel/*
 Disallow: /auth

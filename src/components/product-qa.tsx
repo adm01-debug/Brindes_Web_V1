@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { pgErrorMessage } from "@/lib/pg-errors";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -28,7 +29,11 @@ interface Props {
 const MAX_QUESTION = 1000;
 
 function fmt(d: string) {
-  return new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+  return new Date(d).toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 export function ProductQA({ productId, companyId, productName }: Props) {
@@ -54,7 +59,8 @@ export function ProductQA({ productId, companyId, productName }: Props) {
   const askMutation = useMutation({
     mutationFn: async (question: string) => {
       if (!user) throw new Error("Faça login para perguntar.");
-      const askerName = (user.user_metadata?.full_name as string) || user.email?.split("@")[0] || "Usuário";
+      const askerName =
+        (user.user_metadata?.full_name as string) || user.email?.split("@")[0] || "Usuário";
       const { error } = await supabase.from("product_questions").insert({
         product_id: productId,
         company_id: companyId,
@@ -69,7 +75,10 @@ export function ProductQA({ productId, companyId, productName }: Props) {
       toast.success("Pergunta enviada! Ela aparecerá após aprovação do vendedor.");
       qc.invalidateQueries({ queryKey: ["product-qa", productId] });
     },
-    onError: (e: Error) => toast.error(e.message || "Erro ao enviar pergunta."),
+    // `pgErrorMessage` traduz código do Postgres (42501 de RLS virava
+    // "new row violates row-level security policy" na cara do visitante) e
+    // repassa a mensagem quando o erro é nosso, sem `code`.
+    onError: (e) => toast.error(pgErrorMessage(e, "Erro ao enviar pergunta.")),
   });
 
   const canSubmit = text.trim().length >= 5 && text.trim().length <= MAX_QUESTION;
@@ -78,7 +87,9 @@ export function ProductQA({ productId, companyId, productName }: Props) {
     <section className="mt-12" aria-labelledby="qa-title">
       <div className="flex items-center gap-2 mb-4">
         <MessageSquare className="h-5 w-5 text-primary" />
-        <h2 id="qa-title" className="text-xl font-semibold">Perguntas e respostas</h2>
+        <h2 id="qa-title" className="text-xl font-semibold">
+          Perguntas e respostas
+        </h2>
         {questions.length > 0 && (
           <span className="text-sm text-muted-foreground">({questions.length})</span>
         )}
@@ -100,7 +111,9 @@ export function ProductQA({ productId, companyId, productName }: Props) {
                 disabled={askMutation.isPending}
               />
               <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>{text.trim().length}/{MAX_QUESTION} caracteres</span>
+                <span>
+                  {text.trim().length}/{MAX_QUESTION} caracteres
+                </span>
                 <Button
                   size="sm"
                   onClick={() => askMutation.mutate(text)}
@@ -112,7 +125,9 @@ export function ProductQA({ productId, companyId, productName }: Props) {
             </>
           ) : (
             <div className="rounded-md border bg-muted/40 p-4 text-sm">
-              <p className="text-muted-foreground mb-2">Faça login para enviar uma pergunta ao vendedor.</p>
+              <p className="text-muted-foreground mb-2">
+                Faça login para enviar uma pergunta ao vendedor.
+              </p>
               <Button asChild size="sm" variant="outline">
                 <Link to="/auth">Entrar</Link>
               </Button>
@@ -144,7 +159,11 @@ export function ProductQA({ productId, companyId, productName }: Props) {
                       <div className="flex items-center gap-1.5 text-xs font-medium text-primary mb-1">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Resposta do vendedor
-                        {q.answered_at && <span className="text-muted-foreground font-normal">— {fmt(q.answered_at)}</span>}
+                        {q.answered_at && (
+                          <span className="text-muted-foreground font-normal">
+                            — {fmt(q.answered_at)}
+                          </span>
+                        )}
                       </div>
                       <p className="text-sm text-foreground whitespace-pre-line">{q.answer}</p>
                     </div>

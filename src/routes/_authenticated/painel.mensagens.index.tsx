@@ -4,7 +4,16 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Archive, ArchiveRestore, Bell, BellOff, Inbox, MessageSquare, Search, X } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  Bell,
+  BellOff,
+  Inbox,
+  MessageSquare,
+  Search,
+  X,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -74,7 +83,9 @@ function MessagesListPage() {
     queryFn: async (): Promise<Row[]> => {
       const { data, error } = await supabase
         .from("conversations")
-        .select("id, subject, last_message_at, last_message_preview, buyer_id, buyer_archived_at, seller_archived_at, buyer_muted, seller_muted, buyer_muted_until, seller_muted_until, company:companies!inner(id, name, slug, owner_id)")
+        .select(
+          "id, subject, last_message_at, last_message_preview, buyer_id, buyer_archived_at, seller_archived_at, buyer_muted, seller_muted, buyer_muted_until, seller_muted_until, company:companies!inner(id, name, slug, owner_id)",
+        )
         .order("last_message_at", { ascending: false })
         .limit(200);
       if (error) throw error;
@@ -98,7 +109,8 @@ function MessagesListPage() {
   });
 
   const roleOf = (c: Row): "buyer" | "seller" => (me && c.buyer_id === me ? "buyer" : "seller");
-  const isArchived = (c: Row) => (roleOf(c) === "buyer" ? !!c.buyer_archived_at : !!c.seller_archived_at);
+  const isArchived = (c: Row) =>
+    roleOf(c) === "buyer" ? !!c.buyer_archived_at : !!c.seller_archived_at;
   const mutedUntil = (c: Row): string | null =>
     roleOf(c) === "buyer" ? c.buyer_muted_until : c.seller_muted_until;
 
@@ -221,7 +233,9 @@ function MessagesListPage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Mensagens</h1>
-        <p className="text-sm text-muted-foreground">Conversas diretas com compradores e vendedores.</p>
+        <p className="text-sm text-muted-foreground">
+          Conversas diretas com compradores e vendedores.
+        </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -231,7 +245,9 @@ function MessagesListPage() {
             onClick={() => setTab("ativas")}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition",
-              tab === "ativas" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+              tab === "ativas"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             <Inbox className="h-3.5 w-3.5" /> Ativas
@@ -242,11 +258,15 @@ function MessagesListPage() {
             onClick={() => setTab("arquivadas")}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition",
-              tab === "arquivadas" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+              tab === "arquivadas"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             <Archive className="h-3.5 w-3.5" /> Arquivadas
-            <span className="ml-1 rounded bg-background/20 px-1.5 text-[10px]">{archivedCount}</span>
+            <span className="ml-1 rounded bg-background/20 px-1.5 text-[10px]">
+              {archivedCount}
+            </span>
           </button>
         </div>
       </div>
@@ -304,19 +324,29 @@ function MessagesListPage() {
                       {muted && (
                         <span
                           className="inline-flex items-center gap-1 text-xs text-muted-foreground"
-                          title={until ? `Silenciada até ${new Date(until).toLocaleString("pt-BR")}` : "Silenciada"}
+                          title={
+                            until
+                              ? `Silenciada até ${new Date(until).toLocaleString("pt-BR")}`
+                              : "Silenciada"
+                          }
                         >
                           <BellOff className="h-3.5 w-3.5" aria-label="Silenciada" />
                           {until && (
                             <span className="hidden sm:inline">
-                              {formatDistanceToNow(new Date(until), { addSuffix: true, locale: ptBR })}
+                              {formatDistanceToNow(new Date(until), {
+                                addSuffix: true,
+                                locale: ptBR,
+                              })}
                             </span>
                           )}
                         </span>
                       )}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      {formatDistanceToNow(new Date(c.last_message_at), { addSuffix: true, locale: ptBR })}
+                      {formatDistanceToNow(new Date(c.last_message_at), {
+                        addSuffix: true,
+                        locale: ptBR,
+                      })}
                     </span>
                   </div>
                   {c.subject && <span className="text-sm text-muted-foreground">{c.subject}</span>}
@@ -376,7 +406,11 @@ function MessagesListPage() {
                     aria-label={archived ? "Restaurar" : "Arquivar"}
                     title={archived ? "Restaurar" : "Arquivar"}
                   >
-                    {archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
+                    {archived ? (
+                      <ArchiveRestore className="h-4 w-4" />
+                    ) : (
+                      <Archive className="h-4 w-4" />
+                    )}
                   </Button>
                 </div>
               </li>

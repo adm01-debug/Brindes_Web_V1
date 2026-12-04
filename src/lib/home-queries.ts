@@ -49,6 +49,11 @@ export const homeCategoriesQO = () =>
         .from("categories")
         .select("id, slug, name, icon")
         .is("parent_id", null)
+        // `is_active` explícito, não só pela RLS: a policy pública filtra para
+        // anônimo, mas um admin logado tem SELECT amplo — e então a home
+        // mostrava categoria desativada só para ele. Mesma defesa em
+        // profundidade que este arquivo já aplica a `moderation_status`.
+        .eq("is_active", true)
         .order("sort_order");
       if (error) throw error;
       return (data ?? []) as HomeCategory[];
@@ -65,7 +70,12 @@ export const homeFeaturedCompaniesQO = () =>
         .from("companies")
         .select(COMPANY_FIELDS)
         .eq("status", "approved")
-        .or(`plan.eq.premium,plan.eq.pro,featured_until.gt.${nowIso}`)
+        // Plano pago E destaque vigente. O `.or()` anterior aceitava
+        // `plan.eq.premium` isolado, então empresa com destaque VENCIDO
+        // continuava em "Destaques" — a validade só apagava o selo na UI.
+        // Em PostgREST, `.neq()` e `.or()` encadeados são ANDeados.
+        .neq("plan", "free")
+        .or(`featured_until.is.null,featured_until.gt.${nowIso}`)
         .order("plan", { ascending: false })
         .order("created_at", { ascending: false })
         .limit(6);
@@ -94,6 +104,12 @@ export const homeRecentProductsQO = () =>
         .select(PRODUCT_FIELDS)
         .eq("is_active", true)
         .is("deleted_at", null)
+        // Filtro explícito, e não só confiança na RLS: a policy pública exige
+        // `moderation_status = 'approved'`, mas a policy "Owners can view their
+        // own products" não — e as duas se somam. Sem esta linha, o dono de uma
+        // empresa, logado, via o próprio produto PENDENTE ou REJEITADO na
+        // vitrine pública da home, como se estivesse publicado.
+        .eq("moderation_status", "approved")
         .eq("company.status", "approved")
         .order("created_at", { ascending: false })
         .limit(8);

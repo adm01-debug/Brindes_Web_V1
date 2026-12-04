@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { CheckCircle2, PackageCheck } from "lucide-react";
-import { leadSchema } from "@/lib/schemas";
+import { sampleRequestSchema } from "@/lib/schemas";
 import { pgErrorMessage } from "@/lib/pg-errors";
 
 type Props = {
@@ -34,18 +34,20 @@ export function SampleRequestForm({ companyId, productId, productName }: Props) 
   const mutation = useMutation({
     mutationFn: async () => {
       if (form.website.trim().length > 0) return; // honeypot
-      const parsed = leadSchema.safeParse({
+      // Endereço e cidade entram no MESMO parse. Antes a checagem era um
+      // `if` com `.trim()` depois do schema: endereço de 1 caractere passava,
+      // e a empresa recebia pedido de amostra sem para onde enviar.
+      const parsed = sampleRequestSchema.safeParse({
         name: form.name,
         email: form.email,
         phone: form.phone || undefined,
         quantity: 1,
         message: form.message,
+        shipping_address: form.shipping_address,
+        shipping_city: form.shipping_city,
       });
       if (!parsed.success) {
         throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos.");
-      }
-      if (!form.shipping_address.trim() || !form.shipping_city.trim()) {
-        throw new Error("Informe o endereço e a cidade para envio da amostra.");
       }
       const { error } = await supabase.from("leads").insert({
         company_id: companyId,
@@ -76,7 +78,8 @@ export function SampleRequestForm({ companyId, productId, productName }: Props) 
           <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500" />
           <h3 className="mt-3 font-semibold">Solicitação enviada</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            A empresa retornará com informações sobre disponibilidade, custo e prazo de envio da amostra.
+            A empresa retornará com informações sobre disponibilidade, custo e prazo de envio da
+            amostra.
           </p>
         </CardContent>
       </Card>
@@ -179,7 +182,12 @@ export function SampleRequestForm({ companyId, productId, productName }: Props) 
               onChange={(e) => setForm((s) => ({ ...s, message: e.target.value }))}
             />
           </div>
-          <Button type="submit" className="w-full" variant="secondary" disabled={mutation.isPending}>
+          <Button
+            type="submit"
+            className="w-full"
+            variant="secondary"
+            disabled={mutation.isPending}
+          >
             <PackageCheck className="mr-2 h-4 w-4" />
             {mutation.isPending ? "Enviando…" : "Solicitar amostra"}
           </Button>

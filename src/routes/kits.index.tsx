@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -31,6 +31,9 @@ export const Route = createFileRoute("/kits/")({
     ],
     links: [{ rel: "canonical", href: KITS_URL }],
   }),
+  loader: async ({ context }) => {
+    await context.queryClient.ensureQueryData(kitsQO());
+  },
   component: KitsListPage,
 });
 
@@ -43,9 +46,17 @@ type KitRow = {
   sort_order: number;
 };
 
-function KitsListPage() {
-  const { data, isLoading } = useQuery({
+/**
+ * Isolado em `queryOptions` para o loader pré-carregar no servidor. Sem isso o
+ * hub usava `useQuery` sem loader, e `useQuery` não suspende no SSR: o HTML
+ * saía SEM nenhum link de kit, então as páginas `/kit/<slug>` não eram
+ * descobertas por crawler que não executa JS — e elas também não estavam em
+ * sitemap nenhum.
+ */
+const kitsQO = () =>
+  queryOptions({
     queryKey: ["kits-active"],
+    staleTime: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("kits")
@@ -55,8 +66,10 @@ function KitsListPage() {
       if (error) throw error;
       return (data ?? []) as KitRow[];
     },
-    staleTime: 60_000,
   });
+
+function KitsListPage() {
+  const { data, isLoading } = useQuery(kitsQO());
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -69,7 +82,8 @@ function KitsListPage() {
           </div>
           <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Kits temáticos</h1>
           <p className="mt-2 max-w-2xl text-muted-foreground">
-            Combinações prontas para você acelerar decisões. Adicione o kit inteiro ao orçamento com um clique.
+            Combinações prontas para você acelerar decisões. Adicione o kit inteiro ao orçamento com
+            um clique.
           </p>
 
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -101,7 +115,9 @@ function KitsListPage() {
                     </div>
                     <CardContent className="p-5">
                       <h2 className="text-lg font-semibold group-hover:text-primary">{k.name}</h2>
-                      {k.tagline && <p className="mt-1 text-sm text-muted-foreground">{k.tagline}</p>}
+                      {k.tagline && (
+                        <p className="mt-1 text-sm text-muted-foreground">{k.tagline}</p>
+                      )}
                       <div className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary">
                         Ver kit <ArrowRight className="h-3.5 w-3.5" />
                       </div>

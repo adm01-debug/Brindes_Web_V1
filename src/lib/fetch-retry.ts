@@ -162,7 +162,11 @@ export async function fetchWithRetry(
       if (!retryOn.includes(res.status) || attempt === retries) return res;
       lastResponse = res;
       // consume body para liberar conexão
-      try { await res.arrayBuffer(); } catch { /* ignore */ }
+      try {
+        await res.arrayBuffer();
+      } catch {
+        /* ignore */
+      }
 
       const retryAfter = parseRetryAfter(res.headers.get("retry-after"));
       const backoff = retryAfter ?? backoffDelay(attempt, baseDelayMs);

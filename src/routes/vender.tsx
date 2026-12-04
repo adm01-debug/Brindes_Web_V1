@@ -57,7 +57,12 @@ export const Route = createFileRoute("/vender")({
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Início", item: "https://brinde-gallery.lovable.app/" },
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "Início",
+              item: "https://brinde-gallery.lovable.app/",
+            },
             { "@type": "ListItem", position: 2, name: "Vender", item: URL },
           ],
         }),
@@ -68,28 +73,86 @@ export const Route = createFileRoute("/vender")({
 });
 
 const BENEFITS = [
-  { icon: Users, title: "Compradores qualificados", desc: "Empresas de RH, marketing e eventos buscando fornecedores todos os dias." },
-  { icon: MessageSquare, title: "Orçamentos direto no painel", desc: "Receba pedidos completos com quantidade, prazo e detalhes técnicos." },
-  { icon: Search, title: "SEO otimizado", desc: "Seus produtos indexados no Google com páginas dedicadas por categoria e cidade." },
-  { icon: ShieldCheck, title: "Ambiente moderado", desc: "Produtos e avaliações passam por curadoria — sem spam nem concorrência desleal." },
-  { icon: BarChart3, title: "Dashboard com métricas", desc: "Acompanhe visualizações, taxa de conversão de leads e desempenho por produto." },
-  { icon: Star, title: "Avaliações reais", desc: "Construa reputação com reviews de clientes verificados que compraram de você." },
+  {
+    icon: Users,
+    title: "Compradores qualificados",
+    desc: "Empresas de RH, marketing e eventos buscando fornecedores todos os dias.",
+  },
+  {
+    icon: MessageSquare,
+    title: "Orçamentos direto no painel",
+    desc: "Receba pedidos completos com quantidade, prazo e detalhes técnicos.",
+  },
+  {
+    icon: Search,
+    title: "SEO otimizado",
+    desc: "Seus produtos indexados no Google com páginas dedicadas por categoria e cidade.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Ambiente moderado",
+    desc: "Produtos e avaliações passam por curadoria — sem spam nem concorrência desleal.",
+  },
+  {
+    icon: BarChart3,
+    title: "Dashboard com métricas",
+    desc: "Acompanhe visualizações, taxa de conversão de leads e desempenho por produto.",
+  },
+  {
+    icon: Star,
+    title: "Avaliações reais",
+    desc: "Construa reputação com reviews de clientes verificados que compraram de você.",
+  },
 ];
 
 const STEPS = [
-  { n: 1, title: "Crie sua conta", desc: "Cadastro gratuito em menos de 2 minutos, sem cartão de crédito." },
-  { n: 2, title: "Preencha o perfil da empresa", desc: "Adicione logotipo, cidade, especialidades e certificações." },
-  { n: 3, title: "Publique seus produtos", desc: "Fotos, materiais, cores, MOQ e prazo. Nossa curadoria aprova em até 24h." },
-  { n: 4, title: "Receba orçamentos e amostras", desc: "Compradores enviam pedidos pelo painel — responda direto pelo chat interno." },
+  {
+    n: 1,
+    title: "Crie sua conta",
+    desc: "Cadastro gratuito em menos de 2 minutos, sem cartão de crédito.",
+  },
+  {
+    n: 2,
+    title: "Preencha o perfil da empresa",
+    desc: "Adicione logotipo, cidade, especialidades e certificações.",
+  },
+  {
+    n: 3,
+    title: "Publique seus produtos",
+    desc: "Fotos, materiais, cores, MOQ e prazo. Nossa curadoria aprova em até 24h.",
+  },
+  {
+    n: 4,
+    title: "Receba orçamentos e amostras",
+    desc: "Compradores enviam pedidos pelo painel — responda direto pelo chat interno.",
+  },
 ];
 
 const FAQS = [
-  { q: "É gratuito para começar?", a: "Sim. O plano Free permite cadastrar sua empresa e publicar produtos sem mensalidade. Você só paga se quiser destaque com os planos Pro ou Premium." },
-  { q: "Como recebo os pedidos?", a: "Todos os orçamentos chegam no seu painel de vendedor com notificação in-app e por e-mail. Você conversa direto com o comprador via chat interno." },
-  { q: "Quanto tempo leva a aprovação?", a: "Novos produtos são analisados em até 24 horas úteis pela nossa curadoria para garantir qualidade e conformidade." },
-  { q: "Posso cancelar quando quiser?", a: "Sim. Planos Pro e Premium são mensais sem fidelidade — cancele pelo próprio painel a qualquer momento." },
-  { q: "Vocês cobram comissão sobre vendas?", a: "Não. Você negocia direto com o comprador e fica com 100% da venda. Nossa receita vem apenas das assinaturas de destaque." },
-  { q: "Como funciona o destaque Premium?", a: "Empresas Premium aparecem no topo das buscas, categorias e comparativos, com selo verificado e prioridade em novos leads." },
+  {
+    q: "É gratuito para começar?",
+    a: "Sim. O plano Free permite cadastrar sua empresa e publicar produtos sem mensalidade. Você só paga se quiser destaque com os planos Pro ou Premium.",
+  },
+  {
+    q: "Como recebo os pedidos?",
+    a: "Todos os orçamentos chegam no seu painel de vendedor com notificação in-app e por e-mail. Você conversa direto com o comprador via chat interno.",
+  },
+  {
+    q: "Quanto tempo leva a aprovação?",
+    a: "Novos produtos são analisados em até 24 horas úteis pela nossa curadoria para garantir qualidade e conformidade.",
+  },
+  {
+    q: "Posso cancelar quando quiser?",
+    a: "Sim. Planos Pro e Premium são mensais sem fidelidade — cancele pelo próprio painel a qualquer momento.",
+  },
+  {
+    q: "Vocês cobram comissão sobre vendas?",
+    a: "Não. Você negocia direto com o comprador e fica com 100% da venda. Nossa receita vem apenas das assinaturas de destaque.",
+  },
+  {
+    q: "Como funciona o destaque Premium?",
+    a: "Empresas Premium aparecem no topo das buscas, categorias e comparativos, com selo verificado e prioridade em novos leads.",
+  },
 ];
 
 function SellPage() {
@@ -124,9 +187,15 @@ function SellPage() {
                   </Button>
                 </div>
                 <ul className="mt-6 flex flex-wrap gap-4 text-sm text-muted-foreground">
-                  <li className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-primary" /> Sem comissão sobre vendas</li>
-                  <li className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-primary" /> Sem fidelidade</li>
-                  <li className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-primary" /> Aprovação em 24h</li>
+                  <li className="flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4 text-primary" /> Sem comissão sobre vendas
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4 text-primary" /> Sem fidelidade
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4 text-primary" /> Aprovação em 24h
+                  </li>
                 </ul>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -234,10 +303,7 @@ function SellPage() {
             </header>
             <div className="mt-8 space-y-3">
               {FAQS.map((f) => (
-                <details
-                  key={f.q}
-                  className="group rounded-lg border bg-card p-5 open:shadow-sm"
-                >
+                <details key={f.q} className="group rounded-lg border bg-card p-5 open:shadow-sm">
                   <summary className="flex cursor-pointer items-center justify-between gap-4 font-medium">
                     {f.q}
                     <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90" />

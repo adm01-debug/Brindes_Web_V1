@@ -15,6 +15,16 @@ if (typeof globalThis.addEventListener === "function") {
   );
 }
 
+/**
+ * Registra um erro que um error boundary do React já capturou. Sem isto, o
+ * `server.ts` não tem como saber a causa: o roteador trata a exceção dentro do
+ * render, então ela nunca chega aos listeners globais acima nem ao try/catch de
+ * `server.ts` — só sobra a resposta 500 já renderizada.
+ */
+export function captureSsrError(error: unknown): void {
+  record(error);
+}
+
 export function consumeLastCapturedError(): unknown {
   if (!lastCapturedError) return undefined;
   if (Date.now() - lastCapturedError.at > TTL_MS) {

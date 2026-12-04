@@ -37,6 +37,8 @@ type RpcRow = {
 const intentProductsQO = (intent: Intent) =>
   queryOptions({
     queryKey: ["intent-products", intent.slug],
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("search_products", {
         _q: intent.query || undefined,
@@ -116,10 +118,12 @@ export const Route = createFileRoute("/ideias/$slug")({
   notFoundComponent: () => (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="mx-auto max-w-3xl px-4 py-16 text-center">
+      <main id="conteudo" className="mx-auto max-w-3xl px-4 py-16 text-center">
         <h1 className="text-2xl font-bold">Ideia não encontrada</h1>
         <p className="mt-2 text-muted-foreground">Confira nossos guias disponíveis.</p>
-        <Button asChild className="mt-6"><Link to="/ideias">Ver ideias</Link></Button>
+        <Button asChild className="mt-6">
+          <Link to="/ideias">Ver ideias</Link>
+        </Button>
       </main>
       <SiteFooter />
     </div>
@@ -141,7 +145,7 @@ function IntentPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="flex-1 bg-muted/30">
+      <main id="conteudo" className="flex-1 bg-muted/30">
         <section className="border-b bg-gradient-to-br from-primary/10 via-background to-accent/10">
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
             <Breadcrumbs
@@ -163,7 +167,10 @@ function IntentPage() {
           {products.length === 0 ? (
             <div className="rounded-lg border border-dashed p-10 text-center text-muted-foreground">
               Nenhum produto disponível no momento. Explore o{" "}
-              <Link to="/buscar" className="underline">catálogo completo</Link>.
+              <Link to="/buscar" className="underline">
+                catálogo completo
+              </Link>
+              .
             </div>
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">

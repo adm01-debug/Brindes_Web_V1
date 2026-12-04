@@ -8,13 +8,32 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { getSignedUrl, formatBRL } from "@/lib/portal";
 import { pgErrorMessage } from "@/lib/pg-errors";
-import { Plus, Package, Pencil, Trash2, Eye, EyeOff, Clock, CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
+import { useMyCompanyId } from "@/hooks/use-my-company";
+import {
+  Plus,
+  Package,
+  Pencil,
+  Trash2,
+  Eye,
+  EyeOff,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+} from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/painel/produtos/")({
   component: ProductsPage,
@@ -22,20 +41,34 @@ export const Route = createFileRoute("/_authenticated/painel/produtos/")({
 
 function ProductsPage() {
   const qc = useQueryClient();
+  const { companyId } = useMyCompanyId();
   const { data: products, isLoading } = useQuery({
-    queryKey: ["my-products"],
+    queryKey: ["my-products", companyId],
+    enabled: !!companyId,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("products")
-        .select("id, name, price, price_on_request, is_active, views_count, moderation_status, moderation_reason, product_images(url, sort_order)")
+        .select(
+          "id, name, price, price_on_request, is_active, views_count, moderation_status, moderation_reason, product_images(url, sort_order)",
+        )
+        // Escopo explícito por empresa. Sem ele, a tela confiava só na RLS — e
+        // a RLS deixa o ADMIN ver os produtos de todas as empresas, então uma
+        // tela chamada "Meus produtos" listava o catálogo inteiro do portal,
+        // com os botões de ativar/desativar e excluir agindo sobre produto de
+        // terceiro.
+        .eq("company_id", companyId!)
         .is("deleted_at", null)
         .order("created_at", { ascending: false });
+      if (error) throw error;
       return data ?? [];
     },
   });
 
   const toggleActive = async (id: string, is_active: boolean) => {
-    const { error } = await supabase.from("products").update({ is_active: !is_active }).eq("id", id);
+    const { error } = await supabase
+      .from("products")
+      .update({ is_active: !is_active })
+      .eq("id", id);
     if (error) toast.error(pgErrorMessage(error));
     else {
       toast.success(!is_active ? "Produto ativado" : "Produto desativado");
@@ -44,7 +77,10 @@ function ProductsPage() {
   };
 
   const softDelete = async (id: string) => {
-    const { error } = await supabase.from("products").update({ deleted_at: new Date().toISOString() }).eq("id", id);
+    const { error } = await supabase
+      .from("products")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", id);
     if (error) toast.error(pgErrorMessage(error));
     else {
       toast.success("Produto removido");
@@ -101,7 +137,9 @@ function ProductsPage() {
           <CardContent className="flex flex-col items-center py-16 text-center">
             <Package className="h-10 w-10 text-muted-foreground" />
             <h3 className="mt-3 font-semibold">Nenhum produto ainda</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Comece cadastrando seu primeiro produto.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Comece cadastrando seu primeiro produto.
+            </p>
             <Button className="mt-4" asChild>
               <Link to="/painel/produtos/novo">
                 <Plus className="mr-2 h-4 w-4" />
@@ -135,10 +173,25 @@ type ProductRowData = {
 
 function ModerationBadge({ status }: { status: ProductRowData["moderation_status"] }) {
   if (status === "approved")
-    return <Badge variant="default" className="gap-1"><CheckCircle2 className="h-3 w-3" />Aprovado</Badge>;
+    return (
+      <Badge variant="default" className="gap-1">
+        <CheckCircle2 className="h-3 w-3" />
+        Aprovado
+      </Badge>
+    );
   if (status === "pending")
-    return <Badge variant="secondary" className="gap-1"><Clock className="h-3 w-3" />Em análise</Badge>;
-  return <Badge variant="destructive" className="gap-1"><XCircle className="h-3 w-3" />Rejeitado</Badge>;
+    return (
+      <Badge variant="secondary" className="gap-1">
+        <Clock className="h-3 w-3" />
+        Em análise
+      </Badge>
+    );
+  return (
+    <Badge variant="destructive" className="gap-1">
+      <XCircle className="h-3 w-3" />
+      Rejeitado
+    </Badge>
+  );
 }
 
 function ProductRow({
@@ -157,9 +210,10 @@ function ProductRow({
     if (rawUrl) getSignedUrl("product-images", rawUrl).then(setImgUrl);
   }, [rawUrl]);
 
-  const priceLabel = product.price_on_request || product.price == null
-    ? "Sob consulta"
-    : formatBRL(Number(product.price));
+  const priceLabel =
+    product.price_on_request || product.price == null
+      ? "Sob consulta"
+      : formatBRL(Number(product.price));
 
   const rejected = product.moderation_status === "rejected";
 
@@ -169,7 +223,13 @@ function ProductRow({
         <div className="flex items-center gap-4">
           <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-muted">
             {imgUrl ? (
-              <img loading="lazy" decoding="async" src={imgUrl} alt={product.name} className="h-full w-full object-cover" />
+              <img
+                loading="lazy"
+                decoding="async"
+                src={imgUrl}
+                alt={product.name}
+                className="h-full w-full object-cover"
+              />
             ) : (
               <div className="flex h-full items-center justify-center text-muted-foreground">
                 <Package className="h-6 w-6" />
@@ -181,15 +241,24 @@ function ProductRow({
               <h3 className="truncate font-semibold">{product.name}</h3>
               <ModerationBadge status={product.moderation_status} />
               {product.is_active ? (
-                <Badge variant="outline" className="gap-1"><Eye className="h-3 w-3" />Ativo</Badge>
+                <Badge variant="outline" className="gap-1">
+                  <Eye className="h-3 w-3" />
+                  Ativo
+                </Badge>
               ) : (
-                <Badge variant="outline" className="gap-1"><EyeOff className="h-3 w-3" />Inativo</Badge>
+                <Badge variant="outline" className="gap-1">
+                  <EyeOff className="h-3 w-3" />
+                  Inativo
+                </Badge>
               )}
             </div>
             <p className="mt-1 text-sm text-muted-foreground">{priceLabel}</p>
           </div>
           <div className="hidden items-center gap-2 sm:flex">
-            <Switch checked={product.is_active} onCheckedChange={() => onToggle(product.id, product.is_active)} />
+            <Switch
+              checked={product.is_active}
+              onCheckedChange={() => onToggle(product.id, product.is_active)}
+            />
           </div>
           <Button variant="ghost" size="icon" asChild>
             <Link to="/painel/produtos/$id/editar" params={{ id: product.id }}>
@@ -198,7 +267,11 @@ function ProductRow({
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-destructive hover:text-destructive"
+              >
                 <Trash2 className="h-4 w-4" />
               </Button>
             </AlertDialogTrigger>

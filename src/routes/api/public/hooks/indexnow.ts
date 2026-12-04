@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SITE_URL, sitemapSupabase } from "@/lib/sitemap-xml";
+import { getClientIp } from "@/lib/client-ip";
 
 /**
  * Notificação de indexação (IndexNow) para conteúdo novo ou atualizado.
@@ -9,10 +10,28 @@ import { SITE_URL, sitemapSupabase } from "@/lib/sitemap-xml";
  * natural (dias a semanas para catálogos grandes), empurramos as URLs que
  * mudaram na janela recente.
  *
- * Chamado por pg_cron. Roda sob `/api/public/*`, que não passa pelo gate de
- * autenticação do site publicado — por isso o handler é deliberadamente
- * inofensivo: só faz leituras públicas (mesmos filtros do sitemap) e dispara
- * uma chamada externa idempotente. Não escreve nada e não devolve PII.
+ * Roda sob `/api/public/*`, que não passa pelo gate de autenticação do site
+ * publicado. O comentário original considerava isso aceitável porque o handler
+ * "só faz leituras públicas" — mas ele não é barato nem sem efeito externo:
+ * duas consultas de até 5.000 linhas e uma submissão de até 5.000 URLs a um
+ * serviço de terceiros, com a JANELA escolhida por quem chama (até 30 dias).
+ * Sem nenhuma barreira, qualquer um na internet podia repetir isso em laço:
+ * carga no banco e, do lado do IndexNow, throttle e reputação ruim para o
+ * nosso host.
+ *
+ * Proteção em duas camadas, sem exigir configuração para funcionar:
+ *
+ *  1. Se `INDEXNOW_HOOK_SECRET` estiver definido, o segredo passa a ser
+ *     OBRIGATÓRIO (header `x-indexnow-secret`), comparado em tempo constante.
+ *     É o modo recomendado.
+ *  2. Sem o segredo configurado, o endpoint continua funcionando, mas com
+ *     rate limit por IP e com a janela FIXA no padrão — quem chama deixa de
+ *     poder amplificar o custo.
+ *
+ * ATENÇÃO (trabalho pendente): nenhuma migration agenda este hook. O comentário
+ * dizia "Chamado por pg_cron", mas não existe `cron.schedule` para ele em
+ * nenhuma das migrations — ou seja, a notificação de indexação nunca roda hoje.
+ * Agendar é o passo que falta para a feature existir de fato.
  */
 const INDEXNOW_KEY = "9031f15c6939ccf1aea65b92be27ee3c";
 const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
@@ -22,6 +41,47 @@ const MAX_URLS = 5000;
 const DEFAULT_WINDOW_HOURS = 25;
 
 const HOST = new URL(SITE_URL).host;
+
+/** Rate limit do modo sem segredo: poucas execuções por hora bastam. */
+const RATE_MAX = 4;
+const RATE_WINDOW_MS = 60 * 60_000;
+const MAX_BUCKETS = 1_000;
+const buckets = new Map<string, number[]>();
+
+function rateLimited(ip: string): boolean {
+  const now = Date.now();
+  const fresh = (buckets.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (fresh.length >= RATE_MAX) {
+    buckets.set(ip, fresh);
+    return true;
+  }
+  fresh.push(now);
+  buckets.set(ip, fresh);
+  if (buckets.size > MAX_BUCKETS) {
+    const cutoff = now - RATE_WINDOW_MS;
+    for (const [k, v] of buckets) {
+      const kept = v.filter((t) => t > cutoff);
+      if (kept.length === 0) buckets.delete(k);
+      else buckets.set(k, kept);
+    }
+  }
+  return false;
+}
+
+/**
+ * Comparação em tempo constante. `a === b` sai no primeiro byte diferente e
+ * vaza, pelo tempo de resposta, quanto do segredo o atacante já acertou.
+ * Feito à mão porque `node:crypto` não está disponível em todo target de
+ * deploy (Worker).
+ */
+function segredoConfere(enviado: string, esperado: string): boolean {
+  if (enviado.length !== esperado.length) return false;
+  let diff = 0;
+  for (let i = 0; i < esperado.length; i++) {
+    diff |= enviado.charCodeAt(i) ^ esperado.charCodeAt(i);
+  }
+  return diff === 0;
+}
 
 export const Route = createFileRoute("/api/public/hooks/indexnow")({
   server: {
@@ -33,15 +93,32 @@ export const Route = createFileRoute("/api/public/hooks/indexnow")({
             headers: { "Content-Type": "application/json" },
           });
 
+        const esperado = process.env.INDEXNOW_HOOK_SECRET;
+        const autenticado = Boolean(
+          esperado && segredoConfere(request.headers.get("x-indexnow-secret") ?? "", esperado),
+        );
+
+        if (esperado && !autenticado) {
+          return json({ ok: false, error: "não autorizado" }, 401);
+        }
+
+        if (!esperado && rateLimited(getClientIp(request))) {
+          return json({ ok: false, error: "muitas requisições" }, 429);
+        }
+
         let windowHours = DEFAULT_WINDOW_HOURS;
-        try {
-          const body = (await request.json()) as { windowHours?: number };
-          if (typeof body?.windowHours === "number" && body.windowHours > 0) {
-            // Limite superior evita reenviar o catálogo inteiro por engano.
-            windowHours = Math.min(body.windowHours, 24 * 30);
+        // A janela só é configurável por quem provou ser o agendador: é ela que
+        // define o custo da operação.
+        if (autenticado) {
+          try {
+            const body = (await request.json()) as { windowHours?: number };
+            if (typeof body?.windowHours === "number" && body.windowHours > 0) {
+              // Limite superior evita reenviar o catálogo inteiro por engano.
+              windowHours = Math.min(body.windowHours, 24 * 30);
+            }
+          } catch {
+            // Corpo vazio ou inválido: seguimos com a janela padrão.
           }
-        } catch {
-          // Corpo vazio ou inválido: seguimos com a janela padrão.
         }
 
         const since = new Date(Date.now() - windowHours * 3600_000).toISOString();
@@ -66,6 +143,15 @@ export const Route = createFileRoute("/api/public/hooks/indexnow")({
               .gte("updated_at", since)
               .limit(MAX_URLS),
           ]);
+
+          // Erro de consulta NÃO pode virar "nenhuma alteração na janela".
+          // Era o que acontecia: `products.data ?? []` descartava o erro, a
+          // lista saía vazia e o endpoint respondia
+          // `{ ok: true, submitted: 0, reason: "nenhuma alteração na janela" }`
+          // — indistinguível de "deu tudo certo e não havia novidade". Numa
+          // queda de banco, a indexação simplesmente parava em silêncio.
+          if (products.error) throw products.error;
+          if (companies.error) throw companies.error;
 
           const urlList = [
             ...(products.data ?? []).map((p) => `${SITE_URL}/produto/${p.id}`),

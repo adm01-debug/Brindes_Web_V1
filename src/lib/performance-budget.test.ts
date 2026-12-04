@@ -68,9 +68,7 @@ describe("orçamento de performance das rotas críticas", () => {
       // 5. Todo JSON-LD embutido precisa ser JSON válido — schema quebrado é
       //    pior que schema ausente (o Google desconfia do domínio inteiro).
       const blocks = [
-        ...html.matchAll(
-          /<script[^>]+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g,
-        ),
+        ...html.matchAll(/<script[^>]+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g),
       ].map((m) => m[1]);
       expect(blocks.length, `${path} sem dados estruturados`).toBeGreaterThan(0);
       for (const block of blocks) {

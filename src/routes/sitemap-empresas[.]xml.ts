@@ -15,13 +15,14 @@ export const Route = createFileRoute("/sitemap-empresas.xml")({
       GET: async ({ request }) => {
         try {
           const supabase = sitemapSupabase();
-          const { data } = await supabase
+          const { data, error } = await supabase
             .from("companies")
             .select("slug, updated_at")
             .eq("status", "approved")
             .order("updated_at", { ascending: false })
             .limit(5000);
 
+          if (error) throw error;
           const body = urlset(
             (data ?? []).map((c) =>
               urlEntry(

@@ -20,42 +20,132 @@ export function SiteFooter() {
           <div>
             <h3 className="text-sm font-semibold">Explorar</h3>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-              <li><Link to="/empresas" className="hover:text-foreground">Empresas</Link></li>
-              <li><Link to="/buscar" className="hover:text-foreground">Produtos</Link></li>
-              <li><Link to="/categorias" className="hover:text-foreground">Categorias</Link></li>
-              <li><Link to="/kits" className="hover:text-foreground">Kits temáticos</Link></li>
-              <li><Link to="/datas-comemorativas" className="hover:text-foreground">Datas comemorativas</Link></li>
-              <li><Link to="/tipos-de-brinde" className="hover:text-foreground">Tipos de brinde</Link></li>
-              <li><Link to="/brindes-por-evento" className="hover:text-foreground">Brindes por evento</Link></li>
-              <li><Link to="/brindes-por-publico-alvo" className="hover:text-foreground">Brindes por público-alvo</Link></li>
-              <li><Link to="/brindes-por-data" className="hover:text-foreground">Brindes por data</Link></li>
-              <li><Link to="/brindes-a-z" className="hover:text-foreground">Brindes de A a Z</Link></li>
-              <li><Link to="/empresas-a-z" className="hover:text-foreground">Fornecedores de A a Z</Link></li>
-              <li><Link to="/ofertas" className="hover:text-foreground">Ofertas e ponta de estoque</Link></li>
-              <li><Link to="/inusitados" className="hover:text-foreground">Brindes inusitados</Link></li>
-
-
+              <li>
+                <Link to="/empresas" className="hover:text-foreground">
+                  Empresas
+                </Link>
+              </li>
+              <li>
+                <Link to="/buscar" className="hover:text-foreground">
+                  Produtos
+                </Link>
+              </li>
+              <li>
+                <Link to="/categorias" className="hover:text-foreground">
+                  Categorias
+                </Link>
+              </li>
+              <li>
+                <Link to="/kits" className="hover:text-foreground">
+                  Kits temáticos
+                </Link>
+              </li>
+              <li>
+                <Link to="/datas-comemorativas" className="hover:text-foreground">
+                  Datas comemorativas
+                </Link>
+              </li>
+              <li>
+                <Link to="/tipos-de-brinde" className="hover:text-foreground">
+                  Tipos de brinde
+                </Link>
+              </li>
+              <li>
+                <Link to="/brindes-por-evento" className="hover:text-foreground">
+                  Brindes por evento
+                </Link>
+              </li>
+              <li>
+                <Link to="/brindes-por-publico-alvo" className="hover:text-foreground">
+                  Brindes por público-alvo
+                </Link>
+              </li>
+              <li>
+                <Link to="/brindes-por-data" className="hover:text-foreground">
+                  Brindes por data
+                </Link>
+              </li>
+              <li>
+                <Link to="/brindes-a-z" className="hover:text-foreground">
+                  Brindes de A a Z
+                </Link>
+              </li>
+              <li>
+                <Link to="/empresas-a-z" className="hover:text-foreground">
+                  Fornecedores de A a Z
+                </Link>
+              </li>
+              <li>
+                <Link to="/ofertas" className="hover:text-foreground">
+                  Ofertas e ponta de estoque
+                </Link>
+              </li>
+              <li>
+                <Link to="/inusitados" className="hover:text-foreground">
+                  Brindes inusitados
+                </Link>
+              </li>
             </ul>
           </div>
           <div>
             <h3 className="text-sm font-semibold">Para empresas</h3>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-              <li><Link to="/vender" className="hover:text-foreground">Vender no BrindesHub</Link></li>
-              <li><Link to="/auth" className="hover:text-foreground">Cadastrar empresa</Link></li>
+              <li>
+                <Link to="/vender" className="hover:text-foreground">
+                  Vender no BrindesHub
+                </Link>
+              </li>
+              <li>
+                <Link to="/auth" className="hover:text-foreground">
+                  Cadastrar empresa
+                </Link>
+              </li>
 
-              <li><Link to="/planos" className="hover:text-foreground">Planos e destaques</Link></li>
-              <li><Link to="/painel" className="hover:text-foreground">Painel</Link></li>
+              <li>
+                <Link to="/planos" className="hover:text-foreground">
+                  Planos e destaques
+                </Link>
+              </li>
+              <li>
+                <Link to="/painel" className="hover:text-foreground">
+                  Painel
+                </Link>
+              </li>
             </ul>
           </div>
           <div>
             <h3 className="text-sm font-semibold">Portal</h3>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-              <li><Link to="/sobre" className="hover:text-foreground">Sobre</Link></li>
-              <li><Link to="/como-funciona" className="hover:text-foreground">Como funciona</Link></li>
-              <li><Link to="/faq" className="hover:text-foreground">Perguntas frequentes</Link></li>
-              <li><Link to="/termos" className="hover:text-foreground">Termos de Uso</Link></li>
-              <li><Link to="/privacidade" className="hover:text-foreground">Privacidade</Link></li>
-              <li><Link to="/contato" className="hover:text-foreground">Contato</Link></li>
+              <li>
+                <Link to="/sobre" className="hover:text-foreground">
+                  Sobre
+                </Link>
+              </li>
+              <li>
+                <Link to="/como-funciona" className="hover:text-foreground">
+                  Como funciona
+                </Link>
+              </li>
+              <li>
+                <Link to="/faq" className="hover:text-foreground">
+                  Perguntas frequentes
+                </Link>
+              </li>
+              <li>
+                <Link to="/termos" className="hover:text-foreground">
+                  Termos de Uso
+                </Link>
+              </li>
+              <li>
+                <Link to="/privacidade" className="hover:text-foreground">
+                  Privacidade
+                </Link>
+              </li>
+              <li>
+                <Link to="/contato" className="hover:text-foreground">
+                  Contato
+                </Link>
+              </li>
             </ul>
           </div>
         </div>

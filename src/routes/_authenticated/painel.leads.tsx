@@ -22,6 +22,7 @@ import { ptBR } from "date-fns/locale";
 import { Link } from "@tanstack/react-router";
 import { LeadNotes } from "@/components/lead-notes";
 import { useAuth } from "@/hooks/use-auth";
+import { useMyCompanyId } from "@/hooks/use-my-company";
 
 export const Route = createFileRoute("/_authenticated/painel/leads")({
   component: LeadsPage,
@@ -49,14 +50,26 @@ type LeadRow = {
 
 const STATUS_META: Record<LeadStatus, { label: string; className: string }> = {
   new: { label: "Novo", className: "bg-primary/10 text-primary border-primary/20" },
-  contacted: { label: "Em contato", className: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20" },
-  won: { label: "Ganho", className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20" },
+  contacted: {
+    label: "Em contato",
+    className: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20",
+  },
+  won: {
+    label: "Ganho",
+    className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
+  },
   lost: { label: "Perdido", className: "bg-muted text-muted-foreground border-border" },
 };
 
 const KIND_META: Record<LeadKind, { label: string; className: string }> = {
-  quote: { label: "Orçamento", className: "bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20" },
-  sample: { label: "Amostra", className: "bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20" },
+  quote: {
+    label: "Orçamento",
+    className: "bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20",
+  },
+  sample: {
+    label: "Amostra",
+    className: "bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20",
+  },
 };
 
 function LeadsPage() {
@@ -66,12 +79,20 @@ function LeadsPage() {
   const [kindFilter, setKindFilter] = useState<LeadKind | "all">("all");
   const [search, setSearch] = useState("");
 
+  const { companyId } = useMyCompanyId();
   const { data, isLoading } = useQuery({
-    queryKey: ["leads", statusFilter, kindFilter],
+    queryKey: ["leads", companyId, statusFilter, kindFilter],
+    enabled: !!companyId,
     queryFn: async () => {
       let q = supabase
         .from("leads")
-        .select("id, name, email, phone, quantity, message, status, kind, shipping_address, shipping_city, read_at, created_at, product_id, product:products(id, name, slug)")
+        .select(
+          "id, name, email, phone, quantity, message, status, kind, shipping_address, shipping_city, read_at, created_at, product_id, product:products(id, name, slug)",
+        )
+        // Escopo por empresa: a RLS libera todos os leads para o admin, e esta
+        // tela é a caixa de pedidos de UMA empresa. Sem o filtro, o admin via
+        // (e marcava como lidos) os leads de todas as empresas do portal.
+        .eq("company_id", companyId!)
         .order("created_at", { ascending: false });
       if (statusFilter !== "all") q = q.eq("status", statusFilter);
       if (kindFilter !== "all") q = q.eq("kind", kindFilter);
@@ -87,24 +108,46 @@ function LeadsPage() {
     const unreadIds = data.filter((l) => !l.read_at).map((l) => l.id);
     if (unreadIds.length === 0) return;
     autoReadRef.current = true;
-    const now = new Date().toISOString();
-    supabase
-      .from("leads")
-      .update({ read_at: now })
-      .in("id", unreadIds)
-      .then(({ error }) => {
-        if (!error) {
-          queryClient.invalidateQueries({ queryKey: ["leads"] });
-          queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] });
-        }
-      });
+    // `mark_leads_read` existia com grants e nunca era chamada; a tela
+    // reimplementava o UPDATE no cliente. A RPC é melhor por dois motivos:
+    // aplica a regra de dono/admin no SERVIDOR (não duplicada em TypeScript) e
+    // devolve o número de linhas afetadas — então "0 linhas" deixa de ser
+    // confundido com sucesso quando a RLS barra a escrita.
+    supabase.rpc("mark_leads_read", { _ids: unreadIds }).then(({ data: marcados, error }) => {
+      if (error) {
+        // Não incomoda com toast: é um efeito de fundo. Mas registra, senão
+        // uma quebra de permissão viraria "nada acontece, para sempre".
+        console.error("[leads] mark_leads_read falhou:", error);
+        autoReadRef.current = false;
+        return;
+      }
+      if ((marcados ?? 0) > 0) {
+        queryClient.invalidateQueries({ queryKey: ["leads"] });
+        queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] });
+      }
+    });
   }, [data, queryClient]);
 
-
   const mutation = useMutation({
-    mutationFn: async ({ id, patch }: { id: string; patch: Partial<Pick<LeadRow, "status" | "read_at">> }) => {
-      const { error } = await supabase.from("leads").update(patch).eq("id", id);
+    mutationFn: async ({
+      id,
+      patch,
+    }: {
+      id: string;
+      patch: Partial<Pick<LeadRow, "status" | "read_at">>;
+    }) => {
+      // `.select("id")` para distinguir "deu certo" de "a RLS filtrou a
+      // linha": sem isso, um UPDATE que não alcança nenhuma linha volta sem
+      // erro e a UI reverte calada, sem dizer nada ao usuário.
+      const { data: afetados, error } = await supabase
+        .from("leads")
+        .update(patch)
+        .eq("id", id)
+        .select("id");
       if (error) throw error;
+      if (!afetados || afetados.length === 0) {
+        throw new Error("Pedido não encontrado ou sem permissão para alterar.");
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["leads"] });
@@ -117,7 +160,9 @@ function LeadsPage() {
     const q = search.trim().toLowerCase();
     if (!q) return data;
     return data.filter((l) =>
-      [l.name, l.email, l.phone ?? "", l.message, l.product?.name ?? ""].some((f) => f.toLowerCase().includes(q)),
+      [l.name, l.email, l.phone ?? "", l.message, l.product?.name ?? ""].some((f) =>
+        f.toLowerCase().includes(q),
+      ),
     );
   }, [data, search]);
 
@@ -149,7 +194,9 @@ function LeadsPage() {
         l.product?.name ?? "",
         STATUS_META[l.status].label,
         l.message.replace(/\s+/g, " ").trim(),
-      ].map(escape).join(","),
+      ]
+        .map(escape)
+        .join(","),
     );
     const csv = "\ufeff" + [header.join(","), ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -161,7 +208,6 @@ function LeadsPage() {
     URL.revokeObjectURL(url);
     toast.success(`${filtered.length} leads exportados`);
   }
-
 
   return (
     <div className="space-y-6">
@@ -186,7 +232,10 @@ function LeadsPage() {
               <SelectItem value="sample">Amostra</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as LeadStatus | "all")}>
+          <Select
+            value={statusFilter}
+            onValueChange={(v) => setStatusFilter(v as LeadStatus | "all")}
+          >
             <SelectTrigger className="w-48">
               <SelectValue />
             </SelectTrigger>
@@ -219,7 +268,8 @@ function LeadsPage() {
             <Inbox className="h-10 w-10 text-muted-foreground" />
             <h2 className="font-semibold">Nenhum pedido por aqui ainda</h2>
             <p className="text-sm text-muted-foreground">
-              Assim que um visitante enviar um pedido de orçamento pelos seus produtos, ele aparece aqui.
+              Assim que um visitante enviar um pedido de orçamento pelos seus produtos, ele aparece
+              aqui.
             </p>
           </CardContent>
         </Card>
@@ -240,18 +290,31 @@ function LeadsPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold">{lead.name}</h3>
-                      <Badge variant="outline" className={KIND_META[lead.kind].className}>{KIND_META[lead.kind].label}</Badge>
-                      <Badge variant="outline" className={meta.className}>{meta.label}</Badge>
+                      <Badge variant="outline" className={KIND_META[lead.kind].className}>
+                        {KIND_META[lead.kind].label}
+                      </Badge>
+                      <Badge variant="outline" className={meta.className}>
+                        {meta.label}
+                      </Badge>
                       {isUnread && <Badge variant="secondary">Não lido</Badge>}
                     </div>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {formatDistanceToNow(new Date(lead.created_at), { addSuffix: true, locale: ptBR })}
+                      {formatDistanceToNow(new Date(lead.created_at), {
+                        addSuffix: true,
+                        locale: ptBR,
+                      })}
                     </p>
                   </div>
                   <Select
                     value={lead.status}
                     onValueChange={(v) =>
-                      mutation.mutate({ id: lead.id, patch: { status: v as LeadStatus, read_at: lead.read_at ?? new Date().toISOString() } })
+                      mutation.mutate({
+                        id: lead.id,
+                        patch: {
+                          status: v as LeadStatus,
+                          read_at: lead.read_at ?? new Date().toISOString(),
+                        },
+                      })
                     }
                   >
                     <SelectTrigger className="w-36">
@@ -267,22 +330,32 @@ function LeadsPage() {
                 </div>
 
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                  <a href={`mailto:${lead.email}`} className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-primary">
+                  <a
+                    href={`mailto:${lead.email}`}
+                    className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-primary"
+                  >
                     <Mail className="h-3.5 w-3.5" /> {lead.email}
                   </a>
                   {lead.phone && (
-                    <a href={`tel:${lead.phone}`} className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-primary">
+                    <a
+                      href={`tel:${lead.phone}`}
+                      className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-primary"
+                    >
                       <Phone className="h-3.5 w-3.5" /> {lead.phone}
                     </a>
                   )}
                   {lead.quantity && (
-                    <span className="text-muted-foreground">Qtd. estimada: <strong className="text-foreground">{lead.quantity}</strong></span>
+                    <span className="text-muted-foreground">
+                      Qtd. estimada: <strong className="text-foreground">{lead.quantity}</strong>
+                    </span>
                   )}
                 </div>
 
                 {lead.kind === "sample" && (lead.shipping_address || lead.shipping_city) && (
                   <div className="rounded-md border border-purple-500/20 bg-purple-500/5 p-3 text-xs">
-                    <p className="font-medium text-purple-900 dark:text-purple-200">Endereço para envio da amostra</p>
+                    <p className="font-medium text-purple-900 dark:text-purple-200">
+                      Endereço para envio da amostra
+                    </p>
                     <p className="mt-1 text-muted-foreground">
                       {[lead.shipping_address, lead.shipping_city].filter(Boolean).join(" — ")}
                     </p>
@@ -301,13 +374,17 @@ function LeadsPage() {
                   </Link>
                 )}
 
-                <p className="whitespace-pre-line rounded-lg bg-muted/50 p-3 text-sm">{lead.message}</p>
+                <p className="whitespace-pre-line rounded-lg bg-muted/50 p-3 text-sm">
+                  {lead.message}
+                </p>
 
                 {isUnread && (
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => mutation.mutate({ id: lead.id, patch: { read_at: new Date().toISOString() } })}
+                    onClick={() =>
+                      mutation.mutate({ id: lead.id, patch: { read_at: new Date().toISOString() } })
+                    }
                   >
                     Marcar como lido
                   </Button>

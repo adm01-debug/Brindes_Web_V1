@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -12,21 +12,98 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 
 const SITE_URL = "https://brinde-gallery.lovable.app";
 
+/**
+ * Dados do kit para o loader. Serve a dois propósitos que faltavam:
+ *
+ *  1. 404 DE VERDADE. O `notFound()` era lançado dentro do `queryFn` do
+ *     react-query, que o trata como erro de query — não como notFound de rota.
+ *     O resultado era soft 404: kit inexistente respondia HTTP 200 com uma
+ *     página de erro, que o buscador indexa como se fosse conteúdo válido.
+ *     Lançado do loader, o roteador responde 404.
+ *
+ *  2. TÍTULO REAL. O `head` montava título e descrição a partir do SLUG CRU
+ *     ("Kit boas-vindas — BrindesHub"), porque não havia loader para consultar
+ *     o nome. Agora usa o nome e a chamada cadastrados.
+ */
+const kitQO = (slug: string) =>
+  queryOptions({
+    queryKey: ["kit", slug],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("kits")
+        .select("id, slug, name, tagline, description, cover_url")
+        .eq("slug", slug)
+        .eq("is_active", true)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+/**
+ * Itens do kit, só os publicamente visíveis.
+ *
+ * Separado de `kitQO` porque o loader precisa saber se o kit existe ANTES de
+ * buscar os itens (e o id do kit só vem da primeira consulta).
+ */
+const kitItemsQO = (kitId: string) =>
+  queryOptions({
+    queryKey: ["kit-items", kitId],
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<KitItem[]> => {
+      const { data, error } = await supabase
+        .from("kit_items")
+        .select(
+          `id, suggested_quantity, sort_order,
+           product:products (
+             id, name, slug, short_description, price, price_on_request,
+             promo_price, is_clearance, is_unusual, video_url,
+             price_tiers:product_price_tiers(min_qty, max_qty, unit_price),
+             is_active, deleted_at, moderation_status,
+             company:companies ( id, slug, name, status, plan, featured_until ),
+             images:product_images ( url, sort_order )
+           )`,
+        )
+        .eq("kit_id", kitId)
+        .order("sort_order", { ascending: true });
+      if (error) throw error;
+      // Produto despublicado ou de empresa não aprovada não pode aparecer no
+      // kit, ainda que a linha de `kit_items` continue lá.
+      return ((data ?? []) as unknown as KitItem[]).filter(
+        (i) =>
+          i.product &&
+          i.product.is_active &&
+          !i.product.deleted_at &&
+          i.product.moderation_status === "approved" &&
+          i.product.company &&
+          i.product.company.status === "approved",
+      );
+    },
+  });
+
 export const Route = createFileRoute("/kit/$slug")({
-  head: ({ params }) => {
+  loader: async ({ params, context }) => {
+    const kit = await context.queryClient.ensureQueryData(kitQO(params.slug));
+    if (!kit) throw notFound();
+    // Pré-carrega os itens no servidor: sem isso o HTML saía sem nenhum
+    // produto do kit e o componente refazia tudo depois de hidratar.
+    await context.queryClient.ensureQueryData(kitItemsQO(kit.id));
+    return kit;
+  },
+  head: ({ params, loaderData }) => {
     const url = `${SITE_URL}/kit/${params.slug}`;
+    const nome = loaderData?.name ?? params.slug;
+    const titulo = `Kit ${nome} — BrindesHub`;
+    const descricao =
+      loaderData?.tagline ??
+      `Kit temático de brindes corporativos "${nome}" — combinação curatorial pronta para orçamento.`;
     return {
       meta: [
-        { title: `Kit ${params.slug} — BrindesHub` },
-        {
-          name: "description",
-          content: `Kit temático de brindes corporativos "${params.slug}" — combinação curatorial pronta para orçamento.`,
-        },
-        { property: "og:title", content: `Kit ${params.slug} — BrindesHub` },
-        {
-          property: "og:description",
-          content: "Combinação curatorial de brindes pronta para orçamento múltiplo.",
-        },
+        { title: titulo },
+        { name: "description", content: descricao },
+        { property: "og:title", content: titulo },
+        { property: "og:description", content: descricao },
         { property: "og:url", content: url },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
@@ -35,6 +112,27 @@ export const Route = createFileRoute("/kit/$slug")({
     };
   },
   component: KitDetailPage,
+  // O kit inexistente chega aqui pelo notFound() do loader — com HTTP 404 de
+  // verdade, não o soft-404 com HTTP 200 que o buscador indexava.
+  notFoundComponent: () => (
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+      <main id="conteudo" className="flex-1 bg-muted/30">
+        <div className="mx-auto max-w-3xl px-4 py-16 text-center">
+          <h1 className="text-2xl font-semibold">Kit não encontrado</h1>
+          <p className="mt-2 text-muted-foreground">
+            Este kit pode ter sido removido ou está inativo.
+          </p>
+          <Button asChild className="mt-6">
+            <Link to="/kits">
+              <ArrowLeft className="mr-2 h-4 w-4" /> Ver todos os kits
+            </Link>
+          </Button>
+        </div>
+      </main>
+      <SiteFooter />
+    </div>
+  ),
 });
 
 type KitItem = {
@@ -73,54 +171,25 @@ function KitDetailPage() {
   const { slug } = Route.useParams();
   const { add, has } = useQuoteCart();
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["kit-detail", slug],
-    queryFn: async () => {
-      const { data: kit, error: kErr } = await supabase
-        .from("kits")
-        .select("id, slug, name, tagline, description, cover_url, is_active")
-        .eq("slug", slug)
-        .eq("is_active", true)
-        .maybeSingle();
-      if (kErr) throw kErr;
-      if (!kit) throw notFound();
+  // As MESMAS queryOptions do loader: antes o componente repetia a consulta
+  // com a chave `kit-detail`, então o kit era buscado duas vezes por visita e
+  // o pré-carregamento do loader não servia para nada.
+  const { data: kit, isLoading, error } = useQuery(kitQO(slug));
+  const {
+    data: items = [],
+    isLoading: loadingItems,
+    error: itemsError,
+  } = useQuery({ ...kitItemsQO(kit?.id ?? ""), enabled: !!kit?.id });
 
-      const { data: items, error: iErr } = await supabase
-        .from("kit_items")
-        .select(
-          `id, suggested_quantity, sort_order,
-           product:products (
-             id, name, slug, short_description, price, price_on_request,
-             promo_price, is_clearance, is_unusual, video_url,
-             price_tiers:product_price_tiers(min_qty, max_qty, unit_price),
-             is_active, deleted_at, moderation_status,
-             company:companies ( id, slug, name, status, plan, featured_until ),
-             images:product_images ( url, sort_order )
-           )`,
-        )
-        .eq("kit_id", kit.id)
-        .order("sort_order", { ascending: true });
-      if (iErr) throw iErr;
-
-      const visible = ((items ?? []) as unknown as KitItem[]).filter(
-        (i) =>
-          i.product &&
-          i.product.is_active &&
-          !i.product.deleted_at &&
-          i.product.moderation_status === "approved" &&
-          i.product.company &&
-          i.product.company.status === "approved",
-      );
-
-      return { kit, items: visible };
-    },
-  });
+  // Carregando enquanto QUALQUER das duas consultas está pendente: a grade
+  // depende dos itens, não só do kit.
+  const carregando = isLoading || loadingItems;
 
   const addAllToCart = () => {
-    if (!data) return;
+    if (!kit) return;
     let added = 0;
     let skipped = 0;
-    for (const i of data.items) {
+    for (const i of items) {
       const p = i.product!;
       if (has(p.id)) {
         skipped++;
@@ -151,40 +220,18 @@ function KitDetailPage() {
     }
   };
 
-  if (error && !isLoading) {
-    return (
-      <div className="flex min-h-screen flex-col">
-        <SiteHeader />
-        <main className="flex-1 bg-muted/30">
-          <div className="mx-auto max-w-3xl px-4 py-16 text-center">
-            <h1 className="text-2xl font-semibold">Kit não encontrado</h1>
-            <p className="mt-2 text-muted-foreground">Este kit pode ter sido removido ou está inativo.</p>
-            <Button asChild className="mt-6">
-              <Link to="/kits">
-                <ArrowLeft className="mr-2 h-4 w-4" /> Ver todos os kits
-              </Link>
-            </Button>
-          </div>
-        </main>
-        <SiteFooter />
-      </div>
-    );
-  }
-
-  const kit = data?.kit;
-  const items = data?.items ?? [];
+  // Falha de carga não é "kit não encontrado": o kit inexistente já foi
+  // barrado pelo loader com notFound() de verdade. Erro aqui é queda de
+  // dependência, e vai para o boundary, que oferece "tentar de novo".
+  if (error) throw error;
+  if (itemsError) throw itemsError;
 
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main id="conteudo" className="flex-1 bg-muted/30">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <Breadcrumbs
-            items={[
-              { label: "Kits", href: "/kits" },
-              { label: kit?.name ?? slug },
-            ]}
-          />
+          <Breadcrumbs items={[{ label: "Kits", href: "/kits" }, { label: kit?.name ?? slug }]} />
 
           <div className="mt-6 grid gap-8 lg:grid-cols-[2fr_1fr]">
             <div>
@@ -209,7 +256,7 @@ function KitDetailPage() {
               <Button
                 className="mt-4 w-full"
                 onClick={addAllToCart}
-                disabled={isLoading || items.length === 0}
+                disabled={carregando || items.length === 0}
               >
                 <ShoppingCart className="mr-2 h-4 w-4" />
                 Adicionar kit ao orçamento
@@ -222,11 +269,11 @@ function KitDetailPage() {
 
           <h2 className="mt-10 text-xl font-semibold">Produtos do kit</h2>
           <div className="mt-4 grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {isLoading &&
+            {carregando &&
               Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="h-72 animate-pulse rounded-lg bg-muted" />
               ))}
-            {!isLoading &&
+            {!carregando &&
               items.map((i) => (
                 <ProductCard
                   key={i.id}
@@ -255,7 +302,7 @@ function KitDetailPage() {
                   }}
                 />
               ))}
-            {!isLoading && items.length === 0 && (
+            {!carregando && items.length === 0 && (
               <div className="col-span-full rounded-lg border border-dashed py-16 text-center">
                 <Package className="mx-auto h-8 w-8 text-muted-foreground" />
                 <p className="mt-2 text-sm text-muted-foreground">

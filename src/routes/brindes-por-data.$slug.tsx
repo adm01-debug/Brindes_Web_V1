@@ -3,7 +3,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { FacetTermPage } from "@/components/facet-term-page";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { facetTermQO, facetProductsQO } from "@/lib/facet-queries";
 import { facetTermHead } from "@/lib/facet-seo";
 
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/brindes-por-data/$slug")({
   notFoundComponent: () => (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="mx-auto max-w-3xl px-4 py-16 text-center">
+      <main id="conteudo" className="mx-auto max-w-3xl px-4 py-16 text-center">
         <h1 className="text-2xl font-bold">Data não encontrada</h1>
         <p className="mt-2 text-muted-foreground">Veja o calendário completo.</p>
         <Button asChild className="mt-6">
@@ -52,6 +52,12 @@ export const Route = createFileRoute("/brindes-por-data/$slug")({
 function DateFacetPage() {
   const { axis, term, products } = Route.useLoaderData();
   return (
-    <FacetTermPage term={term} axisName={axis.name} hubPath={HUB_PATH} hubLabel={HUB_LABEL} page={products.page} />
+    <FacetTermPage
+      term={term}
+      axisName={axis.name}
+      hubPath={HUB_PATH}
+      hubLabel={HUB_LABEL}
+      page={products.page}
+    />
   );
 }

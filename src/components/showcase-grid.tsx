@@ -15,9 +15,13 @@ export interface ShowcaseProduct {
   readonly promo_price?: number | null;
   readonly is_clearance?: boolean | null;
   readonly is_unusual?: boolean | null;
-  readonly company:
-    | { id: string; slug: string; name: string; plan?: string | null; featured_until?: string | null }
-    | null;
+  readonly company: {
+    id: string;
+    slug: string;
+    name: string;
+    plan?: string | null;
+    featured_until?: string | null;
+  } | null;
   readonly images: { url: string; sort_order: number }[] | null;
 }
 
@@ -25,9 +29,14 @@ export interface ShowcaseGridProps {
   readonly products: readonly ShowcaseProduct[];
   /** Mensagem exibida quando não há nenhum produto para a vitrine. */
   readonly emptyMessage: string;
+  /**
+   * Quantos cards iniciais marcar como candidatos a LCP (`loading="eager"`).
+   * 0 desliga — use quando a grade fica abaixo de um hero.
+   */
+  readonly priorityCount?: number;
 }
 
-export function ShowcaseGrid({ products, emptyMessage }: ShowcaseGridProps) {
+export function ShowcaseGrid({ products, emptyMessage, priorityCount = 4 }: ShowcaseGridProps) {
   if (products.length === 0) {
     return (
       <div className="rounded-lg border border-dashed p-10 text-center">
@@ -41,9 +50,9 @@ export function ShowcaseGrid({ products, emptyMessage }: ShowcaseGridProps) {
 
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-      {products.map((p) => (
+      {products.map((p, i) => (
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- shape validada acima
-        <ProductCard key={p.id} product={p as any} />
+        <ProductCard key={p.id} product={p as any} priority={i < priorityCount} />
       ))}
     </div>
   );

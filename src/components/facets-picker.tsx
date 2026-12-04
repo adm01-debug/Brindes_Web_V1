@@ -62,7 +62,6 @@ function useDebounced(value: string, delay = 600) {
   return debounced;
 }
 
-
 /**
  * Seleção multi-eixo de facetas (Evento, Público-Alvo, Data Promocional).
  * Renderiza chips com estado toggle — sem dependência de biblioteca de
@@ -83,7 +82,9 @@ export function FacetsPicker({
           .from("facet_axes")
           .select("id, slug, name, sort_order")
           .eq("is_active", true)
-          .order("sort_order"),
+          // Desempate por slug: ver comentário em search-facet-filter.tsx.
+          .order("sort_order")
+          .order("slug"),
         supabase
           .from("facet_terms")
           .select("id, slug, name, axis_id")
@@ -142,7 +143,6 @@ export function FacetsPicker({
     onChange([...value, ...pendingSuggestions.slice(0, room).map((s) => s.term_id)]);
   };
 
-
   return (
     <Card>
       <CardHeader>
@@ -155,8 +155,8 @@ export function FacetsPicker({
       </CardHeader>
       <CardContent className="space-y-5">
         <p className="text-sm text-muted-foreground">
-          Marque em quais vitrines este produto deve aparecer. Quanto mais preciso, mais
-          compradores encontram o item nas buscas por evento, público e datas do calendário.
+          Marque em quais vitrines este produto deve aparecer. Quanto mais preciso, mais compradores
+          encontram o item nas buscas por evento, público e datas do calendário.
         </p>
 
         {pendingSuggestions.length > 0 && !atLimit && (
@@ -197,8 +197,6 @@ export function FacetsPicker({
             </div>
           </div>
         )}
-
-
 
         {isLoading && (
           <div className="space-y-3">
@@ -245,8 +243,8 @@ export function FacetsPicker({
 
         {atLimit && (
           <p className="text-xs text-destructive">
-            Limite de {MAX_FACETS_PER_PRODUCT} marcações atingido. Desmarque uma opção para
-            escolher outra.
+            Limite de {MAX_FACETS_PER_PRODUCT} marcações atingido. Desmarque uma opção para escolher
+            outra.
           </p>
         )}
       </CardContent>

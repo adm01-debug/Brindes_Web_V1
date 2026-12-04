@@ -13,7 +13,10 @@ export const Route = createFileRoute("/favoritos")({
   head: () => ({
     meta: [
       { title: "Meus favoritos — BrindesHub" },
-      { name: "description", content: "Produtos que você salvou para consultar depois no BrindesHub." },
+      {
+        name: "description",
+        content: "Produtos que você salvou para consultar depois no BrindesHub.",
+      },
       { name: "robots", content: "noindex, follow" },
       { property: "og:title", content: "Meus favoritos — BrindesHub" },
       { property: "og:description", content: "Seus produtos favoritos do BrindesHub." },
@@ -48,14 +51,14 @@ function FavoritesPage() {
         .eq("moderation_status", "approved")
         .is("deleted_at", null);
       if (error) throw error;
-      return (data ?? []).filter((p: any) => p.company?.status === "approved");
+      return (data ?? []).filter((p) => p.company?.status === "approved");
     },
   });
 
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="container mx-auto flex-1 px-4 py-10">
+      <main id="conteudo" className="container mx-auto flex-1 px-4 py-10">
         <header className="mb-8">
           <h1 className="flex items-center gap-2 text-3xl font-bold tracking-tight">
             <Heart className="h-7 w-7 text-red-500" aria-hidden />
@@ -63,7 +66,8 @@ function FavoritesPage() {
           </h1>
           {!user && (
             <p className="mt-2 text-muted-foreground">
-              Faça login para sincronizar seus favoritos entre dispositivos. Sem login, ficam salvos apenas neste navegador.
+              Faça login para sincronizar seus favoritos entre dispositivos. Sem login, ficam salvos
+              apenas neste navegador.
             </p>
           )}
         </header>
@@ -78,7 +82,7 @@ function FavoritesPage() {
           <EmptyState message="Os produtos favoritados não estão mais disponíveis." />
         ) : (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {products.map((p: any) => (
+            {products.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
           </div>

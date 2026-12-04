@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { withRetry } from "@/lib/fetch-retry";
+import { getClientIp } from "@/lib/client-ip";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -16,13 +17,6 @@ const RATE_MAX = 30;
 const RATE_WINDOW_MS = 60_000;
 const MAX_BUCKETS = 5_000;
 const buckets = new Map<string, number[]>();
-
-function getClientIp(request: Request): string {
-  const h = request.headers;
-  const xff = h.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0]!.trim();
-  return h.get("cf-connecting-ip") ?? h.get("x-real-ip") ?? "unknown";
-}
 
 function rateLimited(ip: string): boolean {
   const now = Date.now();
@@ -74,8 +68,7 @@ function normalize(payload: unknown): NormalizedReport[] {
       const body = (item?.body ?? {}) as Record<string, unknown>;
       out.push({
         disposition: (body["disposition"] as string) === "report" ? "report" : "enforce",
-        directive:
-          truncate(body["effectiveDirective"] ?? body["violatedDirective"], 100),
+        directive: truncate(body["effectiveDirective"] ?? body["violatedDirective"], 100),
         blocked_uri: truncate(body["blockedURL"] ?? body["blockedURI"]),
         document_uri: truncate(body["documentURL"] ?? body["documentURI"]),
         source_file: truncate(body["sourceFile"]),

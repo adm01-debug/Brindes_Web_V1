@@ -45,9 +45,15 @@ export function PriceTiersTable({ tiers, minOrderQuantity, className }: PriceTie
             <caption className="sr-only">Faixas de preço por quantidade</caption>
             <thead>
               <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <th scope="col" className="py-2 pr-3 font-medium">Quantidade</th>
-                <th scope="col" className="py-2 pr-3 font-medium">Preço unitário</th>
-                <th scope="col" className="py-2 font-medium">Economia</th>
+                <th scope="col" className="py-2 pr-3 font-medium">
+                  Quantidade
+                </th>
+                <th scope="col" className="py-2 pr-3 font-medium">
+                  Preço unitário
+                </th>
+                <th scope="col" className="py-2 font-medium">
+                  Economia
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -61,9 +67,7 @@ export function PriceTiersTable({ tiers, minOrderQuantity, className }: PriceTie
                   >
                     <td className="py-2 pr-3 font-medium">{tierRangeLabel(tier)}</td>
                     <td className="py-2 pr-3 text-primary">{formatBRL(tier.unit_price)}</td>
-                    <td className="py-2 text-muted-foreground">
-                      {pct > 0 ? `-${pct}%` : "—"}
-                    </td>
+                    <td className="py-2 text-muted-foreground">{pct > 0 ? `-${pct}%` : "—"}</td>
                   </tr>
                 );
               })}
@@ -72,10 +76,7 @@ export function PriceTiersTable({ tiers, minOrderQuantity, className }: PriceTie
         </div>
 
         <div className="mt-5 rounded-lg border bg-muted/40 p-4">
-          <Label
-            htmlFor="tier-calc-qty"
-            className="flex items-center gap-2 text-sm font-medium"
-          >
+          <Label htmlFor="tier-calc-qty" className="flex items-center gap-2 text-sm font-medium">
             <Calculator className="h-4 w-4" aria-hidden />
             Simular quantidade
           </Label>
@@ -99,7 +100,8 @@ export function PriceTiersTable({ tiers, minOrderQuantity, className }: PriceTie
                 </>
               ) : (
                 <span className="text-muted-foreground">
-                  Informe uma quantidade a partir de {tiers[0].min_qty.toLocaleString("pt-BR")} unidades.
+                  Informe uma quantidade a partir de {tiers[0].min_qty.toLocaleString("pt-BR")}{" "}
+                  unidades.
                 </span>
               )}
             </p>

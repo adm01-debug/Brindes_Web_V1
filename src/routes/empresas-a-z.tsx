@@ -41,6 +41,8 @@ function bucketOf(name: string): string {
 
 const companiesAZQueryOptions = queryOptions({
   queryKey: ["empresas-a-z"],
+  // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+  staleTime: 5 * 60 * 1000,
   queryFn: async (): Promise<CompanyIndexItem[]> => {
     const { data, error } = await supabase
       .from("companies")
@@ -146,9 +148,7 @@ function EmpresasAZPage() {
         <section className="border-b bg-gradient-to-br from-accent/10 via-background to-primary/10">
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
             <Breadcrumbs className="mb-4" items={[{ label: "Fornecedores de A a Z" }]} />
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Fornecedores de A a Z
-            </h1>
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Fornecedores de A a Z</h1>
             <p className="mt-2 max-w-2xl text-muted-foreground">
               {companies.length.toLocaleString("pt-BR")} empresas de brindes aprovadas, organizadas
               alfabeticamente. Filtre por nome, cidade ou estado.

@@ -54,5 +54,3 @@ describe("rota de mídia /i/$", () => {
     expect(res.headers.get("cache-control")).toContain("no-store");
   });
 });
-
-

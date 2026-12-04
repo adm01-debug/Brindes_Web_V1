@@ -21,7 +21,10 @@ export async function getSignedUrl(bucket: string, path: string, expiresIn = 60 
  * requisições em voo (mesma Promise para o mesmo path) e reaproveita a URL
  * até uma margem de segurança antes do vencimento.
  */
-const signedUrlCache = new Map<string, { url: string | null; expiresAt: number; inflight?: Promise<string | null> }>();
+const signedUrlCache = new Map<
+  string,
+  { url: string | null; expiresAt: number; inflight?: Promise<string | null> }
+>();
 
 /** Margem antes do vencimento real para evitar servir URL prestes a expirar. */
 const SIGNED_URL_SAFETY_MS = 60 * 60 * 1000; // 1h
@@ -59,8 +62,6 @@ export function getSignedUrlCached(
   signedUrlCache.set(key, { url: null, expiresAt: 0, inflight });
   return inflight;
 }
-
-
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
 export const ALLOWED_IMAGE_MIME = [
@@ -153,8 +154,5 @@ export function mediaSrcSet(
   widths: readonly number[] = CARD_IMAGE_WIDTHS,
 ): string | null {
   if (!path || path.startsWith("http")) return null;
-  return widths
-    .map((w) => `${mediaUrl(bucket, path, w)} ${w}w`)
-    .join(", ");
+  return widths.map((w) => `${mediaUrl(bucket, path, w)} ${w}w`).join(", ");
 }
-

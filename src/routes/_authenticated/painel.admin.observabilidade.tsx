@@ -11,7 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,14 +30,25 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Activity, RefreshCw, ShieldAlert, Trash2, Clock, Gauge, AlertTriangle } from "lucide-react";
+import {
+  Activity,
+  RefreshCw,
+  ShieldAlert,
+  Trash2,
+  Clock,
+  Gauge,
+  AlertTriangle,
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 export const Route = createFileRoute("/_authenticated/painel/admin/observabilidade")({
   component: ObservabilidadePage,
   head: () => ({
-    meta: [{ title: "Observabilidade — Admin — BrindesHub" }, { name: "robots", content: "noindex,nofollow" }],
+    meta: [
+      { title: "Observabilidade — Admin — BrindesHub" },
+      { name: "robots", content: "noindex,nofollow" },
+    ],
   }),
 });
 
@@ -98,10 +116,7 @@ function CronProblemsBanner({ problems }: { problems: CronProblem[] }) {
   if (problems.length === 0) return null;
 
   return (
-    <div
-      role="alert"
-      className="rounded-lg border border-destructive/40 bg-destructive/10 p-4"
-    >
+    <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-4">
       <div className="flex items-start gap-3">
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden="true" />
         <div className="min-w-0 space-y-1">
@@ -113,8 +128,8 @@ function CronProblemsBanner({ problems }: { problems: CronProblem[] }) {
           <ul className="space-y-0.5 text-xs text-muted-foreground">
             {problems.slice(0, 5).map((p) => (
               <li key={p.jobname} className="truncate" title={p.detail}>
-                <span className="font-medium text-foreground">{p.jobname}</span>{" "}
-                — {PROBLEM_LABEL[p.problem] ?? p.problem}: {p.detail}
+                <span className="font-medium text-foreground">{p.jobname}</span> —{" "}
+                {PROBLEM_LABEL[p.problem] ?? p.problem}: {p.detail}
               </li>
             ))}
             {problems.length > 5 && <li>e mais {problems.length - 5}…</li>}
@@ -224,13 +239,15 @@ function SlowQueriesPanel() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Resetar estatísticas?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Isso zera todas as métricas de <code>pg_stat_statements</code>. A ação não pode ser desfeita, mas
-                  novas estatísticas começam a ser coletadas imediatamente.
+                  Isso zera todas as métricas de <code>pg_stat_statements</code>. A ação não pode
+                  ser desfeita, mas novas estatísticas começam a ser coletadas imediatamente.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={() => resetMutation.mutate()}>Confirmar</AlertDialogAction>
+                <AlertDialogAction onClick={() => resetMutation.mutate()}>
+                  Confirmar
+                </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
@@ -240,7 +257,9 @@ function SlowQueriesPanel() {
         {isLoading && <div className="h-40 animate-pulse rounded bg-muted" />}
         {error && <p className="text-sm text-destructive">{pgErrorMessage(error)}</p>}
         {!isLoading && !error && (!data || data.length === 0) && (
-          <p className="py-8 text-center text-sm text-muted-foreground">Sem queries lentas registradas.</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            Sem queries lentas registradas.
+          </p>
         )}
         {data && data.length > 0 && (
           <div className="overflow-x-auto">
@@ -309,11 +328,21 @@ function SecurityEventsPanel() {
         <div className="mt-3 grid gap-3 sm:grid-cols-4">
           <div className="space-y-1.5">
             <Label htmlFor="sec-from">De</Label>
-            <Input id="sec-from" type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+            <Input
+              id="sec-from"
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="sec-to">Até</Label>
-            <Input id="sec-to" type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+            <Input
+              id="sec-to"
+              type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="sec-limit">Limite</Label>
@@ -327,7 +356,12 @@ function SecurityEventsPanel() {
             />
           </div>
           <div className="flex items-end">
-            <Button variant="outline" onClick={() => refetch()} disabled={isFetching} className="w-full">
+            <Button
+              variant="outline"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              className="w-full"
+            >
               <RefreshCw className={`mr-2 h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
               Aplicar
             </Button>
@@ -338,7 +372,9 @@ function SecurityEventsPanel() {
         {isLoading && <div className="h-40 animate-pulse rounded bg-muted" />}
         {error && <p className="text-sm text-destructive">{pgErrorMessage(error)}</p>}
         {!isLoading && !error && (!data || data.length === 0) && (
-          <p className="py-8 text-center text-sm text-muted-foreground">Nenhum evento no período.</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            Nenhum evento no período.
+          </p>
         )}
         {data && data.length > 0 && (
           <div className="overflow-x-auto">
@@ -355,10 +391,15 @@ function SecurityEventsPanel() {
                 {data.map((ev) => (
                   <TableRow key={ev.id}>
                     <TableCell className="text-xs text-muted-foreground">
-                      {formatDistanceToNow(new Date(ev.created_at), { locale: ptBR, addSuffix: true })}
+                      {formatDistanceToNow(new Date(ev.created_at), {
+                        locale: ptBR,
+                        addSuffix: true,
+                      })}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={ev.event_type.includes("rate_limit") ? "destructive" : "secondary"}>
+                      <Badge
+                        variant={ev.event_type.includes("rate_limit") ? "destructive" : "secondary"}
+                      >
                         {ev.event_type}
                       </Badge>
                     </TableCell>
@@ -430,10 +471,15 @@ function CronHealthPanel() {
                   return (
                     <TableRow key={j.jobname}>
                       <TableCell className="font-medium text-xs">{j.jobname}</TableCell>
-                      <TableCell className="font-mono text-[10px] text-muted-foreground">{j.schedule}</TableCell>
+                      <TableCell className="font-mono text-[10px] text-muted-foreground">
+                        {j.schedule}
+                      </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {j.last_run_start
-                          ? formatDistanceToNow(new Date(j.last_run_start), { locale: ptBR, addSuffix: true })
+                          ? formatDistanceToNow(new Date(j.last_run_start), {
+                              locale: ptBR,
+                              addSuffix: true,
+                            })
                           : "nunca"}
                       </TableCell>
                       <TableCell>
@@ -450,7 +496,10 @@ function CronHealthPanel() {
                           <span className="ml-1 text-destructive">({j.failures_24h})</span>
                         )}
                       </TableCell>
-                      <TableCell className="max-w-sm truncate text-xs text-destructive" title={j.last_error ?? ""}>
+                      <TableCell
+                        className="max-w-sm truncate text-xs text-destructive"
+                        title={j.last_error ?? ""}
+                      >
                         {j.last_error ?? "—"}
                       </TableCell>
                     </TableRow>
@@ -511,19 +560,34 @@ function WebVitalsPanel() {
     },
   });
 
-  // Agrega: por métrica, p75 mais recente (último dia) e média ponderada
+  /**
+   * Por métrica: MÉDIA PONDERADA dos p75 diários de todo o período (dia x
+   * rota), ponderada por amostras.
+   *
+   * O nome anterior era `p75_latest` e o comentário dizia "p75 mais recente
+   * (último dia)" — nada disso: o cálculo sempre varreu a janela inteira, e
+   * média de percentis não é percentil. O cartão prometia um p75 e entregava
+   * outra estatística. Um p75 real do período exigiria recalcular a partir de
+   * `web_vitals_events` (que o cron purga em 7 dias) ou guardar histogramas no
+   * rollup — mudança de banco, separada desta correção de rótulo. O p75 de
+   * verdade continua na tabela por (dia, métrica, rota), onde o dado é esse.
+   */
   const summary = (() => {
-    if (!data) return [] as { metric: string; p75_latest: number; samples: number }[];
+    if (!data) return [] as { metric: string; p75_avg_weighted: number; samples: number }[];
     const byMetric = new Map<string, WebVitalRow[]>();
     for (const r of data) {
+      // `p75` é nullable no schema; sem o filtro, `null * samples` virava 0 e
+      // puxava a média para baixo como se a rota fosse rápida.
+      if (r.p75 == null) continue;
       const arr = byMetric.get(r.metric) ?? [];
       arr.push(r);
       byMetric.set(r.metric, arr);
     }
     return Array.from(byMetric.entries()).map(([metric, rows]) => {
       const totalSamples = rows.reduce((a, r) => a + r.samples, 0);
-      const weighted = totalSamples > 0 ? rows.reduce((a, r) => a + r.p75 * r.samples, 0) / totalSamples : 0;
-      return { metric, p75_latest: weighted, samples: totalSamples };
+      const weighted =
+        totalSamples > 0 ? rows.reduce((a, r) => a + r.p75 * r.samples, 0) / totalSamples : 0;
+      return { metric, p75_avg_weighted: weighted, samples: totalSamples };
     });
   })();
 
@@ -531,14 +595,20 @@ function WebVitalsPanel() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
-          <CardTitle className="text-base">Web Vitals (p75) — últimos {days} dias</CardTitle>
+          <CardTitle className="text-base">Web Vitals — últimos {days} dias</CardTitle>
           <p className="mt-1 text-xs text-muted-foreground">
-            Coleta RUM via <code>navigator.sendBeacon</code>. Agregação diária p75 por rota e métrica.
+            Coleta RUM via <code>navigator.sendBeacon</code>. Os cartões mostram a média ponderada
+            dos p75 diários do período; o p75 em si está na tabela por dia, métrica e rota.
           </p>
         </div>
         <div className="flex gap-2">
           {[7, 14, 30].map((d) => (
-            <Button key={d} variant={days === d ? "default" : "outline"} size="sm" onClick={() => setDays(d)}>
+            <Button
+              key={d}
+              variant={days === d ? "default" : "outline"}
+              size="sm"
+              onClick={() => setDays(d)}
+            >
               {d}d
             </Button>
           ))}
@@ -560,7 +630,7 @@ function WebVitalsPanel() {
         {summary.length > 0 && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {summary.map((s) => {
-              const rating = ratingFor(s.metric, s.p75_latest);
+              const rating = ratingFor(s.metric, s.p75_avg_weighted);
               const color =
                 rating === "good"
                   ? "border-green-500/40 bg-green-500/5"
@@ -569,9 +639,15 @@ function WebVitalsPanel() {
                     : "border-destructive/40 bg-destructive/5";
               return (
                 <div key={s.metric} className={`rounded-lg border p-3 ${color}`}>
-                  <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{s.metric}</div>
-                  <div className="mt-1 text-2xl font-bold tabular-nums">{formatP75(s.metric, s.p75_latest)}</div>
-                  <div className="mt-1 text-[11px] text-muted-foreground">{s.samples.toLocaleString("pt-BR")} amostras</div>
+                  <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    {s.metric}
+                  </div>
+                  <div className="mt-1 text-2xl font-bold tabular-nums">
+                    {formatP75(s.metric, s.p75_avg_weighted)}
+                  </div>
+                  <div className="mt-1 text-[11px] text-muted-foreground">
+                    {s.samples.toLocaleString("pt-BR")} amostras
+                  </div>
                 </div>
               );
             })}
@@ -601,14 +677,27 @@ function WebVitalsPanel() {
                       <TableRow key={`${r.day}-${r.metric}-${r.route}-${i}`}>
                         <TableCell className="text-xs tabular-nums">{r.day}</TableCell>
                         <TableCell className="text-xs font-medium">{r.metric}</TableCell>
-                        <TableCell className="max-w-xs truncate text-xs text-muted-foreground" title={r.route}>
+                        <TableCell
+                          className="max-w-xs truncate text-xs text-muted-foreground"
+                          title={r.route}
+                        >
                           {r.route}
                         </TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">{r.samples}</TableCell>
-                        <TableCell className="text-right text-xs tabular-nums">{formatP75(r.metric, r.p75)}</TableCell>
+                        <TableCell className="text-right text-xs tabular-nums">
+                          {r.samples}
+                        </TableCell>
+                        <TableCell className="text-right text-xs tabular-nums">
+                          {formatP75(r.metric, r.p75)}
+                        </TableCell>
                         <TableCell>
                           <Badge
-                            variant={rating === "good" ? "default" : rating === "needs" ? "secondary" : "destructive"}
+                            variant={
+                              rating === "good"
+                                ? "default"
+                                : rating === "needs"
+                                  ? "secondary"
+                                  : "destructive"
+                            }
                             className="text-[10px]"
                           >
                             {rating === "good" ? "Bom" : rating === "needs" ? "A melhorar" : "Ruim"}

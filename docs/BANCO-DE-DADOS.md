@@ -1,0 +1,171 @@
+# Banco de dados
+
+Projeto Supabase: **`styrwgbaiexckidrmnha`** (organização `Promo | TI02`,
+região `us-east-2`). O schema inteiro é reproduzível a partir de
+`supabase/migrations/` — 113 migrations, todas aplicadas e registradas em
+`supabase_migrations.schema_migrations`.
+
+## Tabelas (33)
+
+**Catálogo e empresas**
+`companies`, `products`, `product_images`, `product_price_tiers`,
+`product_variants`, `categories`
+
+**Taxonomia e vitrines**
+`facet_axes`, `facet_terms`, `product_facets`, `facet_counts_state`,
+`commemorative_dates`, `product_commemorative_dates`, `kits`, `kit_items`
+
+**Demanda**
+`leads`, `lead_notes`, `quote_cart_items`, `product_questions`,
+`company_reviews`, `favorites`
+
+**Conversas**
+`conversations`, `messages`, `message_reactions`, `notifications`
+
+**Observabilidade e operação**
+`product_views`, `metrics_daily`, `web_vitals_events`, `web_vitals_daily`,
+`audit_log`, `security_events`, `storage_cleanup_queue`, `user_roles`,
+`product_embeddings`
+
+Uma materialized view: `mv_company_stats` (atualizada por cron a cada 30 min).
+
+## O modelo de autorização, em três camadas
+
+Entender esta separação evita a maior parte dos bugs já encontrados.
+
+### 1. GRANT de tabela e de coluna
+
+RLS **não basta**: o Postgres exige também o `GRANT`. E em `companies` o grant
+para o papel `anon` é **por coluna** — uma lista branca de 21 colunas que deixa
+`cnpj`, `owner_id` e `rejection_reason` de fora.
+
+> Consequência prática: **nunca use `select("*")` em `companies` numa consulta
+> pública.** O PostgREST pede todas as colunas e o Postgres recusa a consulta
+> inteira com `42501 permission denied for table companies`. Foi exatamente o
+> que derrubava `/empresa/<slug>` com HTTP 500.
+
+### 2. Policies de RLS (124)
+
+As policies **se somam**. Um usuário logado que seja dono de empresa casa com a
+policy pública _e_ com a do dono. Por isso a consulta da aplicação precisa do
+filtro explícito do que ela quer mostrar:
+
+> `homeRecentProductsQO` não filtrava `moderation_status`. A policy pública
+> exige `approved`, mas a do dono não — então o dono via o próprio produto
+> pendente na vitrine pública da home.
+
+Pontos a lembrar:
+
+- `companies`: leitura pública só de `status = 'approved'`, e isso vale para
+  `anon` **e** `authenticated`. Logo, buscar "a minha empresa" sem filtrar por
+  `owner_id` e usando `maybeSingle()` **quebra** quando existem 2+ empresas
+  aprovadas (erro `PGRST116`). Use o hook `useMyCompany`.
+- `products`: leitura pública exige `is_active`, `deleted_at IS NULL`,
+  `moderation_status = 'approved'` e empresa aprovada.
+- Tabelas de dado privado (`leads`, `messages`, `notifications`, `favorites`,
+  `user_roles`, `audit_log`, `security_events`, `metrics_daily`...) não devolvem
+  linha alguma para `anon`. Isso é verificado por
+  `src/lib/rls-contract.test.ts`, que bate no PostgREST real.
+
+### 3. Triggers de guarda
+
+Policies dizem **quais linhas**; guardas dizem **quais colunas** o dono pode
+mudar. Duas, as duas `SECURITY DEFINER` com `search_path` fixo:
+
+- `companies_guard_owner_update` — o dono não altera `status`,
+  `rejection_reason`, `owner_id`, `slug`, `plan` nem `featured_until`.
+- `products_guard_owner_update` — o dono não altera `moderation_status`,
+  `moderation_reason`, `moderated_by`, `moderated_at` nem `company_id`.
+
+> Regra de ouro: **coluna nova com significado comercial ou de moderação precisa
+> entrar na guarda na mesma migration.** `plan` e `featured_until` foram
+> adicionados depois e ficaram de fora por meses — qualquer dono podia se
+> promover a `premium` com um UPDATE. `src/lib/schema-guards.test.ts` passa a
+> falhar se isso se repetir.
+
+### Como o dono "reenvia" algo que a guarda bloqueia
+
+Pela porta estreita, nunca afrouxando a guarda:
+
+- `request_product_remoderation(_product_id)` — só `rejected` → `pending`.
+- `request_company_remoderation()` — só `rejected` → `pending`.
+
+Nenhuma das duas tem caminho para `approved`.
+
+## Funções e RPCs principais
+
+| RPC                                            | Para quê                                                                                                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_products(...)`                         | Busca com filtros, facetas e paginação (fonte única de `/buscar`)                                                                                               |
+| `search_companies(...)`                        | Busca difusa de empresas, paginada, com contagem de produtos e ordenação por plano. Usada por `/empresas`                                                       |
+| `facet_term_counts(...)`                       | Contagem por termo de faceta (alimenta sitemap e ordenação)                                                                                                     |
+| `get_company_stats(_slug)`                     | KPIs da empresa, lendo a materialized view                                                                                                                      |
+| `get_company_daily_series(_company_id, _days)` | Série diária de visualizações e leads da empresa (dono ou admin)                                                                                                |
+| `get_admin_daily_series(_days)`                | Série diária de leads e produtos novos, para o dashboard admin                                                                                                  |
+| `request_product_remoderation(_product_id)`    | Dono devolve produto rejeitado à fila (só `rejected` -> `pending`)                                                                                              |
+| `request_company_remoderation()`               | Idem, para a própria empresa                                                                                                                                    |
+| `cron_ping_indexnow(_base_url)`                | Dispara a notificação de indexação via `pg_net` (job `indexnow-daily`)                                                                                          |
+| `get_admin_metrics_range(...)`                 | Métricas a partir de `metrics_daily`. Serve para janelas LONGAS, porque o cron purga as tabelas cruas; não serve para KPI de moderação, que precisa ser ao vivo |
+| `submit_quote_cart(...)`                       | Fecha o carrinho em leads, uma por empresa                                                                                                                      |
+| `start_conversation(...)`                      | Abre conversa comprador × empresa                                                                                                                               |
+| `match_products(...)`                          | Busca vetorial — **pipeline incompleto**, ver ROADMAP                                                                                                           |
+| `has_role(uid, role)`                          | Base de toda policy de admin                                                                                                                                    |
+
+## Storage
+
+Três buckets, **todos privados**, servidos pelo proxy `/i/`:
+
+| Bucket             | Limite | Tipos                      |
+| ------------------ | ------ | -------------------------- |
+| `product-images`   | 5 MB   | jpeg, png, webp, avif, gif |
+| `company-assets`   | 5 MB   | jpeg, png, webp, avif, gif |
+| `chat-attachments` | 10 MB  | jpeg, png, webp, gif, pdf  |
+
+Os limites espelham o que o cliente valida (`src/lib/portal.ts` e
+`painel.mensagens.$id.tsx`), para a rejeição acontecer antes do upload com
+mensagem boa — e o storage ser a segunda barreira.
+
+> Até 02/12/2026 **nenhuma migration criava bucket**: existiam só porque alguém
+> os criou à mão no painel, sem limite algum. Num banco novo o schema subia
+> "sem erro" e todo upload falhava. `schema-guards.test.ts` agora exige que todo
+> bucket citado em policy seja criado por migration.
+
+## Realtime
+
+Assinaturas `postgres_changes` no app: `notifications`, `conversations`,
+`messages`, `message_reactions`, `leads`.
+
+Para funcionar, a tabela precisa de **duas** coisas: estar na publicação
+`supabase_realtime` **e** ter `REPLICA IDENTITY FULL` (necessário para filtro
+por coluna). Faltando a publicação, o `.subscribe()` conecta, não dá erro, e
+nada chega.
+
+> Três das cinco estavam fora da publicação — o chat interno não tinha tempo
+> real. Há teste que lê as tabelas assinadas no código e exige as duas coisas.
+
+## Tarefas agendadas (pg_cron)
+
+Treze jobs ativos, conferidos em `cron.job` no banco:
+
+`refresh-facet-term-counts` (2 min), `storage-cleanup-worker` (5 min),
+`cron-watchdog` (15 min), `company-stats-refresh` (30 min),
+`expire-conversation-mutes` (1 min), `web-vitals-rollup-daily` (02:00),
+`cron-history-purge-daily` (03:00), `product-views-daily-purge` (03:30),
+`metrics-daily-snapshot` (03:45), `indexnow-daily` (04:20),
+`security_events_purge_job` (domingos 04:00), `leads_purge_job` (dia 1, 03:45),
+`audit-log-purge-monthly` (dia 1, 04:00).
+
+> `indexnow-daily` foi criado em 02/12/2026. Até então NÃO havia job para o
+> IndexNow, apesar de o endpoint dizer "chamado por pg_cron" — a notificação de
+> indexação nunca rodou. Toda execução do watchdog e de cada job fica em
+> `cron_job_history`, com `cron-watchdog` alertando sobre job que parou.
+
+## Trabalhar com migrations
+
+1. Criar `supabase/migrations/<timestamp>_<descricao>.sql`.
+2. Aplicar no banco e **registrar a versão** em
+   `supabase_migrations.schema_migrations` — senão a ferramenta tenta reaplicar.
+3. Rodar `npx vitest run src/lib/schema-guards.test.ts`, que faz lint estático
+   das migrations (guardas, RLS em toda tabela, buckets, realtime, slug).
+4. Conferir no banco que a mudança surtiu efeito. O arquivo existir não prova
+   nada: antes de 02/12 havia 7 migrations no repo que não estavam no banco.

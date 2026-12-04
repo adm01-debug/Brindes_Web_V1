@@ -18,7 +18,10 @@ export const Route = createFileRoute("/ideias/")({
       },
       { property: "og:type", content: "website" },
       { property: "og:title", content: "Ideias de brindes personalizados por ocasião" },
-      { property: "og:description", content: "Descubra o brinde ideal para cada objetivo de marca." },
+      {
+        property: "og:description",
+        content: "Descubra o brinde ideal para cada objetivo de marca.",
+      },
       { property: "og:url", content: HUB_URL },
       { name: "twitter:title", content: "Ideias de brindes personalizados" },
       { name: "twitter:description", content: "Guias curados de brindes por ocasião e público." },
@@ -48,7 +51,7 @@ function IdeiasHub() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="flex-1 bg-muted/30">
+      <main id="conteudo" className="flex-1 bg-muted/30">
         <section className="border-b bg-gradient-to-br from-primary/10 via-background to-accent/10">
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
             <Breadcrumbs className="mb-4" items={[{ label: "Ideias de brindes" }]} />

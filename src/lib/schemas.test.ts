@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest";
+import { companySchema, leadSchema, productSchema, sampleRequestSchema } from "./schemas";
+
+const leadBase = {
+  name: "Maria Souza",
+  email: "maria@exemplo.com",
+  message: "Gostaria de um orçamento para 500 canecas personalizadas.",
+  quantity: 500,
+};
+
+describe("leadSchema — telefone", () => {
+  it("aceita vazio e ausente (campo opcional)", () => {
+    expect(leadSchema.safeParse({ ...leadBase, phone: "" }).success).toBe(true);
+    expect(leadSchema.safeParse(leadBase).success).toBe(true);
+  });
+
+  it("aceita os formatos que o brasileiro digita", () => {
+    for (const t of ["(11) 99999-9999", "+55 11 99999-9999", "1199999999", "11 9999 9999"]) {
+      expect(leadSchema.safeParse({ ...leadBase, phone: t }).success, t).toBe(true);
+    }
+  });
+
+  it("recusa letra, que o CHECK do banco também recusa", () => {
+    // O ponto do espelhamento: antes isso passava no formulário e estourava no
+    // banco com erro genérico, sem dizer qual campo corrigir.
+    const r = leadSchema.safeParse({ ...leadBase, phone: "ligue pra mim" });
+    expect(r.success).toBe(false);
+    if (!r.success) expect(r.error.issues[0].message).toMatch(/apenas números/);
+  });
+
+  it("recusa telefone curto demais, inclusive só com espaços colapsados", () => {
+    expect(leadSchema.safeParse({ ...leadBase, phone: "1234" }).success).toBe(false);
+    // "1 1 1 1" colapsa para "1 1 1 1" (7 caracteres) — menos que o mínimo.
+    expect(leadSchema.safeParse({ ...leadBase, phone: "1 1 1 1" }).success).toBe(false);
+  });
+});
+
+describe("productSchema — limites de dinheiro", () => {
+  const base = {
+    name: "Caneca de porcelana",
+    category_id: null,
+    short_description: null,
+    description: null,
+    price_on_request: false,
+    material: null,
+    dimensions: null,
+    colors: null,
+    min_order_quantity: null,
+    production_time_days: null,
+    customization_options: null,
+    is_active: true,
+    promo_price: null,
+    is_clearance: false,
+    is_unusual: false,
+    video_url: null,
+  };
+
+  it("aceita preço com duas casas", () => {
+    expect(productSchema.safeParse({ ...base, price: 12.9 }).success).toBe(true);
+    expect(productSchema.safeParse({ ...base, price: 0 }).success).toBe(true);
+  });
+
+  it("recusa preço acima do que a coluna NUMERIC(10,2) guarda", () => {
+    // Antes passava aqui e explodia no banco com "numeric field overflow".
+    const r = productSchema.safeParse({ ...base, price: 100_000_000 });
+    expect(r.success).toBe(false);
+  });
+
+  it("recusa centavos extras em vez de arredondar em silêncio", () => {
+    const r = productSchema.safeParse({ ...base, price: 10.999 });
+    expect(r.success).toBe(false);
+    if (!r.success) expect(r.error.issues[0].message).toMatch(/duas casas/);
+  });
+
+  it("promo_price aceita mais casas decimais (registro legado editável)", () => {
+    // A coluna é `numeric` sem precisão: exigir 2 casas faria a EDIÇÃO de um
+    // produto antigo falhar só por recarregar o valor do banco.
+    expect(productSchema.safeParse({ ...base, price: 100, promo_price: 99.999 }).success).toBe(
+      true,
+    );
+  });
+});
+
+describe("sampleRequestSchema", () => {
+  const base = { ...leadBase, shipping_address: "Rua das Flores, 100", shipping_city: "Campinas" };
+
+  it("aceita pedido completo", () => {
+    expect(sampleRequestSchema.safeParse(base).success).toBe(true);
+  });
+
+  it("recusa endereço curto — a empresa precisa saber para onde enviar", () => {
+    expect(sampleRequestSchema.safeParse({ ...base, shipping_address: "a" }).success).toBe(false);
+    expect(sampleRequestSchema.safeParse({ ...base, shipping_city: "" }).success).toBe(false);
+  });
+});
+
+describe("companySchema", () => {
+  const base = {
+    name: "Promo Brindes",
+    tagline: null,
+    description: null,
+    email: "contato@promobrindes.com.br",
+    phone: null,
+    whatsapp: null,
+    city: null,
+    state: null,
+    website: null,
+    instagram: null,
+    facebook: null,
+    linkedin: null,
+    cnpj: null,
+  };
+
+  it("aceita o perfil mínimo", () => {
+    expect(companySchema.safeParse(base).success).toBe(true);
+  });
+
+  it("recusa email inválido", () => {
+    expect(companySchema.safeParse({ ...base, email: "contato@" }).success).toBe(false);
+  });
+
+  it("recusa esquema executável no site", () => {
+    // `javascript:` acabaria num href da página pública da empresa.
+    expect(companySchema.safeParse({ ...base, website: "javascript:alert(1)" }).success).toBe(
+      false,
+    );
+    expect(companySchema.safeParse({ ...base, website: "https://promo.com.br" }).success).toBe(
+      true,
+    );
+  });
+
+  it("rede social aceita handle ou URL", () => {
+    expect(companySchema.safeParse({ ...base, instagram: "@promobrindes" }).success).toBe(true);
+    expect(
+      companySchema.safeParse({ ...base, instagram: "https://instagram.com/promobrindes" }).success,
+    ).toBe(true);
+    expect(companySchema.safeParse({ ...base, instagram: "não é handle!" }).success).toBe(false);
+  });
+
+  it("UF tem de ter 2 letras e CNPJ 14 dígitos", () => {
+    expect(companySchema.safeParse({ ...base, state: "São Paulo" }).success).toBe(false);
+    expect(companySchema.safeParse({ ...base, state: "SP" }).success).toBe(true);
+    expect(companySchema.safeParse({ ...base, cnpj: "123" }).success).toBe(false);
+    expect(companySchema.safeParse({ ...base, cnpj: "12.345.678/0001-95" }).success).toBe(true);
+  });
+});

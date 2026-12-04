@@ -22,6 +22,8 @@ const SELECT = `
 
 const offersQueryOptions = queryOptions({
   queryKey: ["showcase", "ofertas"],
+  // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+  staleTime: 5 * 60 * 1000,
   queryFn: async (): Promise<ShowcaseProduct[]> => {
     const { data, error } = await supabase
       .from("products")
@@ -72,7 +74,7 @@ export const Route = createFileRoute("/ofertas")({
   }),
   component: OfertasPage,
   errorComponent: () => (
-    <main className="container py-16 text-center text-muted-foreground">
+    <main id="conteudo" className="container py-16 text-center text-muted-foreground">
       Não foi possível carregar as ofertas agora. Tente novamente em instantes.
     </main>
   ),
@@ -84,18 +86,17 @@ function OfertasPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
-      <main className="container flex-1 py-8">
+      <main id="conteudo" className="container flex-1 py-8">
         <Breadcrumbs items={[{ label: "Ofertas" }]} />
         <header className="mt-4 mb-6">
           <h1 className="flex items-center gap-2 text-2xl font-bold md:text-3xl">
             <Tag className="h-6 w-6 text-primary" aria-hidden="true" />
             Ofertas e ponta de estoque
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            {DESCRIPTION}
-          </p>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{DESCRIPTION}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {products.length} {products.length === 1 ? "produto encontrado" : "produtos encontrados"}
+            {products.length}{" "}
+            {products.length === 1 ? "produto encontrado" : "produtos encontrados"}
           </p>
         </header>
         <ShowcaseGrid

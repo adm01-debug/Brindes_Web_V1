@@ -13,8 +13,18 @@ const DESCRIPTION =
   "Natal, Dia das Mães, Dia do Cliente, Black Friday e mais: encontre brindes corporativos ideais para cada data comemorativa do calendário.";
 
 const MONTHS = [
-  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
-  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
 ];
 
 export type CommemorativeDate = {
@@ -29,6 +39,8 @@ export type CommemorativeDate = {
 
 export const datesQueryOptions = queryOptions({
   queryKey: ["commemorative-dates"],
+  // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+  staleTime: 5 * 60 * 1000,
   queryFn: async (): Promise<CommemorativeDate[]> => {
     const { data, error } = await supabase
       .from("commemorative_dates")

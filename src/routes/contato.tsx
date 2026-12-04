@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Mail, MessageCircle, ShieldCheck } from "lucide-react";
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 
 const URL_CANONICAL = "https://brinde-gallery.lovable.app/contato";
 const TITLE = "Contato — BrindesHub";
@@ -101,113 +103,138 @@ function ContactPage() {
   };
 
   return (
-    <main id="conteudo" className="mx-auto max-w-5xl px-4 py-12 md:py-16">
-      <header className="text-center">
-        <p className="text-sm font-medium uppercase tracking-wider text-primary">Fale com a gente</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">Contato</h1>
-        <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
-          Envie sua dúvida comercial, sugestão ou pedido de parceria. Respondemos em até 2 dias úteis.
-        </p>
-      </header>
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+      <main id="conteudo" className="flex-1 mx-auto max-w-5xl px-4 py-12 md:py-16">
+        <header className="text-center">
+          <p className="text-sm font-medium uppercase tracking-wider text-primary">
+            Fale com a gente
+          </p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">Contato</h1>
+          <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
+            Envie sua dúvida comercial, sugestão ou pedido de parceria. Respondemos em até 2 dias
+            úteis.
+          </p>
+        </header>
 
-      <div className="mt-10 grid gap-6 md:grid-cols-3">
-        <Card>
-          <CardContent className="flex flex-col items-start gap-2 p-5">
-            <div className="rounded-full bg-primary/10 p-2 text-primary">
-              <Mail className="h-5 w-5" aria-hidden />
-            </div>
-            <h2 className="font-semibold">E-mail</h2>
-            <a href="mailto:contato@brindeshub.com.br" className="text-sm text-primary hover:underline">
-              contato@brindeshub.com.br
-            </a>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex flex-col items-start gap-2 p-5">
-            <div className="rounded-full bg-primary/10 p-2 text-primary">
-              <MessageCircle className="h-5 w-5" aria-hidden />
-            </div>
-            <h2 className="font-semibold">Suporte a fornecedores</h2>
-            <a href="mailto:suporte@brindeshub.com.br" className="text-sm text-primary hover:underline">
-              suporte@brindeshub.com.br
-            </a>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex flex-col items-start gap-2 p-5">
-            <div className="rounded-full bg-primary/10 p-2 text-primary">
-              <ShieldCheck className="h-5 w-5" aria-hidden />
-            </div>
-            <h2 className="font-semibold">Privacidade (LGPD)</h2>
-            <a href="mailto:privacidade@brindeshub.com.br" className="text-sm text-primary hover:underline">
-              privacidade@brindeshub.com.br
-            </a>
-          </CardContent>
-        </Card>
-      </div>
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
+          <Card>
+            <CardContent className="flex flex-col items-start gap-2 p-5">
+              <div className="rounded-full bg-primary/10 p-2 text-primary">
+                <Mail className="h-5 w-5" aria-hidden />
+              </div>
+              <h2 className="font-semibold">E-mail</h2>
+              <a
+                href="mailto:contato@brindeshub.com.br"
+                className="text-sm text-primary hover:underline"
+              >
+                contato@brindeshub.com.br
+              </a>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="flex flex-col items-start gap-2 p-5">
+              <div className="rounded-full bg-primary/10 p-2 text-primary">
+                <MessageCircle className="h-5 w-5" aria-hidden />
+              </div>
+              <h2 className="font-semibold">Suporte a fornecedores</h2>
+              <a
+                href="mailto:suporte@brindeshub.com.br"
+                className="text-sm text-primary hover:underline"
+              >
+                suporte@brindeshub.com.br
+              </a>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="flex flex-col items-start gap-2 p-5">
+              <div className="rounded-full bg-primary/10 p-2 text-primary">
+                <ShieldCheck className="h-5 w-5" aria-hidden />
+              </div>
+              <h2 className="font-semibold">Privacidade (LGPD)</h2>
+              <a
+                href="mailto:privacidade@brindeshub.com.br"
+                className="text-sm text-primary hover:underline"
+              >
+                privacidade@brindeshub.com.br
+              </a>
+            </CardContent>
+          </Card>
+        </div>
 
-      <Card className="mt-8">
-        <CardContent className="p-6 md:p-8">
-          <h2 className="text-lg font-semibold">Envie uma mensagem</h2>
-          <form className="mt-4 grid gap-4" onSubmit={onSubmit} noValidate>
-            {/* Honeypot */}
-            <div aria-hidden className="hidden" tabIndex={-1}>
-              <label>
-                Não preencha
-                <input type="text" name="hp" autoComplete="off" tabIndex={-1} />
-              </label>
-            </div>
+        <Card className="mt-8">
+          <CardContent className="p-6 md:p-8">
+            <h2 className="text-lg font-semibold">Envie uma mensagem</h2>
+            <form className="mt-4 grid gap-4" onSubmit={onSubmit} noValidate>
+              {/* Honeypot */}
+              <div aria-hidden className="hidden" tabIndex={-1}>
+                <label>
+                  Não preencha
+                  <input type="text" name="hp" autoComplete="off" tabIndex={-1} />
+                </label>
+              </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="name">Nome</Label>
+                  <Input id="name" name="name" autoComplete="name" required maxLength={100} />
+                  {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="email">E-mail</Label>
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    maxLength={255}
+                  />
+                  {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
+                </div>
+              </div>
+
               <div className="grid gap-1.5">
-                <Label htmlFor="name">Nome</Label>
-                <Input id="name" name="name" autoComplete="name" required maxLength={100} />
-                {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
+                <Label htmlFor="subject">Assunto</Label>
+                <Input id="subject" name="subject" required maxLength={150} />
+                {errors.subject && <p className="text-xs text-destructive">{errors.subject}</p>}
               </div>
+
               <div className="grid gap-1.5">
-                <Label htmlFor="email">E-mail</Label>
-                <Input id="email" name="email" type="email" autoComplete="email" required maxLength={255} />
-                {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
+                <Label htmlFor="message">Mensagem</Label>
+                <Textarea
+                  id="message"
+                  name="message"
+                  required
+                  maxLength={2000}
+                  rows={6}
+                  onChange={(e) => setMsgLen(e.currentTarget.value.length)}
+                />
+                <div className="flex items-center justify-between">
+                  {errors.message ? (
+                    <p className="text-xs text-destructive">{errors.message}</p>
+                  ) : (
+                    <span />
+                  )}
+                  <span className="text-xs text-muted-foreground">
+                    {2000 - msgLen} caracteres restantes
+                  </span>
+                </div>
               </div>
-            </div>
 
-            <div className="grid gap-1.5">
-              <Label htmlFor="subject">Assunto</Label>
-              <Input id="subject" name="subject" required maxLength={150} />
-              {errors.subject && <p className="text-xs text-destructive">{errors.subject}</p>}
-            </div>
-
-            <div className="grid gap-1.5">
-              <Label htmlFor="message">Mensagem</Label>
-              <Textarea
-                id="message"
-                name="message"
-                required
-                maxLength={2000}
-                rows={6}
-                onChange={(e) => setMsgLen(e.currentTarget.value.length)}
-              />
-              <div className="flex items-center justify-between">
-                {errors.message ? (
-                  <p className="text-xs text-destructive">{errors.message}</p>
-                ) : (
-                  <span />
-                )}
-                <span className="text-xs text-muted-foreground">{2000 - msgLen} caracteres restantes</span>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-muted-foreground">
+                  Ao enviar você concorda com nossa Política de Privacidade.
+                </p>
+                <Button type="submit" disabled={submitting}>
+                  {submitting ? "Enviando..." : "Enviar mensagem"}
+                </Button>
               </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground">
-                Ao enviar você concorda com nossa Política de Privacidade.
-              </p>
-              <Button type="submit" disabled={submitting}>
-                {submitting ? "Enviando..." : "Enviar mensagem"}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-    </main>
+            </form>
+          </CardContent>
+        </Card>
+      </main>
+      <SiteFooter />
+    </div>
   );
 }
