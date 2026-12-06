@@ -123,7 +123,7 @@ export const facetProductsQO = (termId: string, page = 1) =>
             is_active, deleted_at, moderation_status,
             price_tiers:product_price_tiers(min_qty, max_qty, unit_price),
             company:companies!inner(id, slug, name, status, plan, featured_until),
-            images:product_images(url, sort_order)
+            images:product_images(url, alt_text, sort_order)
           )`,
           { count: "exact" },
         )

@@ -86,7 +86,7 @@ export const Route = createFileRoute("/blog/$slug")({
   component: ArticlePage,
   errorComponent: ({ error }) => (
     <div className="flex min-h-screen items-center justify-center p-8">
-      <p className="text-destructive">Erro: {error.message}</p>
+      <p className="text-destructive">Erro: {error instanceof Error ? error.message : String(error)}</p>
     </div>
   ),
   notFoundComponent: () => (

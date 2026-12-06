@@ -1,4 +1,4 @@
-import { HeadContent, Link, useRouter } from "@tanstack/react-router";
+import { HeadContent, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { reportLovableError } from "@/lib/lovable-error-reporting";
@@ -17,7 +17,7 @@ import { captureSsrError } from "@/lib/error-capture";
  * "Something went wrong!" com "TypeError: fetch failed"). A home é justamente
  * uma dessas rotas.
  */
-export function RouteErrorBoundary({ error, reset }: { error: Error; reset: () => void }) {
+export function RouteErrorBoundary({ error, reset }: ErrorComponentProps) {
   console.error(error);
   // No render, não em efeito: efeito não roda no SSR, e é no SSR que o
   // `server.ts` precisa da causa para decidir entre 500 e 503.

@@ -30,7 +30,7 @@ export function RecentlyViewed({
       const { data, error } = await supabase
         .from("products")
         .select(
-          "id, slug, name, price, price_on_request, currency, company:companies!inner(slug, name, status), images:product_images(url, is_primary, sort_order)",
+          "id, slug, name, price, price_on_request, currency, company:companies!inner(slug, name, status), images:product_images(url, alt_text, is_primary, sort_order)",
         )
         .in("id", filtered)
         .eq("is_active", true)

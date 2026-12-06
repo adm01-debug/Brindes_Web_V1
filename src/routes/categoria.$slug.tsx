@@ -40,7 +40,7 @@ const categoryProductsQueryOptions = (categoryId: string | undefined) =>
           promo_price, is_clearance, is_unusual, video_url,
           price_tiers:product_price_tiers(min_qty, max_qty, unit_price),
           company:companies!inner(id, slug, name, status, plan, featured_until),
-          images:product_images(url, sort_order)
+          images:product_images(url, alt_text, sort_order)
         `,
         )
         .eq("category_id", categoryId)
@@ -130,7 +130,7 @@ export const Route = createFileRoute("/categoria/$slug")({
   component: CategoryPage,
   errorComponent: ({ error }) => (
     <div className="flex min-h-screen items-center justify-center p-8">
-      <p className="text-destructive">Erro ao carregar categoria: {error.message}</p>
+      <p className="text-destructive">Erro ao carregar categoria: {error instanceof Error ? error.message : String(error)}</p>
     </div>
   ),
   notFoundComponent: () => (
