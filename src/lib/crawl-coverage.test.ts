@@ -11,6 +11,7 @@
  * varrer o catálogo inteiro a cada commit.
  */
 import { describe, expect, it } from "vitest";
+import { robotsRuleToRegExp } from "./robots-rules";
 
 const BASE = process.env.CRAWL_BASE_URL ?? "http://localhost:8080";
 /** Quantas URLs checar por sitemap filho. */
@@ -113,6 +114,10 @@ describe("Cobertura de crawl — sitemap x rotas reais", () => {
       .map((l) => l.replace(/^disallow:\s*/i, "").trim())
       .filter((p) => p.length > 1);
 
+    // `startsWith` só cobria regra literal: `/*?*utm_` (curinga legítimo do
+    // robots) dava falso-negativo e uma URL que caía nele passava como livre.
+    const disallowMatchers = disallowed.map((rule) => ({ rule, re: robotsRuleToRegExp(rule) }));
+
     const index = await fetchText(`${BASE}/sitemap.xml`);
     const children = extract("loc", index.text);
 
@@ -121,8 +126,8 @@ describe("Cobertura de crawl — sitemap x rotas reais", () => {
       const childXml = await fetchText(toLocal(child));
       for (const url of sample(extract("loc", childXml.text), SAMPLE_PER_SITEMAP)) {
         const path = new URL(toLocal(url)).pathname;
-        for (const rule of disallowed) {
-          if (path.startsWith(rule)) conflicts.push(`${path} bloqueado por "Disallow: ${rule}"`);
+        for (const { rule, re } of disallowMatchers) {
+          if (re.test(path)) conflicts.push(`${path} bloqueado por "Disallow: ${rule}"`);
         }
       }
     }

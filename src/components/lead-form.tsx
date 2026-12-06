@@ -34,12 +34,14 @@ export function LeadForm({ companyId, productId, productName }: Props) {
     email: "",
     phone: "",
     quantity: "",
+    department: "",
     message: productName
       ? `Olá! Tenho interesse no produto "${productName}". Poderia me enviar mais informações?`
       : "",
     website: "", // honeypot
   });
   const [sent, setSent] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -65,11 +67,20 @@ export function LeadForm({ companyId, productId, productName }: Props) {
         phone: form.phone || undefined,
         quantity,
         message: form.message,
+        department: form.department || undefined,
       });
       if (!parsed.success) {
-        const first = parsed.error.issues[0];
-        throw new Error(first?.message ?? "Dados inválidos.");
+        // Erro vai para o campo que falhou, não só para o toast: antes o
+        // visitante lia "Email inválido." sem saber onde corrigir.
+        const byField: Record<string, string> = {};
+        for (const issue of parsed.error.issues) {
+          const key = String(issue.path[0] ?? "");
+          if (key && !byField[key]) byField[key] = issue.message;
+        }
+        setFieldErrors(byField);
+        throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos.");
       }
+      setFieldErrors({});
       const { error } = await supabase.from("leads").insert({
         company_id: companyId,
         product_id: productId ?? null,
@@ -78,6 +89,7 @@ export function LeadForm({ companyId, productId, productName }: Props) {
         phone: parsed.data.phone || null,
         quantity: parsed.data.quantity ?? null,
         message: parsed.data.message,
+        department: parsed.data.department || null,
       });
       if (error) throw error;
     },
@@ -171,9 +183,16 @@ export function LeadForm({ companyId, productId, productName }: Props) {
               required
               minLength={2}
               maxLength={120}
+              aria-invalid={!!fieldErrors.name}
+              aria-describedby={fieldErrors.name ? "lead-name-error" : undefined}
               value={form.name}
               onChange={(e) => setForm((s) => ({ ...s, name: e.target.value }))}
             />
+            {fieldErrors.name && (
+              <p id="lead-name-error" role="alert" className="text-xs text-destructive">
+                {fieldErrors.name}
+              </p>
+            )}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -182,29 +201,72 @@ export function LeadForm({ companyId, productId, productName }: Props) {
                 id="lead-email"
                 type="email"
                 required
+                aria-invalid={!!fieldErrors.email}
+                aria-describedby={fieldErrors.email ? "lead-email-error" : undefined}
                 value={form.email}
                 onChange={(e) => setForm((s) => ({ ...s, email: e.target.value }))}
               />
+              {fieldErrors.email && (
+                <p id="lead-email-error" role="alert" className="text-xs text-destructive">
+                  {fieldErrors.email}
+                </p>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="lead-phone">Telefone (opcional)</Label>
               <Input
                 id="lead-phone"
                 type="tel"
+                aria-invalid={!!fieldErrors.phone}
+                aria-describedby={fieldErrors.phone ? "lead-phone-error" : undefined}
                 value={form.phone}
                 onChange={(e) => setForm((s) => ({ ...s, phone: e.target.value }))}
               />
+              {fieldErrors.phone && (
+                <p id="lead-phone-error" role="alert" className="text-xs text-destructive">
+                  {fieldErrors.phone}
+                </p>
+              )}
             </div>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="lead-qty">Quantidade estimada (opcional)</Label>
-            <Input
-              id="lead-qty"
-              type="number"
-              min={1}
-              value={form.quantity}
-              onChange={(e) => setForm((s) => ({ ...s, quantity: e.target.value }))}
-            />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="lead-qty">Quantidade estimada (opcional)</Label>
+              <Input
+                id="lead-qty"
+                type="number"
+                min={1}
+                aria-invalid={!!fieldErrors.quantity}
+                aria-describedby={fieldErrors.quantity ? "lead-qty-error" : undefined}
+                value={form.quantity}
+                onChange={(e) => setForm((s) => ({ ...s, quantity: e.target.value }))}
+              />
+              {fieldErrors.quantity && (
+                <p id="lead-qty-error" role="alert" className="text-xs text-destructive">
+                  {fieldErrors.quantity}
+                </p>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="lead-department">Departamento (opcional)</Label>
+              {/* Alimenta `leads.department`, que existia no banco desde julho
+                  e nenhum formulário coletava — o vendedor não distinguia quem
+                  pediu orçamento (RH, marketing, compras). */}
+              <Input
+                id="lead-department"
+                maxLength={80}
+                placeholder="Ex.: RH, Marketing, Compras"
+                aria-invalid={!!fieldErrors.department}
+                aria-describedby={fieldErrors.department ? "lead-department-error" : undefined}
+                value={form.department}
+                onChange={(e) => setForm((s) => ({ ...s, department: e.target.value }))}
+              />
+              {fieldErrors.department && (
+                <p id="lead-department-error" role="alert" className="text-xs text-destructive">
+                  {fieldErrors.department}
+                </p>
+              )}
+            </div>
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
@@ -226,9 +288,16 @@ export function LeadForm({ companyId, productId, productName }: Props) {
               minLength={10}
               maxLength={MSG_MAX}
               rows={4}
+              aria-invalid={!!fieldErrors.message}
+              aria-describedby={fieldErrors.message ? "lead-msg-error" : undefined}
               value={form.message}
               onChange={(e) => setForm((s) => ({ ...s, message: e.target.value }))}
             />
+            {fieldErrors.message && (
+              <p id="lead-msg-error" role="alert" className="text-xs text-destructive">
+                {fieldErrors.message}
+              </p>
+            )}
           </div>
           <Button type="submit" className="w-full" disabled={mutation.isPending || inCooldown}>
             <Send className="mr-2 h-4 w-4" />
