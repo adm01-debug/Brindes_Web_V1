@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { z, type zt } from "@/lib/zod";
-import { fallback, zodValidator } from "@tanstack/zod-adapter";
 import { supabase } from "@/integrations/supabase/client";
 import { SearchAutocomplete } from "@/components/search-autocomplete";
 import { SiteHeader } from "@/components/site-header";
@@ -35,6 +34,17 @@ import {
  * poluindo o histórico, divergindo do canonical e custando um round-trip extra.
  * Os padrões são aplicados em memória por `normalizeSearch`.
  */
+/**
+ * Valor padrão quando a chave vem inválida na URL (`?min=abc`).
+ *
+ * `z.custom().pipe(schema.catch(value))` aceita qualquer entrada e delega a
+ * validação ao schema de destino, mantendo a semântica que já existia: um
+ * filtro malformado vira o padrão em vez de derrubar a página.
+ */
+function fallback<T extends zt.ZodTypeAny>(schema: T, value: zt.output<T>) {
+  return z.custom().pipe(schema.catch(value)) as unknown as T;
+}
+
 const searchSchema = z.object({
   q: fallback(z.string(), "").optional(),
   categoria: fallback(z.string(), "").optional(),
@@ -152,7 +162,11 @@ const MAX_RECENT = 8;
 const BUSCAR_URL = "https://brinde-gallery.lovable.app/buscar";
 
 export const Route = createFileRoute("/buscar")({
-  validateSearch: zodValidator(searchSchema),
+  // Validação direta com o zod do projeto. `@tanstack/zod-adapter` está
+  // parado na 1.167.0, declara peer `zod@^3` e lia `_input`/`_output`, que o
+  // zod 4 não tem mais — os filtros da URL vinham sem tipo. O peer antigo
+  // também quebrava `npm install` no Vercel (ERESOLVE).
+  validateSearch: (input: Record<string, unknown>): RawSearch => searchSchema.parse(input),
   // Pré-carrega o resultado no servidor: o HTML sai com os produtos, não com
   // "Buscando…". A página já era indexável (canonical, sem noindex) mas não
   // renderizava conteúdo algum para crawlers que não executam JS.
