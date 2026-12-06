@@ -32,7 +32,7 @@ type Product = {
     plan?: CompanyPlan | null;
     featured_until?: string | null;
   } | null;
-  images: { url: string; sort_order: number }[] | null;
+  images: { url: string; sort_order: number; alt_text?: string | null }[] | null;
 };
 
 /**
@@ -49,9 +49,10 @@ export function ProductCard({
 }) {
   // `toSorted`/cópia: `.sort()` mutaria o array vindo do cache do TanStack
   // Query, reordenando dados compartilhados por outros componentes.
-  const rawUrl = product.images
-    ? [...product.images].sort((a, b) => a.sort_order - b.sort_order)[0]?.url
+  const firstImage = product.images
+    ? [...product.images].sort((a, b) => a.sort_order - b.sort_order)[0]
     : undefined;
+  const rawUrl = firstImage?.url;
 
   // URL estável resolvida no servidor: a <img> já sai no HTML de SSR.
   const imgUrl = mediaUrl("product-images", rawUrl, 400);
@@ -95,7 +96,7 @@ export function ProductCard({
                     sizes: "(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw",
                   }
                 : {})}
-              alt={product.name}
+              alt={firstImage?.alt_text?.trim() || product.name}
               width={400}
               height={400}
               loading={priority ? "eager" : "lazy"}

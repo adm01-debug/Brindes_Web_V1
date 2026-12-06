@@ -109,7 +109,7 @@ export function useQuoteCart() {
             const { data: produtos, error } = await supabase
               .from("products")
               .select(
-                "id, name, company_id, company:companies!inner(name, status), images:product_images(url, sort_order, is_primary)",
+                "id, name, company_id, company:companies!inner(name, status), images:product_images(url, alt_text, sort_order, is_primary)",
               )
               .in(
                 "id",

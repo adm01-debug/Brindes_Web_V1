@@ -310,11 +310,23 @@ function ProductPage() {
 
   // URLs estáveis (rota /i/...): a galeria já sai no HTML de SSR, sem
   // round-trip de assinatura após a hidratação.
-  const imagePaths = ((product?.images ?? []) as { url: string; sort_order: number }[])
+  const sortedImages = (
+    (product?.images ?? []) as {
+      url: string;
+      sort_order: number;
+      alt_text?: string | null;
+    }[]
+  )
     .slice()
-    .sort((a, b) => a.sort_order - b.sort_order)
+    .sort((a, b) => a.sort_order - b.sort_order);
+  const imagePaths = sortedImages
     .map((i) => i.url)
     .filter((u): u is string => !!u);
+
+  // Descrição por foto quando cadastrada ("caneca azul com gravação a laser");
+  // sem ela, o nome do produto — que é o alt correto, só menos específico.
+  const altFor = (idx: number) =>
+    sortedImages[idx]?.alt_text?.trim() || product?.name || "";
 
   // Lightbox usa o original (zoom); a galeria usa variantes dimensionadas.
   const imageUrls = imagePaths
@@ -422,7 +434,7 @@ function ProductPage() {
                         width={800}
                         height={800}
                         src={galleryUrls[selectedIdx]}
-                        alt={product.name}
+                        alt={altFor(selectedIdx)}
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     </button>
@@ -466,7 +478,7 @@ function ProductPage() {
               <ImageLightbox
                 images={imageUrls}
                 index={selectedIdx}
-                alt={product.name}
+                alt={altFor(selectedIdx)}
                 open={lightboxOpen}
                 onOpenChange={setLightboxOpen}
                 onIndexChange={setSelectedIdx}
@@ -693,7 +705,7 @@ function RelatedProducts({
       let q = supabase
         .from("products")
         .select(
-          "id, name, slug, price, price_on_request, product_images(url, is_primary, sort_order)",
+          "id, name, slug, price, price_on_request, product_images(url, alt_text, is_primary, sort_order)",
         )
         .neq("id", currentId)
         .eq("is_active", true)

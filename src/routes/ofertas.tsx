@@ -17,7 +17,7 @@ const SELECT = `
   promo_price, is_clearance, is_unusual, video_url,
   price_tiers:product_price_tiers(min_qty, max_qty, unit_price),
   company:companies!inner(id, slug, name, plan, featured_until, status),
-  images:product_images(url, sort_order)
+  images:product_images(url, alt_text, sort_order)
 `;
 
 const offersQueryOptions = queryOptions({
