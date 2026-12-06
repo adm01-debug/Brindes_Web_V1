@@ -40,6 +40,7 @@ type LeadRow = {
   message: string;
   status: LeadStatus;
   kind: LeadKind;
+  department: string | null;
   shipping_address: string | null;
   shipping_city: string | null;
   read_at: string | null;
@@ -87,7 +88,7 @@ function LeadsPage() {
       let q = supabase
         .from("leads")
         .select(
-          "id, name, email, phone, quantity, message, status, kind, shipping_address, shipping_city, read_at, created_at, product_id, product:products(id, name, slug)",
+          "id, name, email, phone, quantity, message, status, kind, department, shipping_address, shipping_city, read_at, created_at, product_id, product:products(id, name, slug)",
         )
         // Escopo por empresa: a RLS libera todos os leads para o admin, e esta
         // tela é a caixa de pedidos de UMA empresa. Sem o filtro, o admin via
@@ -347,6 +348,11 @@ function LeadsPage() {
                   {lead.quantity && (
                     <span className="text-muted-foreground">
                       Qtd. estimada: <strong className="text-foreground">{lead.quantity}</strong>
+                    </span>
+                  )}
+                  {lead.department && (
+                    <span className="text-muted-foreground">
+                      Departamento: <strong className="text-foreground">{lead.department}</strong>
                     </span>
                   )}
                 </div>

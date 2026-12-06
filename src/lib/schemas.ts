@@ -38,6 +38,8 @@ export const leadSchema = z.object({
     .optional()
     .nullable(),
   message: trimmedString(10, 2000, "Mensagem"),
+  // `leads.department` existe no schema desde 2026-07 e nunca era coletado.
+  department: z.string().trim().max(80, "Departamento muito longo.").optional(),
 });
 
 export type LeadInput = zt.infer<typeof leadSchema>;

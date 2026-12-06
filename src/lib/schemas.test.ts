@@ -144,3 +144,30 @@ describe("companySchema", () => {
     expect(companySchema.safeParse({ ...base, cnpj: "12.345.678/0001-95" }).success).toBe(true);
   });
 });
+
+describe("leadSchema — departamento", () => {
+  it("aceita ausente (campo opcional)", () => {
+    expect(leadSchema.safeParse(leadBase).success).toBe(true);
+  });
+
+  it("aceita departamento preenchido e apara espaços", () => {
+    const r = leadSchema.safeParse({ ...leadBase, department: "  RH  " });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.department).toBe("RH");
+  });
+
+  it("recusa departamento acima de 80 caracteres", () => {
+    expect(leadSchema.safeParse({ ...leadBase, department: "x".repeat(81) }).success).toBe(false);
+  });
+
+  it("propaga o departamento também no pedido de amostra", () => {
+    const r = sampleRequestSchema.safeParse({
+      ...leadBase,
+      department: "Marketing",
+      shipping_address: "Av. Paulista, 1000",
+      shipping_city: "São Paulo / SP",
+    });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.department).toBe("Marketing");
+  });
+});

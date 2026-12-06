@@ -22,6 +22,7 @@ export function SampleRequestForm({ companyId, productId, productName }: Props) 
     name: "",
     email: "",
     phone: "",
+    department: "",
     shipping_address: "",
     shipping_city: "",
     message: productName
@@ -30,6 +31,7 @@ export function SampleRequestForm({ companyId, productId, productName }: Props) 
     website: "",
   });
   const [sent, setSent] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -45,10 +47,18 @@ export function SampleRequestForm({ companyId, productId, productName }: Props) 
         message: form.message,
         shipping_address: form.shipping_address,
         shipping_city: form.shipping_city,
+        department: form.department || undefined,
       });
       if (!parsed.success) {
+        const byField: Record<string, string> = {};
+        for (const issue of parsed.error.issues) {
+          const key = String(issue.path[0] ?? "");
+          if (key && !byField[key]) byField[key] = issue.message;
+        }
+        setFieldErrors(byField);
         throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos.");
       }
+      setFieldErrors({});
       const { error } = await supabase.from("leads").insert({
         company_id: companyId,
         product_id: productId ?? null,
@@ -58,6 +68,7 @@ export function SampleRequestForm({ companyId, productId, productName }: Props) 
         quantity: 1,
         message: parsed.data.message,
         kind: "sample",
+        department: parsed.data.department || null,
         shipping_address: form.shipping_address.trim(),
         shipping_city: form.shipping_city.trim(),
       });
@@ -123,9 +134,16 @@ export function SampleRequestForm({ companyId, productId, productName }: Props) 
               required
               minLength={2}
               maxLength={120}
+              aria-invalid={!!fieldErrors.name}
+              aria-describedby={fieldErrors.name ? "sample-name-error" : undefined}
               value={form.name}
               onChange={(e) => setForm((s) => ({ ...s, name: e.target.value }))}
             />
+            {fieldErrors.name && (
+              <p id="sample-name-error" role="alert" className="text-xs text-destructive">
+                {fieldErrors.name}
+              </p>
+            )}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -134,19 +152,50 @@ export function SampleRequestForm({ companyId, productId, productName }: Props) 
                 id="sample-email"
                 type="email"
                 required
+                aria-invalid={!!fieldErrors.email}
+                aria-describedby={fieldErrors.email ? "sample-email-error" : undefined}
                 value={form.email}
                 onChange={(e) => setForm((s) => ({ ...s, email: e.target.value }))}
               />
+              {fieldErrors.email && (
+                <p id="sample-email-error" role="alert" className="text-xs text-destructive">
+                  {fieldErrors.email}
+                </p>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="sample-phone">Telefone</Label>
               <Input
                 id="sample-phone"
                 type="tel"
+                aria-invalid={!!fieldErrors.phone}
+                aria-describedby={fieldErrors.phone ? "sample-phone-error" : undefined}
                 value={form.phone}
                 onChange={(e) => setForm((s) => ({ ...s, phone: e.target.value }))}
               />
+              {fieldErrors.phone && (
+                <p id="sample-phone-error" role="alert" className="text-xs text-destructive">
+                  {fieldErrors.phone}
+                </p>
+              )}
             </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="sample-dept">Departamento (opcional)</Label>
+            <Input
+              id="sample-dept"
+              maxLength={80}
+              placeholder="Ex.: RH, Marketing, Compras"
+              aria-invalid={!!fieldErrors.department}
+              aria-describedby={fieldErrors.department ? "sample-dept-error" : undefined}
+              value={form.department}
+              onChange={(e) => setForm((s) => ({ ...s, department: e.target.value }))}
+            />
+            {fieldErrors.department && (
+              <p id="sample-dept-error" role="alert" className="text-xs text-destructive">
+                {fieldErrors.department}
+              </p>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="sample-addr">Endereço de envio</Label>
@@ -155,9 +204,16 @@ export function SampleRequestForm({ companyId, productId, productName }: Props) 
               required
               maxLength={200}
               placeholder="Rua, número, complemento"
+              aria-invalid={!!fieldErrors.shipping_address}
+              aria-describedby={fieldErrors.shipping_address ? "sample-addr-error" : undefined}
               value={form.shipping_address}
               onChange={(e) => setForm((s) => ({ ...s, shipping_address: e.target.value }))}
             />
+            {fieldErrors.shipping_address && (
+              <p id="sample-addr-error" role="alert" className="text-xs text-destructive">
+                {fieldErrors.shipping_address}
+              </p>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="sample-city">Cidade / UF</Label>
@@ -166,9 +222,16 @@ export function SampleRequestForm({ companyId, productId, productName }: Props) 
               required
               maxLength={120}
               placeholder="Ex.: São Paulo / SP"
+              aria-invalid={!!fieldErrors.shipping_city}
+              aria-describedby={fieldErrors.shipping_city ? "sample-city-error" : undefined}
               value={form.shipping_city}
               onChange={(e) => setForm((s) => ({ ...s, shipping_city: e.target.value }))}
             />
+            {fieldErrors.shipping_city && (
+              <p id="sample-city-error" role="alert" className="text-xs text-destructive">
+                {fieldErrors.shipping_city}
+              </p>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="sample-msg">Mensagem</Label>
@@ -178,9 +241,16 @@ export function SampleRequestForm({ companyId, productId, productName }: Props) 
               minLength={10}
               maxLength={2000}
               rows={3}
+              aria-invalid={!!fieldErrors.message}
+              aria-describedby={fieldErrors.message ? "sample-msg-error" : undefined}
               value={form.message}
               onChange={(e) => setForm((s) => ({ ...s, message: e.target.value }))}
             />
+            {fieldErrors.message && (
+              <p id="sample-msg-error" role="alert" className="text-xs text-destructive">
+                {fieldErrors.message}
+              </p>
+            )}
           </div>
           <Button
             type="submit"
