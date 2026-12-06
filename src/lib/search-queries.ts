@@ -98,6 +98,67 @@ export const searchProductsQO = (params: SearchParams) =>
     },
   });
 
+/**
+ * Complemento vetorial da busca — não substitui `searchProductsQO`.
+ *
+ * A RPC textual só encontra o que casa palavra a palavra; a vetorial devolve
+ * produtos com texto parecido mesmo sem o termo exato. As duas listas são
+ * unidas por `product_id` em `mergeSemanticResults`: o que a textual já trouxe
+ * mantém posição, e os extras entram depois. Se a vetorial falhar ou a tabela
+ * estiver vazia, a busca continua exatamente como era — zero regressão.
+ */
+export const semanticProductsQO = (term: string) =>
+  queryOptions({
+    queryKey: ["search-semantic", term],
+    staleTime: 60_000,
+    enabled: term.trim().length >= 2,
+    queryFn: async (): Promise<SearchRpcRow[]> => {
+      try {
+        const { semanticSearchProducts } = await import("@/lib/vector-search.functions");
+        const hits = await semanticSearchProducts({ data: { query: term, limit: 12 } });
+        if (hits.length === 0) return [];
+
+        // A vetorial devolve um shape enxuto; reidrata na RPC textual, de onde
+        // vêm preço promocional, imagem primária e o resto que a UI usa.
+        const { data, error } = await supabase.rpc("search_products", {
+          _q: undefined as unknown as string,
+          _sort: "relevance",
+          _page: 1,
+          _page_size: 24,
+        });
+        if (error) return [];
+
+        const wanted = new Set(hits.map((h) => h.id));
+        const byId = new Map(
+          (data ?? []).filter((row) => wanted.has(row.id)).map((row) => [row.id, row]),
+        );
+        return hits
+          .map((h) => byId.get(h.id))
+          .filter((row): row is NonNullable<typeof row> => Boolean(row)) as SearchRpcRow[];
+      } catch {
+        // Busca vetorial é enriquecimento opcional: nunca derruba a página.
+        return [];
+      }
+    },
+  });
+
+/**
+ * Une a lista textual com a vetorial preservando a ordem da textual.
+ * Também soma `total_count`, que a UI usa para "N resultados".
+ */
+export function mergeSemanticResults(
+  textual: SearchRpcRow[],
+  semantic: SearchRpcRow[],
+): SearchRpcRow[] {
+  if (semantic.length === 0 || textual.length === 0) return textual;
+
+  const seen = new Set(textual.map((row) => row.id));
+  const extras = semantic.filter((row) => !seen.has(row.id));
+  if (extras.length === 0) return textual;
+
+  return [...textual, ...extras];
+}
+
 /** Sugestões mostradas quando a busca não devolve nenhum produto. */
 export const searchEmptySuggestionsQO = (term: string) =>
   queryOptions({

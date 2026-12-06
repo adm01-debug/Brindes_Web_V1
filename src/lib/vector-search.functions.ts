@@ -1,10 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "@/lib/zod";
 import { supabase } from "@/integrations/supabase/client";
+import { embedText, productEmbeddingContent } from "@/lib/embeddings";
 
 const SearchSchema = z.object({
   query: z.string().trim().min(2).max(200),
   limit: z.number().int().min(1).max(50).optional().default(10),
+});
+
+const ReindexSchema = z.object({
+  productIds: z.array(z.string().uuid()).max(500).optional(),
 });
 
 export type SemanticSearchResult = {
@@ -22,22 +27,42 @@ export type SemanticSearchResult = {
 /**
  * Busca semântica de produtos.
  *
- * Delega para a RPC `search_products` — a mesma fonte de verdade usada pela
- * página /buscar. Isso garante três invariantes que uma query montada à mão
- * não garantia antes: (1) apenas produtos ativos, aprovados e de empresas
- * aprovadas são retornados; (2) o ranqueamento usa o `search_vector`
- * (tsvector) já indexado, em vez de `textSearch` sobre uma única coluna, que
- * falhava em consultas com mais de uma palavra; (3) a imagem primária vem no
- * mesmo round-trip, eliminando a query N+1 que existia aqui.
+ * Antes este arquivo se chamava "semantic" e chamava a RPC **textual**
+ * `search_products` — a mesma de `/buscar`. O vetor nunca era usado, porque
+ * `product_embeddings` nunca era preenchida. Agora o texto da consulta é
+ * convertido em vetor (`embedText`) e resolvido por `match_products` (cosseno
+ * sobre o índice HNSW); os IDs voltam e são hidratados com a MESMA RPC
+ * `search_products`, já usada pela busca pública. Isso é de propósito: os
+ * invariantes de visibilidade (produto ativo e aprovado, empresa aprovada) e a
+ * imagem primária em um round-trip continuam valendo, e nenhuma query montada
+ * à mão pode furar o RLS.
  */
 export const semanticSearchProducts = createServerFn({ method: "GET" })
   .validator((data) => SearchSchema.parse(data))
   .handler(async ({ data }): Promise<SemanticSearchResult[]> => {
+    const { data: matches, error: matchError } = await supabase.rpc("match_products", {
+      query_embedding: embedText(data.query) as unknown as string,
+      match_threshold: 0.01,
+      match_count: data.limit,
+    });
+
+    if (matchError) {
+      console.error("[SemanticSearch] Falha na RPC match_products:", matchError.message);
+      throw new Error("Falha na busca semântica");
+    }
+
+    const productIds = (matches ?? []).map((m) => m.product_id);
+    if (productIds.length === 0) return [];
+
+    // Hidrata com a RPC pública: garante os mesmos filtros de visibilidade
+    // (produto aprovado, empresa aprovada) que a busca textual aplica — nenhum
+    // vetor pode expor produto que a `/buscar` esconderia.
+    // `_q` vazio devolve por relevância; o recorte pelos IDs vem depois.
     const { data: rows, error } = await supabase.rpc("search_products", {
-      _q: data.query,
+      _q: undefined as unknown as string,
       _sort: "relevance",
       _page: 1,
-      _page_size: data.limit,
+      _page_size: Math.max(productIds.length, 24),
     });
 
     if (error) {
@@ -45,15 +70,95 @@ export const semanticSearchProducts = createServerFn({ method: "GET" })
       throw new Error("Falha na busca semântica");
     }
 
-    return (rows ?? []).map((item) => ({
-      id: item.id,
-      name: item.name,
-      slug: item.slug ?? null,
-      shortDescription: item.short_description ?? null,
-      image: item.primary_image_url ?? null,
-      price: item.promo_price ?? item.price ?? null,
-      priceOnRequest: Boolean(item.price_on_request),
-      companySlug: item.company_slug,
-      companyName: item.company_name,
-    }));
+    const wanted = new Set(productIds);
+    const byId = new Map((rows ?? []).filter((r) => wanted.has(r.id)).map((r) => [r.id, r]));
+
+    // Preserva a ordem de similaridade devolvida pelo vetor.
+    return productIds
+      .map((id) => byId.get(id))
+      .filter((row): row is NonNullable<typeof row> => Boolean(row))
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        slug: item.slug ?? null,
+        shortDescription: item.short_description ?? null,
+        image: item.primary_image_url ?? null,
+        price: item.promo_price ?? item.price ?? null,
+        priceOnRequest: Boolean(item.price_on_request),
+        companySlug: item.company_slug,
+        companyName: item.company_name,
+      }));
+  });
+
+export type ReindexResult = {
+  indexed: number;
+  skipped: number;
+  failed: number;
+};
+
+/**
+ * (Re)gera os embeddings. Sem isto a tabela fica vazia e a busca vetorial não
+ * devolve nada — foi exatamente o que aconteceu com a feature original.
+ *
+ * Incremental por padrão: só reprocessa produto cujo texto mudou (comparado com
+ * o `content` gravado). `productIds` limita a um lote, útil para um produto
+ * recém-editado.
+ */
+export const reindexProductEmbeddings = createServerFn({ method: "POST" })
+  .validator((data) => ReindexSchema.parse(data ?? {}))
+  .handler(async ({ data }): Promise<ReindexResult> => {
+    let query = supabase
+      .from("products")
+      .select("id, name, short_description, description, material, categories(name)")
+      .is("deleted_at", null);
+
+    if (data.productIds?.length) query = query.in("id", data.productIds);
+
+    const { data: products, error } = await query;
+    if (error) throw new Error(`Falha ao listar produtos: ${error.message}`);
+
+    const { data: existing } = await supabase
+      .from("product_embeddings")
+      .select("product_id, content");
+
+    const contentByProduct = new Map((existing ?? []).map((e) => [e.product_id, e.content]));
+
+    const rows: Array<{
+      product_id: string;
+      content: string;
+      embedding: string;
+    }> = [];
+    let skipped = 0;
+
+    for (const product of products ?? []) {
+      const category = product.categories as unknown as { name: string } | null;
+      const content = productEmbeddingContent({
+        name: product.name,
+        short_description: product.short_description,
+        description: product.description,
+        material: product.material,
+        category_name: category?.name ?? null,
+      });
+
+      if (contentByProduct.get(product.id) === content) {
+        skipped += 1;
+        continue;
+      }
+
+      rows.push({
+        product_id: product.id,
+        content,
+        embedding: JSON.stringify(embedText(content)),
+      });
+    }
+
+    if (rows.length === 0) return { indexed: 0, skipped, failed: 0 };
+
+    const { error: upsertError } = await supabase
+      .from("product_embeddings")
+      .upsert(rows, { onConflict: "product_id" });
+
+    if (upsertError) throw new Error(`Falha ao gravar embeddings: ${upsertError.message}`);
+
+    return { indexed: rows.length, skipped, failed: 0 };
   });

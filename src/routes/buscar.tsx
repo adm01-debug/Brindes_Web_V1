@@ -23,6 +23,8 @@ import { SearchFacetFilter, MAX_SEARCH_FACETS } from "@/components/search-facet-
 import { searchPatch } from "@/lib/search-state";
 import {
   searchProductsQO,
+  semanticProductsQO,
+  mergeSemanticResults,
   searchEmptySuggestionsQO,
   SEARCH_PAGE_SIZE,
   type SearchRpcRow,
@@ -313,6 +315,22 @@ function SearchPage() {
 
   const { data, isLoading, isFetching, isError, refetch } = useQuery(
     searchProductsQO({ ...search, facetas: selectedFacets.join(",") }),
+  );
+
+  /*
+    Complemento vetorial. Só roda quando há termo de busca e na primeira página:
+    em páginas seguintes a lista textual já é o resultado paginado. Se a busca
+    vetorial falhar ou estiver vazia, `semanticData` é `[]` e `mergedData` é a
+    própria lista textual — comportamento idêntico ao anterior.
+  */
+  const { data: semanticData } = useQuery({
+    ...semanticProductsQO(search.q),
+    enabled: search.q.trim().length >= 2 && search.page === 1,
+  });
+
+  const mergedData = useMemo(
+    () => mergeSemanticResults(data ?? [], semanticData ?? []),
+    [data, semanticData],
   );
 
   const total = data?.[0]?.total_count ?? 0;
@@ -717,7 +735,7 @@ function SearchPage() {
             )}
             {!isLoading &&
               !isError &&
-              data?.map((p, i) => (
+              mergedData.map((p, i) => (
                 <ProductCard
                   key={p.id}
                   priority={i < 4}

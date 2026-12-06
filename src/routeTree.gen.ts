@@ -78,6 +78,7 @@ import { Route as AuthenticatedPainelMensagensIdRouteImport } from './routes/_au
 import { Route as AuthenticatedPainelProdutosIndexRouteImport } from './routes/_authenticated/painel.produtos.index'
 import { Route as AuthenticatedPainelProdutosNovoRouteImport } from './routes/_authenticated/painel.produtos.novo'
 import { Route as ApiPublicHooksCspReportRouteImport } from './routes/api/public/hooks/csp-report'
+import { Route as ApiPublicHooksEmbeddingsRouteImport } from './routes/api/public/hooks/embeddings'
 import { Route as ApiPublicHooksIndexnowRouteImport } from './routes/api/public/hooks/indexnow'
 import { Route as ApiPublicHooksWebVitalsRouteImport } from './routes/api/public/hooks/web-vitals'
 import { Route as AuthenticatedPainelProdutosIdEditarRouteImport } from './routes/_authenticated/painel.produtos.$id.editar'
@@ -446,6 +447,12 @@ const ApiPublicHooksCspReportRoute = ApiPublicHooksCspReportRouteImport.update({
   path: '/api/public/hooks/csp-report',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksEmbeddingsRoute =
+  ApiPublicHooksEmbeddingsRouteImport.update({
+    id: '/api/public/hooks/embeddings',
+    path: '/api/public/hooks/embeddings',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksIndexnowRoute = ApiPublicHooksIndexnowRouteImport.update({
   id: '/api/public/hooks/indexnow',
   path: '/api/public/hooks/indexnow',
@@ -539,6 +546,7 @@ export interface FileRoutesByFullPath {
   '/painel/mensagens/$id': typeof AuthenticatedPainelMensagensIdRoute
   '/painel/produtos/novo': typeof AuthenticatedPainelProdutosNovoRoute
   '/api/public/hooks/csp-report': typeof ApiPublicHooksCspReportRoute
+  '/api/public/hooks/embeddings': typeof ApiPublicHooksEmbeddingsRoute
   '/api/public/hooks/indexnow': typeof ApiPublicHooksIndexnowRoute
   '/api/public/hooks/web-vitals': typeof ApiPublicHooksWebVitalsRoute
   '/painel/admin/': typeof AuthenticatedPainelAdminIndexRoute
@@ -612,6 +620,7 @@ export interface FileRoutesByTo {
   '/painel/mensagens/$id': typeof AuthenticatedPainelMensagensIdRoute
   '/painel/produtos/novo': typeof AuthenticatedPainelProdutosNovoRoute
   '/api/public/hooks/csp-report': typeof ApiPublicHooksCspReportRoute
+  '/api/public/hooks/embeddings': typeof ApiPublicHooksEmbeddingsRoute
   '/api/public/hooks/indexnow': typeof ApiPublicHooksIndexnowRoute
   '/api/public/hooks/web-vitals': typeof ApiPublicHooksWebVitalsRoute
   '/painel/admin': typeof AuthenticatedPainelAdminIndexRoute
@@ -689,6 +698,7 @@ export interface FileRoutesById {
   '/_authenticated/painel/mensagens/$id': typeof AuthenticatedPainelMensagensIdRoute
   '/_authenticated/painel/produtos/novo': typeof AuthenticatedPainelProdutosNovoRoute
   '/api/public/hooks/csp-report': typeof ApiPublicHooksCspReportRoute
+  '/api/public/hooks/embeddings': typeof ApiPublicHooksEmbeddingsRoute
   '/api/public/hooks/indexnow': typeof ApiPublicHooksIndexnowRoute
   '/api/public/hooks/web-vitals': typeof ApiPublicHooksWebVitalsRoute
   '/_authenticated/painel/admin/': typeof AuthenticatedPainelAdminIndexRoute
@@ -766,6 +776,7 @@ export interface FileRouteTypes {
     | '/painel/mensagens/$id'
     | '/painel/produtos/novo'
     | '/api/public/hooks/csp-report'
+    | '/api/public/hooks/embeddings'
     | '/api/public/hooks/indexnow'
     | '/api/public/hooks/web-vitals'
     | '/painel/admin/'
@@ -839,6 +850,7 @@ export interface FileRouteTypes {
     | '/painel/mensagens/$id'
     | '/painel/produtos/novo'
     | '/api/public/hooks/csp-report'
+    | '/api/public/hooks/embeddings'
     | '/api/public/hooks/indexnow'
     | '/api/public/hooks/web-vitals'
     | '/painel/admin'
@@ -915,6 +927,7 @@ export interface FileRouteTypes {
     | '/_authenticated/painel/mensagens/$id'
     | '/_authenticated/painel/produtos/novo'
     | '/api/public/hooks/csp-report'
+    | '/api/public/hooks/embeddings'
     | '/api/public/hooks/indexnow'
     | '/api/public/hooks/web-vitals'
     | '/_authenticated/painel/admin/'
@@ -977,6 +990,7 @@ export interface RootRouteChildren {
   TiposDeBrindeIndexRoute: typeof TiposDeBrindeIndexRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicHooksCspReportRoute: typeof ApiPublicHooksCspReportRoute
+  ApiPublicHooksEmbeddingsRoute: typeof ApiPublicHooksEmbeddingsRoute
   ApiPublicHooksIndexnowRoute: typeof ApiPublicHooksIndexnowRoute
   ApiPublicHooksWebVitalsRoute: typeof ApiPublicHooksWebVitalsRoute
   ApiPublicOgEmpresaSlugRoute: typeof ApiPublicOgEmpresaSlugRoute
@@ -1468,6 +1482,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksCspReportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/embeddings': {
+      id: '/api/public/hooks/embeddings'
+      path: '/api/public/hooks/embeddings'
+      fullPath: '/api/public/hooks/embeddings'
+      preLoaderRoute: typeof ApiPublicHooksEmbeddingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/indexnow': {
       id: '/api/public/hooks/indexnow'
       path: '/api/public/hooks/indexnow'
@@ -1630,6 +1651,7 @@ const rootRouteChildren: RootRouteChildren = {
   TiposDeBrindeIndexRoute: TiposDeBrindeIndexRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicHooksCspReportRoute: ApiPublicHooksCspReportRoute,
+  ApiPublicHooksEmbeddingsRoute: ApiPublicHooksEmbeddingsRoute,
   ApiPublicHooksIndexnowRoute: ApiPublicHooksIndexnowRoute,
   ApiPublicHooksWebVitalsRoute: ApiPublicHooksWebVitalsRoute,
   ApiPublicOgEmpresaSlugRoute: ApiPublicOgEmpresaSlugRoute,
