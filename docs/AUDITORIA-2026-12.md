@@ -146,7 +146,7 @@ a mais importante do portal para quem anuncia — não abria.
 | `/buscar` não é renderizada no servidor                                                                     | **PENDENTE** — ver ROADMAP                                                                                                                                                                               |
 | Busca semântica (pgvector) sem gerador de embeddings e sem leitor                                           | **PENDENTE** — ver ROADMAP                                                                                                                                                                               |
 | `metrics_daily` grava todo dia e ninguém lê; o dashboard admin refaz tudo no cliente com ~15 contagens      | CORRIGIDO por outro caminho — ver ROADMAP 1.2. A série virou RPC nova (`get_admin_daily_series`); `metrics_daily` NÃO servia, porque não guarda produtos/dia e KPI de moderação não pode vir de snapshot |
-| `mv_company_stats` + `get_company_stats` nunca chamados                                                     | **PENDENTE** — ver ROADMAP                                                                                                                                                                               |
+| `mv_company_stats` + `get_company_stats` nunca chamados                                                     | CORRIGIDO — `painel.index.tsx:102` chama `get_company_stats`; `mv_company_stats` está populada e o job `company-stats-refresh` roda a cada 30 min (`active = true` em produção, 06/12)                                                                                    |
 | `search_companies` existe com grants e nunca é chamada; `/empresas` reimplementa versão sem paginação       | CORRIGIDO — RPC estendida com `plan`/`featured_until` e ordenação comercial, e `/empresas` passou a usá-la com paginação                                                                                 |
 | IndexNow sem nenhum `cron.schedule`: a notificação de indexação nunca rodou                                 | CORRIGIDO — função `cron_ping_indexnow()` e job `indexnow-daily`, testados de ponta a ponta                                                                                                              |
 
@@ -159,9 +159,16 @@ a mais importante do portal para quem anuncia — não abria.
   `SEGURANCA.md`. A dependência ficou no `package.json` por não ser possível
   regenerar o lockfile neste ambiente.
 - `src/lib/vector-search.functions.ts` (`semanticSearchProducts`) não é
-  importado por nenhuma rota.
+  importado por nenhuma rota. **CORRIGIDO em 06/12/2026**: a busca vetorial foi
+  concluída (gerador de embeddings, reindexador e união híbrida na `/buscar`).
 - Colunas criadas e nunca usadas: `leads.department`, `products.weight_grams` e
   `product_images.alt_text`.
+
+  > **Reauditado em 06/12/2026:** nenhuma das três está morta.
+  > `leads.department` foi coletado e exibido na PR #6. `products.weight_grams`
+  > está preenchido em 12/12 produtos. `product_images.alt_text` é lido em
+  > `product-card.tsx:99` (`alt={firstImage?.alt_text?.trim() || product.name}`),
+  > `recently-viewed.tsx`, `facet-queries.ts` e `home-queries.ts`.
 
   > Correção deste item, feita ao abrir o código: o `alt` do catálogo **não** é
   > vazio — `ProductCard` e a página do produto usam `alt={product.name}`, e as
