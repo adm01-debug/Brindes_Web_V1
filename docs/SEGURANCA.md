@@ -22,8 +22,17 @@ tudo — empresas, leads, mensagens privadas, usuários. Com a `SUPABASE_DB_URL`
 conecta-se direto no Postgres.
 
 O cabeçalho do próprio arquivo dizia _"Edge function temporária para migração de
-banco. Após a migração, remova esta função."_ Ela ficou. **Foi removida**, mas o
-segredo deve ser considerado vazado:
+banco. Após a migração, remova esta função."_ Ela ficou.
+
+> **Estado real em 06/12/2026.** Este documento dizia "foi removida", mas isso
+> valia só para o arquivo no repositório: a função continuava **ACTIVE** em
+> produção e a backdoor estava viva. Confirmado por requisição real —
+> `GET /functions/v1/migrate-helper?action=ping` com a `ACCESS_KEY` do arquivo
+> respondia `HTTP 200 {"ok":true}`. Removida de produção no mesmo dia pela API de
+> gestão do Supabase; o endpoint agora responde `404 NOT_FOUND`, inclusive nas
+> duas ações (`ping` e `credentials`).
+
+O segredo deve ser considerado vazado:
 
 1. No painel do Supabase, gerar nova `service_role` key e nova senha do banco.
 2. Atualizar onde a antiga estiver configurada (variáveis do Lovable, de CI, de
