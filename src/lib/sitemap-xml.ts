@@ -11,6 +11,7 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { serverSupabaseKey, serverSupabaseUrl } from "@/integrations/supabase/env.server";
 import { FACET_AXIS_HUB } from "@/lib/facets";
 
 export const SITE_URL = "https://brinde-gallery.lovable.app";
@@ -60,7 +61,7 @@ export function urlset(entries: string[], withImages = false): string {
 
 /** Cliente publishable server-side: leituras públicas, sem sessão. */
 export function sitemapSupabase() {
-  return createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+  return createClient<Database>(serverSupabaseUrl()!, serverSupabaseKey()!, {
     auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
   });
 }

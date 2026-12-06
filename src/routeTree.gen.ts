@@ -9,194 +9,88 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as VenderRouteImport } from './routes/vender'
-import { Route as TermosRouteImport } from './routes/termos'
-import { Route as SobreRouteImport } from './routes/sobre'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as SitemapVitrinesDotxmlRouteImport } from './routes/sitemap-vitrines[.]xml'
-import { Route as SitemapProdutosDotxmlRouteImport } from './routes/sitemap-produtos[.]xml'
-import { Route as SitemapPaginasDotxmlRouteImport } from './routes/sitemap-paginas[.]xml'
-import { Route as SitemapEmpresasDotxmlRouteImport } from './routes/sitemap-empresas[.]xml'
-import { Route as SitemapConteudoDotxmlRouteImport } from './routes/sitemap-conteudo[.]xml'
-import { Route as PrivacidadeRouteImport } from './routes/privacidade'
-import { Route as PlanosRouteImport } from './routes/planos'
-import { Route as OrcamentoRouteImport } from './routes/orcamento'
-import { Route as OfertasRouteImport } from './routes/ofertas'
-import { Route as InusitadosRouteImport } from './routes/inusitados'
-import { Route as FavoritosRouteImport } from './routes/favoritos'
-import { Route as FaqRouteImport } from './routes/faq'
-import { Route as EmpresasAZRouteImport } from './routes/empresas-a-z'
-import { Route as ContatoRouteImport } from './routes/contato'
-import { Route as CompararRouteImport } from './routes/comparar'
-import { Route as ComoFuncionaRouteImport } from './routes/como-funciona'
-import { Route as CategoriasRouteImport } from './routes/categorias'
-import { Route as BuscarRouteImport } from './routes/buscar'
-import { Route as BrindesAZRouteImport } from './routes/brindes-a-z'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as TiposDeBrindeIndexRouteImport } from './routes/tipos-de-brinde.index'
-import { Route as OrcamentoIndexRouteImport } from './routes/orcamento.index'
-import { Route as KitsIndexRouteImport } from './routes/kits.index'
-import { Route as IdeiasIndexRouteImport } from './routes/ideias.index'
-import { Route as EmpresasIndexRouteImport } from './routes/empresas.index'
-import { Route as DatasComemorativasIndexRouteImport } from './routes/datas-comemorativas.index'
-import { Route as BrindesPorPublicoAlvoIndexRouteImport } from './routes/brindes-por-publico-alvo.index'
-import { Route as BrindesPorEventoIndexRouteImport } from './routes/brindes-por-evento.index'
-import { Route as BrindesPorDataIndexRouteImport } from './routes/brindes-por-data.index'
-import { Route as BlogIndexRouteImport } from './routes/blog.index'
-import { Route as TiposDeBrindeSlugRouteImport } from './routes/tipos-de-brinde.$slug'
-import { Route as SitemapProdutosChar123pageChar125DotxmlRouteImport } from './routes/sitemap-produtos.{$page}[.]xml'
-import { Route as ProdutoIdRouteImport } from './routes/produto.$id'
-import { Route as OrcamentoEnviadoRouteImport } from './routes/orcamento.enviado'
-import { Route as KitSlugRouteImport } from './routes/kit.$slug'
-import { Route as IdeiasSlugRouteImport } from './routes/ideias.$slug'
-import { Route as ISplatRouteImport } from './routes/i.$'
-import { Route as FornecedoresSlugRouteImport } from './routes/fornecedores.$slug'
-import { Route as EmpresaSlugRouteImport } from './routes/empresa.$slug'
-import { Route as DatasComemorativasSlugRouteImport } from './routes/datas-comemorativas.$slug'
-import { Route as CategoriaSlugRouteImport } from './routes/categoria.$slug'
-import { Route as BrindesPorPublicoAlvoSlugRouteImport } from './routes/brindes-por-publico-alvo.$slug'
-import { Route as BrindesPorEventoSlugRouteImport } from './routes/brindes-por-evento.$slug'
-import { Route as BrindesPorDataSlugRouteImport } from './routes/brindes-por-data.$slug'
-import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BrindesAZRouteImport } from './routes/brindes-a-z'
+import { Route as BuscarRouteImport } from './routes/buscar'
+import { Route as CategoriasRouteImport } from './routes/categorias'
+import { Route as ComoFuncionaRouteImport } from './routes/como-funciona'
+import { Route as CompararRouteImport } from './routes/comparar'
+import { Route as ContatoRouteImport } from './routes/contato'
+import { Route as EmpresasAZRouteImport } from './routes/empresas-a-z'
+import { Route as FaqRouteImport } from './routes/faq'
+import { Route as FavoritosRouteImport } from './routes/favoritos'
+import { Route as InusitadosRouteImport } from './routes/inusitados'
+import { Route as OfertasRouteImport } from './routes/ofertas'
+import { Route as OrcamentoRouteImport } from './routes/orcamento'
+import { Route as PlanosRouteImport } from './routes/planos'
+import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as SitemapConteudoDotxmlRouteImport } from './routes/sitemap-conteudo[.]xml'
+import { Route as SitemapEmpresasDotxmlRouteImport } from './routes/sitemap-empresas[.]xml'
+import { Route as SitemapPaginasDotxmlRouteImport } from './routes/sitemap-paginas[.]xml'
+import { Route as SitemapProdutosDotxmlRouteImport } from './routes/sitemap-produtos[.]xml'
+import { Route as SitemapVitrinesDotxmlRouteImport } from './routes/sitemap-vitrines[.]xml'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SobreRouteImport } from './routes/sobre'
+import { Route as TermosRouteImport } from './routes/termos'
+import { Route as VenderRouteImport } from './routes/vender'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as BlogIndexRouteImport } from './routes/blog.index'
+import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
+import { Route as BrindesPorDataIndexRouteImport } from './routes/brindes-por-data.index'
+import { Route as BrindesPorDataSlugRouteImport } from './routes/brindes-por-data.$slug'
+import { Route as BrindesPorEventoIndexRouteImport } from './routes/brindes-por-evento.index'
+import { Route as BrindesPorEventoSlugRouteImport } from './routes/brindes-por-evento.$slug'
+import { Route as BrindesPorPublicoAlvoIndexRouteImport } from './routes/brindes-por-publico-alvo.index'
+import { Route as BrindesPorPublicoAlvoSlugRouteImport } from './routes/brindes-por-publico-alvo.$slug'
+import { Route as CategoriaSlugRouteImport } from './routes/categoria.$slug'
+import { Route as DatasComemorativasIndexRouteImport } from './routes/datas-comemorativas.index'
+import { Route as DatasComemorativasSlugRouteImport } from './routes/datas-comemorativas.$slug'
+import { Route as EmpresaSlugRouteImport } from './routes/empresa.$slug'
+import { Route as EmpresasIndexRouteImport } from './routes/empresas.index'
+import { Route as FornecedoresSlugRouteImport } from './routes/fornecedores.$slug'
+import { Route as ISplatRouteImport } from './routes/i.$'
+import { Route as IdeiasIndexRouteImport } from './routes/ideias.index'
+import { Route as IdeiasSlugRouteImport } from './routes/ideias.$slug'
+import { Route as KitSlugRouteImport } from './routes/kit.$slug'
+import { Route as KitsIndexRouteImport } from './routes/kits.index'
+import { Route as OrcamentoIndexRouteImport } from './routes/orcamento.index'
+import { Route as OrcamentoEnviadoRouteImport } from './routes/orcamento.enviado'
+import { Route as ProdutoIdRouteImport } from './routes/produto.$id'
+import { Route as SitemapProdutosChar123pageChar125DotxmlRouteImport } from './routes/sitemap-produtos.{$page}[.]xml'
+import { Route as TiposDeBrindeIndexRouteImport } from './routes/tipos-de-brinde.index'
+import { Route as TiposDeBrindeSlugRouteImport } from './routes/tipos-de-brinde.$slug'
 import { Route as AuthenticatedPainelIndexRouteImport } from './routes/_authenticated/painel.index'
-import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
-import { Route as AuthenticatedPainelPerguntasRouteImport } from './routes/_authenticated/painel.perguntas'
-import { Route as AuthenticatedPainelPerfilRouteImport } from './routes/_authenticated/painel.perfil'
 import { Route as AuthenticatedPainelLeadsRouteImport } from './routes/_authenticated/painel.leads'
-import { Route as AuthenticatedPainelProdutosIndexRouteImport } from './routes/_authenticated/painel.produtos.index'
-import { Route as AuthenticatedPainelMensagensIndexRouteImport } from './routes/_authenticated/painel.mensagens.index'
+import { Route as AuthenticatedPainelPerfilRouteImport } from './routes/_authenticated/painel.perfil'
+import { Route as AuthenticatedPainelPerguntasRouteImport } from './routes/_authenticated/painel.perguntas'
+import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as AuthenticatedPainelAdminIndexRouteImport } from './routes/_authenticated/painel.admin.index'
-import { Route as ApiPublicHooksWebVitalsRouteImport } from './routes/api/public/hooks/web-vitals'
-import { Route as ApiPublicHooksIndexnowRouteImport } from './routes/api/public/hooks/indexnow'
-import { Route as ApiPublicHooksCspReportRouteImport } from './routes/api/public/hooks/csp-report'
-import { Route as AuthenticatedPainelProdutosNovoRouteImport } from './routes/_authenticated/painel.produtos.novo'
-import { Route as AuthenticatedPainelMensagensIdRouteImport } from './routes/_authenticated/painel.mensagens.$id'
-import { Route as AuthenticatedPainelAdminProdutosRouteImport } from './routes/_authenticated/painel.admin.produtos'
-import { Route as AuthenticatedPainelAdminObservabilidadeRouteImport } from './routes/_authenticated/painel.admin.observabilidade'
-import { Route as AuthenticatedPainelAdminKitsRouteImport } from './routes/_authenticated/painel.admin.kits'
-import { Route as AuthenticatedPainelAdminEmpresasRouteImport } from './routes/_authenticated/painel.admin.empresas'
-import { Route as AuthenticatedPainelAdminCategoriasRouteImport } from './routes/_authenticated/painel.admin.categorias'
 import { Route as AuthenticatedPainelAdminAvaliacoesRouteImport } from './routes/_authenticated/painel.admin.avaliacoes'
-import { Route as ApiPublicOgProdutoIdRouteImport } from './routes/api/public/og.produto.$id'
-import { Route as ApiPublicOgEmpresaSlugRouteImport } from './routes/api/public/og.empresa.$slug'
+import { Route as AuthenticatedPainelAdminCategoriasRouteImport } from './routes/_authenticated/painel.admin.categorias'
+import { Route as AuthenticatedPainelAdminEmpresasRouteImport } from './routes/_authenticated/painel.admin.empresas'
+import { Route as AuthenticatedPainelAdminKitsRouteImport } from './routes/_authenticated/painel.admin.kits'
+import { Route as AuthenticatedPainelAdminObservabilidadeRouteImport } from './routes/_authenticated/painel.admin.observabilidade'
+import { Route as AuthenticatedPainelAdminProdutosRouteImport } from './routes/_authenticated/painel.admin.produtos'
+import { Route as AuthenticatedPainelMensagensIndexRouteImport } from './routes/_authenticated/painel.mensagens.index'
+import { Route as AuthenticatedPainelMensagensIdRouteImport } from './routes/_authenticated/painel.mensagens.$id'
+import { Route as AuthenticatedPainelProdutosIndexRouteImport } from './routes/_authenticated/painel.produtos.index'
+import { Route as AuthenticatedPainelProdutosNovoRouteImport } from './routes/_authenticated/painel.produtos.novo'
+import { Route as ApiPublicHooksCspReportRouteImport } from './routes/api/public/hooks/csp-report'
+import { Route as ApiPublicHooksIndexnowRouteImport } from './routes/api/public/hooks/indexnow'
+import { Route as ApiPublicHooksWebVitalsRouteImport } from './routes/api/public/hooks/web-vitals'
 import { Route as AuthenticatedPainelProdutosIdEditarRouteImport } from './routes/_authenticated/painel.produtos.$id.editar'
+import { Route as ApiPublicOgEmpresaSlugRouteImport } from './routes/api/public/og.empresa.$slug'
+import { Route as ApiPublicOgProdutoIdRouteImport } from './routes/api/public/og.produto.$id'
 
-const VenderRoute = VenderRouteImport.update({
-  id: '/vender',
-  path: '/vender',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TermosRoute = TermosRouteImport.update({
-  id: '/termos',
-  path: '/termos',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SobreRoute = SobreRouteImport.update({
-  id: '/sobre',
-  path: '/sobre',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapVitrinesDotxmlRoute = SitemapVitrinesDotxmlRouteImport.update({
-  id: '/sitemap-vitrines.xml',
-  path: '/sitemap-vitrines.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapProdutosDotxmlRoute = SitemapProdutosDotxmlRouteImport.update({
-  id: '/sitemap-produtos.xml',
-  path: '/sitemap-produtos.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapPaginasDotxmlRoute = SitemapPaginasDotxmlRouteImport.update({
-  id: '/sitemap-paginas.xml',
-  path: '/sitemap-paginas.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapEmpresasDotxmlRoute = SitemapEmpresasDotxmlRouteImport.update({
-  id: '/sitemap-empresas.xml',
-  path: '/sitemap-empresas.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapConteudoDotxmlRoute = SitemapConteudoDotxmlRouteImport.update({
-  id: '/sitemap-conteudo.xml',
-  path: '/sitemap-conteudo.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrivacidadeRoute = PrivacidadeRouteImport.update({
-  id: '/privacidade',
-  path: '/privacidade',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PlanosRoute = PlanosRouteImport.update({
-  id: '/planos',
-  path: '/planos',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OrcamentoRoute = OrcamentoRouteImport.update({
-  id: '/orcamento',
-  path: '/orcamento',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OfertasRoute = OfertasRouteImport.update({
-  id: '/ofertas',
-  path: '/ofertas',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InusitadosRoute = InusitadosRouteImport.update({
-  id: '/inusitados',
-  path: '/inusitados',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FavoritosRoute = FavoritosRouteImport.update({
-  id: '/favoritos',
-  path: '/favoritos',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FaqRoute = FaqRouteImport.update({
-  id: '/faq',
-  path: '/faq',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EmpresasAZRoute = EmpresasAZRouteImport.update({
-  id: '/empresas-a-z',
-  path: '/empresas-a-z',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ContatoRoute = ContatoRouteImport.update({
-  id: '/contato',
-  path: '/contato',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CompararRoute = CompararRouteImport.update({
-  id: '/comparar',
-  path: '/comparar',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ComoFuncionaRoute = ComoFuncionaRouteImport.update({
-  id: '/como-funciona',
-  path: '/como-funciona',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CategoriasRoute = CategoriasRouteImport.update({
-  id: '/categorias',
-  path: '/categorias',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BuscarRoute = BuscarRouteImport.update({
-  id: '/buscar',
-  path: '/buscar',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BrindesAZRoute = BrindesAZRouteImport.update({
-  id: '/brindes-a-z',
-  path: '/brindes-a-z',
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -204,43 +98,154 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
+const BrindesAZRoute = BrindesAZRouteImport.update({
+  id: '/brindes-a-z',
+  path: '/brindes-a-z',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const BuscarRoute = BuscarRouteImport.update({
+  id: '/buscar',
+  path: '/buscar',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TiposDeBrindeIndexRoute = TiposDeBrindeIndexRouteImport.update({
-  id: '/tipos-de-brinde/',
-  path: '/tipos-de-brinde/',
+const CategoriasRoute = CategoriasRouteImport.update({
+  id: '/categorias',
+  path: '/categorias',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OrcamentoIndexRoute = OrcamentoIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => OrcamentoRoute,
-} as any)
-const KitsIndexRoute = KitsIndexRouteImport.update({
-  id: '/kits/',
-  path: '/kits/',
+const ComoFuncionaRoute = ComoFuncionaRouteImport.update({
+  id: '/como-funciona',
+  path: '/como-funciona',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IdeiasIndexRoute = IdeiasIndexRouteImport.update({
-  id: '/ideias/',
-  path: '/ideias/',
+const CompararRoute = CompararRouteImport.update({
+  id: '/comparar',
+  path: '/comparar',
   getParentRoute: () => rootRouteImport,
 } as any)
-const EmpresasIndexRoute = EmpresasIndexRouteImport.update({
-  id: '/empresas/',
-  path: '/empresas/',
+const ContatoRoute = ContatoRouteImport.update({
+  id: '/contato',
+  path: '/contato',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DatasComemorativasIndexRoute = DatasComemorativasIndexRouteImport.update({
-  id: '/datas-comemorativas/',
-  path: '/datas-comemorativas/',
+const EmpresasAZRoute = EmpresasAZRouteImport.update({
+  id: '/empresas-a-z',
+  path: '/empresas-a-z',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FavoritosRoute = FavoritosRouteImport.update({
+  id: '/favoritos',
+  path: '/favoritos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InusitadosRoute = InusitadosRouteImport.update({
+  id: '/inusitados',
+  path: '/inusitados',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OfertasRoute = OfertasRouteImport.update({
+  id: '/ofertas',
+  path: '/ofertas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrcamentoRoute = OrcamentoRouteImport.update({
+  id: '/orcamento',
+  path: '/orcamento',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanosRoute = PlanosRouteImport.update({
+  id: '/planos',
+  path: '/planos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacidadeRoute = PrivacidadeRouteImport.update({
+  id: '/privacidade',
+  path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapConteudoDotxmlRoute = SitemapConteudoDotxmlRouteImport.update({
+  id: '/sitemap-conteudo.xml',
+  path: '/sitemap-conteudo.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapEmpresasDotxmlRoute = SitemapEmpresasDotxmlRouteImport.update({
+  id: '/sitemap-empresas.xml',
+  path: '/sitemap-empresas.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapPaginasDotxmlRoute = SitemapPaginasDotxmlRouteImport.update({
+  id: '/sitemap-paginas.xml',
+  path: '/sitemap-paginas.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapProdutosDotxmlRoute = SitemapProdutosDotxmlRouteImport.update({
+  id: '/sitemap-produtos.xml',
+  path: '/sitemap-produtos.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapVitrinesDotxmlRoute = SitemapVitrinesDotxmlRouteImport.update({
+  id: '/sitemap-vitrines.xml',
+  path: '/sitemap-vitrines.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SobreRoute = SobreRouteImport.update({
+  id: '/sobre',
+  path: '/sobre',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermosRoute = TermosRouteImport.update({
+  id: '/termos',
+  path: '/termos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VenderRoute = VenderRouteImport.update({
+  id: '/vender',
+  path: '/vender',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
+  id: '/painel',
+  path: '/painel',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BrindesPorDataIndexRoute = BrindesPorDataIndexRouteImport.update({
+  id: '/brindes-por-data/',
+  path: '/brindes-por-data/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BrindesPorDataSlugRoute = BrindesPorDataSlugRouteImport.update({
+  id: '/brindes-por-data/$slug',
+  path: '/brindes-por-data/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BrindesPorEventoIndexRoute = BrindesPorEventoIndexRouteImport.update({
+  id: '/brindes-por-evento/',
+  path: '/brindes-por-evento/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BrindesPorEventoSlugRoute = BrindesPorEventoSlugRouteImport.update({
+  id: '/brindes-por-evento/$slug',
+  path: '/brindes-por-evento/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BrindesPorPublicoAlvoIndexRoute =
@@ -249,24 +254,80 @@ const BrindesPorPublicoAlvoIndexRoute =
     path: '/brindes-por-publico-alvo/',
     getParentRoute: () => rootRouteImport,
   } as any)
-const BrindesPorEventoIndexRoute = BrindesPorEventoIndexRouteImport.update({
-  id: '/brindes-por-evento/',
-  path: '/brindes-por-evento/',
+const BrindesPorPublicoAlvoSlugRoute =
+  BrindesPorPublicoAlvoSlugRouteImport.update({
+    id: '/brindes-por-publico-alvo/$slug',
+    path: '/brindes-por-publico-alvo/$slug',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const CategoriaSlugRoute = CategoriaSlugRouteImport.update({
+  id: '/categoria/$slug',
+  path: '/categoria/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BrindesPorDataIndexRoute = BrindesPorDataIndexRouteImport.update({
-  id: '/brindes-por-data/',
-  path: '/brindes-por-data/',
+const DatasComemorativasIndexRoute = DatasComemorativasIndexRouteImport.update({
+  id: '/datas-comemorativas/',
+  path: '/datas-comemorativas/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BlogIndexRoute = BlogIndexRouteImport.update({
-  id: '/blog/',
-  path: '/blog/',
+const DatasComemorativasSlugRoute = DatasComemorativasSlugRouteImport.update({
+  id: '/datas-comemorativas/$slug',
+  path: '/datas-comemorativas/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TiposDeBrindeSlugRoute = TiposDeBrindeSlugRouteImport.update({
-  id: '/tipos-de-brinde/$slug',
-  path: '/tipos-de-brinde/$slug',
+const EmpresaSlugRoute = EmpresaSlugRouteImport.update({
+  id: '/empresa/$slug',
+  path: '/empresa/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmpresasIndexRoute = EmpresasIndexRouteImport.update({
+  id: '/empresas/',
+  path: '/empresas/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FornecedoresSlugRoute = FornecedoresSlugRouteImport.update({
+  id: '/fornecedores/$slug',
+  path: '/fornecedores/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ISplatRoute = ISplatRouteImport.update({
+  id: '/i/$',
+  path: '/i/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IdeiasIndexRoute = IdeiasIndexRouteImport.update({
+  id: '/ideias/',
+  path: '/ideias/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IdeiasSlugRoute = IdeiasSlugRouteImport.update({
+  id: '/ideias/$slug',
+  path: '/ideias/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KitSlugRoute = KitSlugRouteImport.update({
+  id: '/kit/$slug',
+  path: '/kit/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KitsIndexRoute = KitsIndexRouteImport.update({
+  id: '/kits/',
+  path: '/kits/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrcamentoIndexRoute = OrcamentoIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => OrcamentoRoute,
+} as any)
+const OrcamentoEnviadoRoute = OrcamentoEnviadoRouteImport.update({
+  id: '/enviado',
+  path: '/enviado',
+  getParentRoute: () => OrcamentoRoute,
+} as any)
+const ProdutoIdRoute = ProdutoIdRouteImport.update({
+  id: '/produto/$id',
+  path: '/produto/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapProdutosChar123pageChar125DotxmlRoute =
@@ -275,98 +336,20 @@ const SitemapProdutosChar123pageChar125DotxmlRoute =
     path: '/sitemap-produtos/{$page}.xml',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ProdutoIdRoute = ProdutoIdRouteImport.update({
-  id: '/produto/$id',
-  path: '/produto/$id',
+const TiposDeBrindeIndexRoute = TiposDeBrindeIndexRouteImport.update({
+  id: '/tipos-de-brinde/',
+  path: '/tipos-de-brinde/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OrcamentoEnviadoRoute = OrcamentoEnviadoRouteImport.update({
-  id: '/enviado',
-  path: '/enviado',
-  getParentRoute: () => OrcamentoRoute,
-} as any)
-const KitSlugRoute = KitSlugRouteImport.update({
-  id: '/kit/$slug',
-  path: '/kit/$slug',
+const TiposDeBrindeSlugRoute = TiposDeBrindeSlugRouteImport.update({
+  id: '/tipos-de-brinde/$slug',
+  path: '/tipos-de-brinde/$slug',
   getParentRoute: () => rootRouteImport,
-} as any)
-const IdeiasSlugRoute = IdeiasSlugRouteImport.update({
-  id: '/ideias/$slug',
-  path: '/ideias/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ISplatRoute = ISplatRouteImport.update({
-  id: '/i/$',
-  path: '/i/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FornecedoresSlugRoute = FornecedoresSlugRouteImport.update({
-  id: '/fornecedores/$slug',
-  path: '/fornecedores/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EmpresaSlugRoute = EmpresaSlugRouteImport.update({
-  id: '/empresa/$slug',
-  path: '/empresa/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DatasComemorativasSlugRoute = DatasComemorativasSlugRouteImport.update({
-  id: '/datas-comemorativas/$slug',
-  path: '/datas-comemorativas/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CategoriaSlugRoute = CategoriaSlugRouteImport.update({
-  id: '/categoria/$slug',
-  path: '/categoria/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BrindesPorPublicoAlvoSlugRoute =
-  BrindesPorPublicoAlvoSlugRouteImport.update({
-    id: '/brindes-por-publico-alvo/$slug',
-    path: '/brindes-por-publico-alvo/$slug',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const BrindesPorEventoSlugRoute = BrindesPorEventoSlugRouteImport.update({
-  id: '/brindes-por-evento/$slug',
-  path: '/brindes-por-evento/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BrindesPorDataSlugRoute = BrindesPorDataSlugRouteImport.update({
-  id: '/brindes-por-data/$slug',
-  path: '/brindes-por-data/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BlogSlugRoute = BlogSlugRouteImport.update({
-  id: '/blog/$slug',
-  path: '/blog/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
-  id: '/painel',
-  path: '/painel',
-  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedPainelIndexRoute =
   AuthenticatedPainelIndexRouteImport.update({
     id: '/',
     path: '/',
-    getParentRoute: () => AuthenticatedPainelRoute,
-  } as any)
-const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
-  id: '/api/public/health',
-  path: '/api/public/health',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedPainelPerguntasRoute =
-  AuthenticatedPainelPerguntasRouteImport.update({
-    id: '/perguntas',
-    path: '/perguntas',
-    getParentRoute: () => AuthenticatedPainelRoute,
-  } as any)
-const AuthenticatedPainelPerfilRoute =
-  AuthenticatedPainelPerfilRouteImport.update({
-    id: '/perfil',
-    path: '/perfil',
     getParentRoute: () => AuthenticatedPainelRoute,
   } as any)
 const AuthenticatedPainelLeadsRoute =
@@ -375,79 +358,27 @@ const AuthenticatedPainelLeadsRoute =
     path: '/leads',
     getParentRoute: () => AuthenticatedPainelRoute,
   } as any)
-const AuthenticatedPainelProdutosIndexRoute =
-  AuthenticatedPainelProdutosIndexRouteImport.update({
-    id: '/produtos/',
-    path: '/produtos/',
+const AuthenticatedPainelPerfilRoute =
+  AuthenticatedPainelPerfilRouteImport.update({
+    id: '/perfil',
+    path: '/perfil',
     getParentRoute: () => AuthenticatedPainelRoute,
   } as any)
-const AuthenticatedPainelMensagensIndexRoute =
-  AuthenticatedPainelMensagensIndexRouteImport.update({
-    id: '/mensagens/',
-    path: '/mensagens/',
+const AuthenticatedPainelPerguntasRoute =
+  AuthenticatedPainelPerguntasRouteImport.update({
+    id: '/perguntas',
+    path: '/perguntas',
     getParentRoute: () => AuthenticatedPainelRoute,
   } as any)
+const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
+  id: '/api/public/health',
+  path: '/api/public/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedPainelAdminIndexRoute =
   AuthenticatedPainelAdminIndexRouteImport.update({
     id: '/admin/',
     path: '/admin/',
-    getParentRoute: () => AuthenticatedPainelRoute,
-  } as any)
-const ApiPublicHooksWebVitalsRoute = ApiPublicHooksWebVitalsRouteImport.update({
-  id: '/api/public/hooks/web-vitals',
-  path: '/api/public/hooks/web-vitals',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicHooksIndexnowRoute = ApiPublicHooksIndexnowRouteImport.update({
-  id: '/api/public/hooks/indexnow',
-  path: '/api/public/hooks/indexnow',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicHooksCspReportRoute = ApiPublicHooksCspReportRouteImport.update({
-  id: '/api/public/hooks/csp-report',
-  path: '/api/public/hooks/csp-report',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedPainelProdutosNovoRoute =
-  AuthenticatedPainelProdutosNovoRouteImport.update({
-    id: '/produtos/novo',
-    path: '/produtos/novo',
-    getParentRoute: () => AuthenticatedPainelRoute,
-  } as any)
-const AuthenticatedPainelMensagensIdRoute =
-  AuthenticatedPainelMensagensIdRouteImport.update({
-    id: '/mensagens/$id',
-    path: '/mensagens/$id',
-    getParentRoute: () => AuthenticatedPainelRoute,
-  } as any)
-const AuthenticatedPainelAdminProdutosRoute =
-  AuthenticatedPainelAdminProdutosRouteImport.update({
-    id: '/admin/produtos',
-    path: '/admin/produtos',
-    getParentRoute: () => AuthenticatedPainelRoute,
-  } as any)
-const AuthenticatedPainelAdminObservabilidadeRoute =
-  AuthenticatedPainelAdminObservabilidadeRouteImport.update({
-    id: '/admin/observabilidade',
-    path: '/admin/observabilidade',
-    getParentRoute: () => AuthenticatedPainelRoute,
-  } as any)
-const AuthenticatedPainelAdminKitsRoute =
-  AuthenticatedPainelAdminKitsRouteImport.update({
-    id: '/admin/kits',
-    path: '/admin/kits',
-    getParentRoute: () => AuthenticatedPainelRoute,
-  } as any)
-const AuthenticatedPainelAdminEmpresasRoute =
-  AuthenticatedPainelAdminEmpresasRouteImport.update({
-    id: '/admin/empresas',
-    path: '/admin/empresas',
-    getParentRoute: () => AuthenticatedPainelRoute,
-  } as any)
-const AuthenticatedPainelAdminCategoriasRoute =
-  AuthenticatedPainelAdminCategoriasRouteImport.update({
-    id: '/admin/categorias',
-    path: '/admin/categorias',
     getParentRoute: () => AuthenticatedPainelRoute,
   } as any)
 const AuthenticatedPainelAdminAvaliacoesRoute =
@@ -456,14 +387,73 @@ const AuthenticatedPainelAdminAvaliacoesRoute =
     path: '/admin/avaliacoes',
     getParentRoute: () => AuthenticatedPainelRoute,
   } as any)
-const ApiPublicOgProdutoIdRoute = ApiPublicOgProdutoIdRouteImport.update({
-  id: '/api/public/og/produto/$id',
-  path: '/api/public/og/produto/$id',
+const AuthenticatedPainelAdminCategoriasRoute =
+  AuthenticatedPainelAdminCategoriasRouteImport.update({
+    id: '/admin/categorias',
+    path: '/admin/categorias',
+    getParentRoute: () => AuthenticatedPainelRoute,
+  } as any)
+const AuthenticatedPainelAdminEmpresasRoute =
+  AuthenticatedPainelAdminEmpresasRouteImport.update({
+    id: '/admin/empresas',
+    path: '/admin/empresas',
+    getParentRoute: () => AuthenticatedPainelRoute,
+  } as any)
+const AuthenticatedPainelAdminKitsRoute =
+  AuthenticatedPainelAdminKitsRouteImport.update({
+    id: '/admin/kits',
+    path: '/admin/kits',
+    getParentRoute: () => AuthenticatedPainelRoute,
+  } as any)
+const AuthenticatedPainelAdminObservabilidadeRoute =
+  AuthenticatedPainelAdminObservabilidadeRouteImport.update({
+    id: '/admin/observabilidade',
+    path: '/admin/observabilidade',
+    getParentRoute: () => AuthenticatedPainelRoute,
+  } as any)
+const AuthenticatedPainelAdminProdutosRoute =
+  AuthenticatedPainelAdminProdutosRouteImport.update({
+    id: '/admin/produtos',
+    path: '/admin/produtos',
+    getParentRoute: () => AuthenticatedPainelRoute,
+  } as any)
+const AuthenticatedPainelMensagensIndexRoute =
+  AuthenticatedPainelMensagensIndexRouteImport.update({
+    id: '/mensagens/',
+    path: '/mensagens/',
+    getParentRoute: () => AuthenticatedPainelRoute,
+  } as any)
+const AuthenticatedPainelMensagensIdRoute =
+  AuthenticatedPainelMensagensIdRouteImport.update({
+    id: '/mensagens/$id',
+    path: '/mensagens/$id',
+    getParentRoute: () => AuthenticatedPainelRoute,
+  } as any)
+const AuthenticatedPainelProdutosIndexRoute =
+  AuthenticatedPainelProdutosIndexRouteImport.update({
+    id: '/produtos/',
+    path: '/produtos/',
+    getParentRoute: () => AuthenticatedPainelRoute,
+  } as any)
+const AuthenticatedPainelProdutosNovoRoute =
+  AuthenticatedPainelProdutosNovoRouteImport.update({
+    id: '/produtos/novo',
+    path: '/produtos/novo',
+    getParentRoute: () => AuthenticatedPainelRoute,
+  } as any)
+const ApiPublicHooksCspReportRoute = ApiPublicHooksCspReportRouteImport.update({
+  id: '/api/public/hooks/csp-report',
+  path: '/api/public/hooks/csp-report',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicOgEmpresaSlugRoute = ApiPublicOgEmpresaSlugRouteImport.update({
-  id: '/api/public/og/empresa/$slug',
-  path: '/api/public/og/empresa/$slug',
+const ApiPublicHooksIndexnowRoute = ApiPublicHooksIndexnowRouteImport.update({
+  id: '/api/public/hooks/indexnow',
+  path: '/api/public/hooks/indexnow',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicHooksWebVitalsRoute = ApiPublicHooksWebVitalsRouteImport.update({
+  id: '/api/public/hooks/web-vitals',
+  path: '/api/public/hooks/web-vitals',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedPainelProdutosIdEditarRoute =
@@ -472,6 +462,16 @@ const AuthenticatedPainelProdutosIdEditarRoute =
     path: '/produtos/$id/editar',
     getParentRoute: () => AuthenticatedPainelRoute,
   } as any)
+const ApiPublicOgEmpresaSlugRoute = ApiPublicOgEmpresaSlugRouteImport.update({
+  id: '/api/public/og/empresa/$slug',
+  path: '/api/public/og/empresa/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOgProdutoIdRoute = ApiPublicOgProdutoIdRouteImport.update({
+  id: '/api/public/og/produto/$id',
+  path: '/api/public/og/produto/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -985,172 +985,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/vender': {
-      id: '/vender'
-      path: '/vender'
-      fullPath: '/vender'
-      preLoaderRoute: typeof VenderRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/termos': {
-      id: '/termos'
-      path: '/termos'
-      fullPath: '/termos'
-      preLoaderRoute: typeof TermosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sobre': {
-      id: '/sobre'
-      path: '/sobre'
-      fullPath: '/sobre'
-      preLoaderRoute: typeof SobreRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap-vitrines.xml': {
-      id: '/sitemap-vitrines.xml'
-      path: '/sitemap-vitrines.xml'
-      fullPath: '/sitemap-vitrines.xml'
-      preLoaderRoute: typeof SitemapVitrinesDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap-produtos.xml': {
-      id: '/sitemap-produtos.xml'
-      path: '/sitemap-produtos.xml'
-      fullPath: '/sitemap-produtos.xml'
-      preLoaderRoute: typeof SitemapProdutosDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap-paginas.xml': {
-      id: '/sitemap-paginas.xml'
-      path: '/sitemap-paginas.xml'
-      fullPath: '/sitemap-paginas.xml'
-      preLoaderRoute: typeof SitemapPaginasDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap-empresas.xml': {
-      id: '/sitemap-empresas.xml'
-      path: '/sitemap-empresas.xml'
-      fullPath: '/sitemap-empresas.xml'
-      preLoaderRoute: typeof SitemapEmpresasDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap-conteudo.xml': {
-      id: '/sitemap-conteudo.xml'
-      path: '/sitemap-conteudo.xml'
-      fullPath: '/sitemap-conteudo.xml'
-      preLoaderRoute: typeof SitemapConteudoDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacidade': {
-      id: '/privacidade'
-      path: '/privacidade'
-      fullPath: '/privacidade'
-      preLoaderRoute: typeof PrivacidadeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/planos': {
-      id: '/planos'
-      path: '/planos'
-      fullPath: '/planos'
-      preLoaderRoute: typeof PlanosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/orcamento': {
-      id: '/orcamento'
-      path: '/orcamento'
-      fullPath: '/orcamento'
-      preLoaderRoute: typeof OrcamentoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ofertas': {
-      id: '/ofertas'
-      path: '/ofertas'
-      fullPath: '/ofertas'
-      preLoaderRoute: typeof OfertasRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/inusitados': {
-      id: '/inusitados'
-      path: '/inusitados'
-      fullPath: '/inusitados'
-      preLoaderRoute: typeof InusitadosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/favoritos': {
-      id: '/favoritos'
-      path: '/favoritos'
-      fullPath: '/favoritos'
-      preLoaderRoute: typeof FavoritosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/faq': {
-      id: '/faq'
-      path: '/faq'
-      fullPath: '/faq'
-      preLoaderRoute: typeof FaqRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/empresas-a-z': {
-      id: '/empresas-a-z'
-      path: '/empresas-a-z'
-      fullPath: '/empresas-a-z'
-      preLoaderRoute: typeof EmpresasAZRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/contato': {
-      id: '/contato'
-      path: '/contato'
-      fullPath: '/contato'
-      preLoaderRoute: typeof ContatoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/comparar': {
-      id: '/comparar'
-      path: '/comparar'
-      fullPath: '/comparar'
-      preLoaderRoute: typeof CompararRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/como-funciona': {
-      id: '/como-funciona'
-      path: '/como-funciona'
-      fullPath: '/como-funciona'
-      preLoaderRoute: typeof ComoFuncionaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/categorias': {
-      id: '/categorias'
-      path: '/categorias'
-      fullPath: '/categorias'
-      preLoaderRoute: typeof CategoriasRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/buscar': {
-      id: '/buscar'
-      path: '/buscar'
-      fullPath: '/buscar'
-      preLoaderRoute: typeof BuscarRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/brindes-a-z': {
-      id: '/brindes-a-z'
-      path: '/brindes-a-z'
-      fullPath: '/brindes-a-z'
-      preLoaderRoute: typeof BrindesAZRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -1160,186 +999,172 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/tipos-de-brinde/': {
-      id: '/tipos-de-brinde/'
-      path: '/tipos-de-brinde'
-      fullPath: '/tipos-de-brinde/'
-      preLoaderRoute: typeof TiposDeBrindeIndexRouteImport
+    '/brindes-a-z': {
+      id: '/brindes-a-z'
+      path: '/brindes-a-z'
+      fullPath: '/brindes-a-z'
+      preLoaderRoute: typeof BrindesAZRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/orcamento/': {
-      id: '/orcamento/'
-      path: '/'
-      fullPath: '/orcamento/'
-      preLoaderRoute: typeof OrcamentoIndexRouteImport
-      parentRoute: typeof OrcamentoRoute
-    }
-    '/kits/': {
-      id: '/kits/'
-      path: '/kits'
-      fullPath: '/kits/'
-      preLoaderRoute: typeof KitsIndexRouteImport
+    '/buscar': {
+      id: '/buscar'
+      path: '/buscar'
+      fullPath: '/buscar'
+      preLoaderRoute: typeof BuscarRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/ideias/': {
-      id: '/ideias/'
-      path: '/ideias'
-      fullPath: '/ideias/'
-      preLoaderRoute: typeof IdeiasIndexRouteImport
+    '/categorias': {
+      id: '/categorias'
+      path: '/categorias'
+      fullPath: '/categorias'
+      preLoaderRoute: typeof CategoriasRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/empresas/': {
-      id: '/empresas/'
-      path: '/empresas'
-      fullPath: '/empresas/'
-      preLoaderRoute: typeof EmpresasIndexRouteImport
+    '/como-funciona': {
+      id: '/como-funciona'
+      path: '/como-funciona'
+      fullPath: '/como-funciona'
+      preLoaderRoute: typeof ComoFuncionaRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/datas-comemorativas/': {
-      id: '/datas-comemorativas/'
-      path: '/datas-comemorativas'
-      fullPath: '/datas-comemorativas/'
-      preLoaderRoute: typeof DatasComemorativasIndexRouteImport
+    '/comparar': {
+      id: '/comparar'
+      path: '/comparar'
+      fullPath: '/comparar'
+      preLoaderRoute: typeof CompararRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/brindes-por-publico-alvo/': {
-      id: '/brindes-por-publico-alvo/'
-      path: '/brindes-por-publico-alvo'
-      fullPath: '/brindes-por-publico-alvo/'
-      preLoaderRoute: typeof BrindesPorPublicoAlvoIndexRouteImport
+    '/contato': {
+      id: '/contato'
+      path: '/contato'
+      fullPath: '/contato'
+      preLoaderRoute: typeof ContatoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/brindes-por-evento/': {
-      id: '/brindes-por-evento/'
-      path: '/brindes-por-evento'
-      fullPath: '/brindes-por-evento/'
-      preLoaderRoute: typeof BrindesPorEventoIndexRouteImport
+    '/empresas-a-z': {
+      id: '/empresas-a-z'
+      path: '/empresas-a-z'
+      fullPath: '/empresas-a-z'
+      preLoaderRoute: typeof EmpresasAZRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/brindes-por-data/': {
-      id: '/brindes-por-data/'
-      path: '/brindes-por-data'
-      fullPath: '/brindes-por-data/'
-      preLoaderRoute: typeof BrindesPorDataIndexRouteImport
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/blog/': {
-      id: '/blog/'
-      path: '/blog'
-      fullPath: '/blog/'
-      preLoaderRoute: typeof BlogIndexRouteImport
+    '/favoritos': {
+      id: '/favoritos'
+      path: '/favoritos'
+      fullPath: '/favoritos'
+      preLoaderRoute: typeof FavoritosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/tipos-de-brinde/$slug': {
-      id: '/tipos-de-brinde/$slug'
-      path: '/tipos-de-brinde/$slug'
-      fullPath: '/tipos-de-brinde/$slug'
-      preLoaderRoute: typeof TiposDeBrindeSlugRouteImport
+    '/inusitados': {
+      id: '/inusitados'
+      path: '/inusitados'
+      fullPath: '/inusitados'
+      preLoaderRoute: typeof InusitadosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/sitemap-produtos/{$page}.xml': {
-      id: '/sitemap-produtos/{$page}.xml'
-      path: '/sitemap-produtos/{$page}.xml'
-      fullPath: '/sitemap-produtos/{$page}.xml'
-      preLoaderRoute: typeof SitemapProdutosChar123pageChar125DotxmlRouteImport
+    '/ofertas': {
+      id: '/ofertas'
+      path: '/ofertas'
+      fullPath: '/ofertas'
+      preLoaderRoute: typeof OfertasRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/produto/$id': {
-      id: '/produto/$id'
-      path: '/produto/$id'
-      fullPath: '/produto/$id'
-      preLoaderRoute: typeof ProdutoIdRouteImport
+    '/orcamento': {
+      id: '/orcamento'
+      path: '/orcamento'
+      fullPath: '/orcamento'
+      preLoaderRoute: typeof OrcamentoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/orcamento/enviado': {
-      id: '/orcamento/enviado'
-      path: '/enviado'
-      fullPath: '/orcamento/enviado'
-      preLoaderRoute: typeof OrcamentoEnviadoRouteImport
-      parentRoute: typeof OrcamentoRoute
-    }
-    '/kit/$slug': {
-      id: '/kit/$slug'
-      path: '/kit/$slug'
-      fullPath: '/kit/$slug'
-      preLoaderRoute: typeof KitSlugRouteImport
+    '/planos': {
+      id: '/planos'
+      path: '/planos'
+      fullPath: '/planos'
+      preLoaderRoute: typeof PlanosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/ideias/$slug': {
-      id: '/ideias/$slug'
-      path: '/ideias/$slug'
-      fullPath: '/ideias/$slug'
-      preLoaderRoute: typeof IdeiasSlugRouteImport
+    '/privacidade': {
+      id: '/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof PrivacidadeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/i/$': {
-      id: '/i/$'
-      path: '/i/$'
-      fullPath: '/i/$'
-      preLoaderRoute: typeof ISplatRouteImport
+    '/sitemap-conteudo.xml': {
+      id: '/sitemap-conteudo.xml'
+      path: '/sitemap-conteudo.xml'
+      fullPath: '/sitemap-conteudo.xml'
+      preLoaderRoute: typeof SitemapConteudoDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/fornecedores/$slug': {
-      id: '/fornecedores/$slug'
-      path: '/fornecedores/$slug'
-      fullPath: '/fornecedores/$slug'
-      preLoaderRoute: typeof FornecedoresSlugRouteImport
+    '/sitemap-empresas.xml': {
+      id: '/sitemap-empresas.xml'
+      path: '/sitemap-empresas.xml'
+      fullPath: '/sitemap-empresas.xml'
+      preLoaderRoute: typeof SitemapEmpresasDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/empresa/$slug': {
-      id: '/empresa/$slug'
-      path: '/empresa/$slug'
-      fullPath: '/empresa/$slug'
-      preLoaderRoute: typeof EmpresaSlugRouteImport
+    '/sitemap-paginas.xml': {
+      id: '/sitemap-paginas.xml'
+      path: '/sitemap-paginas.xml'
+      fullPath: '/sitemap-paginas.xml'
+      preLoaderRoute: typeof SitemapPaginasDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/datas-comemorativas/$slug': {
-      id: '/datas-comemorativas/$slug'
-      path: '/datas-comemorativas/$slug'
-      fullPath: '/datas-comemorativas/$slug'
-      preLoaderRoute: typeof DatasComemorativasSlugRouteImport
+    '/sitemap-produtos.xml': {
+      id: '/sitemap-produtos.xml'
+      path: '/sitemap-produtos.xml'
+      fullPath: '/sitemap-produtos.xml'
+      preLoaderRoute: typeof SitemapProdutosDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/categoria/$slug': {
-      id: '/categoria/$slug'
-      path: '/categoria/$slug'
-      fullPath: '/categoria/$slug'
-      preLoaderRoute: typeof CategoriaSlugRouteImport
+    '/sitemap-vitrines.xml': {
+      id: '/sitemap-vitrines.xml'
+      path: '/sitemap-vitrines.xml'
+      fullPath: '/sitemap-vitrines.xml'
+      preLoaderRoute: typeof SitemapVitrinesDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/brindes-por-publico-alvo/$slug': {
-      id: '/brindes-por-publico-alvo/$slug'
-      path: '/brindes-por-publico-alvo/$slug'
-      fullPath: '/brindes-por-publico-alvo/$slug'
-      preLoaderRoute: typeof BrindesPorPublicoAlvoSlugRouteImport
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/brindes-por-evento/$slug': {
-      id: '/brindes-por-evento/$slug'
-      path: '/brindes-por-evento/$slug'
-      fullPath: '/brindes-por-evento/$slug'
-      preLoaderRoute: typeof BrindesPorEventoSlugRouteImport
+    '/sobre': {
+      id: '/sobre'
+      path: '/sobre'
+      fullPath: '/sobre'
+      preLoaderRoute: typeof SobreRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/brindes-por-data/$slug': {
-      id: '/brindes-por-data/$slug'
-      path: '/brindes-por-data/$slug'
-      fullPath: '/brindes-por-data/$slug'
-      preLoaderRoute: typeof BrindesPorDataSlugRouteImport
+    '/termos': {
+      id: '/termos'
+      path: '/termos'
+      fullPath: '/termos'
+      preLoaderRoute: typeof TermosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/blog/$slug': {
-      id: '/blog/$slug'
-      path: '/blog/$slug'
-      fullPath: '/blog/$slug'
-      preLoaderRoute: typeof BlogSlugRouteImport
+    '/vender': {
+      id: '/vender'
+      path: '/vender'
+      fullPath: '/vender'
+      preLoaderRoute: typeof VenderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/painel': {
@@ -1349,32 +1174,186 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/blog/': {
+      id: '/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/brindes-por-data/': {
+      id: '/brindes-por-data/'
+      path: '/brindes-por-data'
+      fullPath: '/brindes-por-data/'
+      preLoaderRoute: typeof BrindesPorDataIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/brindes-por-data/$slug': {
+      id: '/brindes-por-data/$slug'
+      path: '/brindes-por-data/$slug'
+      fullPath: '/brindes-por-data/$slug'
+      preLoaderRoute: typeof BrindesPorDataSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/brindes-por-evento/': {
+      id: '/brindes-por-evento/'
+      path: '/brindes-por-evento'
+      fullPath: '/brindes-por-evento/'
+      preLoaderRoute: typeof BrindesPorEventoIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/brindes-por-evento/$slug': {
+      id: '/brindes-por-evento/$slug'
+      path: '/brindes-por-evento/$slug'
+      fullPath: '/brindes-por-evento/$slug'
+      preLoaderRoute: typeof BrindesPorEventoSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/brindes-por-publico-alvo/': {
+      id: '/brindes-por-publico-alvo/'
+      path: '/brindes-por-publico-alvo'
+      fullPath: '/brindes-por-publico-alvo/'
+      preLoaderRoute: typeof BrindesPorPublicoAlvoIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/brindes-por-publico-alvo/$slug': {
+      id: '/brindes-por-publico-alvo/$slug'
+      path: '/brindes-por-publico-alvo/$slug'
+      fullPath: '/brindes-por-publico-alvo/$slug'
+      preLoaderRoute: typeof BrindesPorPublicoAlvoSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/categoria/$slug': {
+      id: '/categoria/$slug'
+      path: '/categoria/$slug'
+      fullPath: '/categoria/$slug'
+      preLoaderRoute: typeof CategoriaSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/datas-comemorativas/': {
+      id: '/datas-comemorativas/'
+      path: '/datas-comemorativas'
+      fullPath: '/datas-comemorativas/'
+      preLoaderRoute: typeof DatasComemorativasIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/datas-comemorativas/$slug': {
+      id: '/datas-comemorativas/$slug'
+      path: '/datas-comemorativas/$slug'
+      fullPath: '/datas-comemorativas/$slug'
+      preLoaderRoute: typeof DatasComemorativasSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/empresa/$slug': {
+      id: '/empresa/$slug'
+      path: '/empresa/$slug'
+      fullPath: '/empresa/$slug'
+      preLoaderRoute: typeof EmpresaSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/empresas/': {
+      id: '/empresas/'
+      path: '/empresas'
+      fullPath: '/empresas/'
+      preLoaderRoute: typeof EmpresasIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fornecedores/$slug': {
+      id: '/fornecedores/$slug'
+      path: '/fornecedores/$slug'
+      fullPath: '/fornecedores/$slug'
+      preLoaderRoute: typeof FornecedoresSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/i/$': {
+      id: '/i/$'
+      path: '/i/$'
+      fullPath: '/i/$'
+      preLoaderRoute: typeof ISplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ideias/': {
+      id: '/ideias/'
+      path: '/ideias'
+      fullPath: '/ideias/'
+      preLoaderRoute: typeof IdeiasIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ideias/$slug': {
+      id: '/ideias/$slug'
+      path: '/ideias/$slug'
+      fullPath: '/ideias/$slug'
+      preLoaderRoute: typeof IdeiasSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kit/$slug': {
+      id: '/kit/$slug'
+      path: '/kit/$slug'
+      fullPath: '/kit/$slug'
+      preLoaderRoute: typeof KitSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kits/': {
+      id: '/kits/'
+      path: '/kits'
+      fullPath: '/kits/'
+      preLoaderRoute: typeof KitsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orcamento/': {
+      id: '/orcamento/'
+      path: '/'
+      fullPath: '/orcamento/'
+      preLoaderRoute: typeof OrcamentoIndexRouteImport
+      parentRoute: typeof OrcamentoRoute
+    }
+    '/orcamento/enviado': {
+      id: '/orcamento/enviado'
+      path: '/enviado'
+      fullPath: '/orcamento/enviado'
+      preLoaderRoute: typeof OrcamentoEnviadoRouteImport
+      parentRoute: typeof OrcamentoRoute
+    }
+    '/produto/$id': {
+      id: '/produto/$id'
+      path: '/produto/$id'
+      fullPath: '/produto/$id'
+      preLoaderRoute: typeof ProdutoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-produtos/{$page}.xml': {
+      id: '/sitemap-produtos/{$page}.xml'
+      path: '/sitemap-produtos/{$page}.xml'
+      fullPath: '/sitemap-produtos/{$page}.xml'
+      preLoaderRoute: typeof SitemapProdutosChar123pageChar125DotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tipos-de-brinde/': {
+      id: '/tipos-de-brinde/'
+      path: '/tipos-de-brinde'
+      fullPath: '/tipos-de-brinde/'
+      preLoaderRoute: typeof TiposDeBrindeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tipos-de-brinde/$slug': {
+      id: '/tipos-de-brinde/$slug'
+      path: '/tipos-de-brinde/$slug'
+      fullPath: '/tipos-de-brinde/$slug'
+      preLoaderRoute: typeof TiposDeBrindeSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/painel/': {
       id: '/_authenticated/painel/'
       path: '/'
       fullPath: '/painel/'
       preLoaderRoute: typeof AuthenticatedPainelIndexRouteImport
-      parentRoute: typeof AuthenticatedPainelRoute
-    }
-    '/api/public/health': {
-      id: '/api/public/health'
-      path: '/api/public/health'
-      fullPath: '/api/public/health'
-      preLoaderRoute: typeof ApiPublicHealthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/painel/perguntas': {
-      id: '/_authenticated/painel/perguntas'
-      path: '/perguntas'
-      fullPath: '/painel/perguntas'
-      preLoaderRoute: typeof AuthenticatedPainelPerguntasRouteImport
-      parentRoute: typeof AuthenticatedPainelRoute
-    }
-    '/_authenticated/painel/perfil': {
-      id: '/_authenticated/painel/perfil'
-      path: '/perfil'
-      fullPath: '/painel/perfil'
-      preLoaderRoute: typeof AuthenticatedPainelPerfilRouteImport
       parentRoute: typeof AuthenticatedPainelRoute
     }
     '/_authenticated/painel/leads': {
@@ -1384,95 +1363,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelLeadsRouteImport
       parentRoute: typeof AuthenticatedPainelRoute
     }
-    '/_authenticated/painel/produtos/': {
-      id: '/_authenticated/painel/produtos/'
-      path: '/produtos'
-      fullPath: '/painel/produtos/'
-      preLoaderRoute: typeof AuthenticatedPainelProdutosIndexRouteImport
+    '/_authenticated/painel/perfil': {
+      id: '/_authenticated/painel/perfil'
+      path: '/perfil'
+      fullPath: '/painel/perfil'
+      preLoaderRoute: typeof AuthenticatedPainelPerfilRouteImport
       parentRoute: typeof AuthenticatedPainelRoute
     }
-    '/_authenticated/painel/mensagens/': {
-      id: '/_authenticated/painel/mensagens/'
-      path: '/mensagens'
-      fullPath: '/painel/mensagens/'
-      preLoaderRoute: typeof AuthenticatedPainelMensagensIndexRouteImport
+    '/_authenticated/painel/perguntas': {
+      id: '/_authenticated/painel/perguntas'
+      path: '/perguntas'
+      fullPath: '/painel/perguntas'
+      preLoaderRoute: typeof AuthenticatedPainelPerguntasRouteImport
       parentRoute: typeof AuthenticatedPainelRoute
+    }
+    '/api/public/health': {
+      id: '/api/public/health'
+      path: '/api/public/health'
+      fullPath: '/api/public/health'
+      preLoaderRoute: typeof ApiPublicHealthRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/painel/admin/': {
       id: '/_authenticated/painel/admin/'
       path: '/admin'
       fullPath: '/painel/admin/'
       preLoaderRoute: typeof AuthenticatedPainelAdminIndexRouteImport
-      parentRoute: typeof AuthenticatedPainelRoute
-    }
-    '/api/public/hooks/web-vitals': {
-      id: '/api/public/hooks/web-vitals'
-      path: '/api/public/hooks/web-vitals'
-      fullPath: '/api/public/hooks/web-vitals'
-      preLoaderRoute: typeof ApiPublicHooksWebVitalsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/indexnow': {
-      id: '/api/public/hooks/indexnow'
-      path: '/api/public/hooks/indexnow'
-      fullPath: '/api/public/hooks/indexnow'
-      preLoaderRoute: typeof ApiPublicHooksIndexnowRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/csp-report': {
-      id: '/api/public/hooks/csp-report'
-      path: '/api/public/hooks/csp-report'
-      fullPath: '/api/public/hooks/csp-report'
-      preLoaderRoute: typeof ApiPublicHooksCspReportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/painel/produtos/novo': {
-      id: '/_authenticated/painel/produtos/novo'
-      path: '/produtos/novo'
-      fullPath: '/painel/produtos/novo'
-      preLoaderRoute: typeof AuthenticatedPainelProdutosNovoRouteImport
-      parentRoute: typeof AuthenticatedPainelRoute
-    }
-    '/_authenticated/painel/mensagens/$id': {
-      id: '/_authenticated/painel/mensagens/$id'
-      path: '/mensagens/$id'
-      fullPath: '/painel/mensagens/$id'
-      preLoaderRoute: typeof AuthenticatedPainelMensagensIdRouteImport
-      parentRoute: typeof AuthenticatedPainelRoute
-    }
-    '/_authenticated/painel/admin/produtos': {
-      id: '/_authenticated/painel/admin/produtos'
-      path: '/admin/produtos'
-      fullPath: '/painel/admin/produtos'
-      preLoaderRoute: typeof AuthenticatedPainelAdminProdutosRouteImport
-      parentRoute: typeof AuthenticatedPainelRoute
-    }
-    '/_authenticated/painel/admin/observabilidade': {
-      id: '/_authenticated/painel/admin/observabilidade'
-      path: '/admin/observabilidade'
-      fullPath: '/painel/admin/observabilidade'
-      preLoaderRoute: typeof AuthenticatedPainelAdminObservabilidadeRouteImport
-      parentRoute: typeof AuthenticatedPainelRoute
-    }
-    '/_authenticated/painel/admin/kits': {
-      id: '/_authenticated/painel/admin/kits'
-      path: '/admin/kits'
-      fullPath: '/painel/admin/kits'
-      preLoaderRoute: typeof AuthenticatedPainelAdminKitsRouteImport
-      parentRoute: typeof AuthenticatedPainelRoute
-    }
-    '/_authenticated/painel/admin/empresas': {
-      id: '/_authenticated/painel/admin/empresas'
-      path: '/admin/empresas'
-      fullPath: '/painel/admin/empresas'
-      preLoaderRoute: typeof AuthenticatedPainelAdminEmpresasRouteImport
-      parentRoute: typeof AuthenticatedPainelRoute
-    }
-    '/_authenticated/painel/admin/categorias': {
-      id: '/_authenticated/painel/admin/categorias'
-      path: '/admin/categorias'
-      fullPath: '/painel/admin/categorias'
-      preLoaderRoute: typeof AuthenticatedPainelAdminCategoriasRouteImport
       parentRoute: typeof AuthenticatedPainelRoute
     }
     '/_authenticated/painel/admin/avaliacoes': {
@@ -1482,18 +1398,88 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelAdminAvaliacoesRouteImport
       parentRoute: typeof AuthenticatedPainelRoute
     }
-    '/api/public/og/produto/$id': {
-      id: '/api/public/og/produto/$id'
-      path: '/api/public/og/produto/$id'
-      fullPath: '/api/public/og/produto/$id'
-      preLoaderRoute: typeof ApiPublicOgProdutoIdRouteImport
+    '/_authenticated/painel/admin/categorias': {
+      id: '/_authenticated/painel/admin/categorias'
+      path: '/admin/categorias'
+      fullPath: '/painel/admin/categorias'
+      preLoaderRoute: typeof AuthenticatedPainelAdminCategoriasRouteImport
+      parentRoute: typeof AuthenticatedPainelRoute
+    }
+    '/_authenticated/painel/admin/empresas': {
+      id: '/_authenticated/painel/admin/empresas'
+      path: '/admin/empresas'
+      fullPath: '/painel/admin/empresas'
+      preLoaderRoute: typeof AuthenticatedPainelAdminEmpresasRouteImport
+      parentRoute: typeof AuthenticatedPainelRoute
+    }
+    '/_authenticated/painel/admin/kits': {
+      id: '/_authenticated/painel/admin/kits'
+      path: '/admin/kits'
+      fullPath: '/painel/admin/kits'
+      preLoaderRoute: typeof AuthenticatedPainelAdminKitsRouteImport
+      parentRoute: typeof AuthenticatedPainelRoute
+    }
+    '/_authenticated/painel/admin/observabilidade': {
+      id: '/_authenticated/painel/admin/observabilidade'
+      path: '/admin/observabilidade'
+      fullPath: '/painel/admin/observabilidade'
+      preLoaderRoute: typeof AuthenticatedPainelAdminObservabilidadeRouteImport
+      parentRoute: typeof AuthenticatedPainelRoute
+    }
+    '/_authenticated/painel/admin/produtos': {
+      id: '/_authenticated/painel/admin/produtos'
+      path: '/admin/produtos'
+      fullPath: '/painel/admin/produtos'
+      preLoaderRoute: typeof AuthenticatedPainelAdminProdutosRouteImport
+      parentRoute: typeof AuthenticatedPainelRoute
+    }
+    '/_authenticated/painel/mensagens/': {
+      id: '/_authenticated/painel/mensagens/'
+      path: '/mensagens'
+      fullPath: '/painel/mensagens/'
+      preLoaderRoute: typeof AuthenticatedPainelMensagensIndexRouteImport
+      parentRoute: typeof AuthenticatedPainelRoute
+    }
+    '/_authenticated/painel/mensagens/$id': {
+      id: '/_authenticated/painel/mensagens/$id'
+      path: '/mensagens/$id'
+      fullPath: '/painel/mensagens/$id'
+      preLoaderRoute: typeof AuthenticatedPainelMensagensIdRouteImport
+      parentRoute: typeof AuthenticatedPainelRoute
+    }
+    '/_authenticated/painel/produtos/': {
+      id: '/_authenticated/painel/produtos/'
+      path: '/produtos'
+      fullPath: '/painel/produtos/'
+      preLoaderRoute: typeof AuthenticatedPainelProdutosIndexRouteImport
+      parentRoute: typeof AuthenticatedPainelRoute
+    }
+    '/_authenticated/painel/produtos/novo': {
+      id: '/_authenticated/painel/produtos/novo'
+      path: '/produtos/novo'
+      fullPath: '/painel/produtos/novo'
+      preLoaderRoute: typeof AuthenticatedPainelProdutosNovoRouteImport
+      parentRoute: typeof AuthenticatedPainelRoute
+    }
+    '/api/public/hooks/csp-report': {
+      id: '/api/public/hooks/csp-report'
+      path: '/api/public/hooks/csp-report'
+      fullPath: '/api/public/hooks/csp-report'
+      preLoaderRoute: typeof ApiPublicHooksCspReportRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/og/empresa/$slug': {
-      id: '/api/public/og/empresa/$slug'
-      path: '/api/public/og/empresa/$slug'
-      fullPath: '/api/public/og/empresa/$slug'
-      preLoaderRoute: typeof ApiPublicOgEmpresaSlugRouteImport
+    '/api/public/hooks/indexnow': {
+      id: '/api/public/hooks/indexnow'
+      path: '/api/public/hooks/indexnow'
+      fullPath: '/api/public/hooks/indexnow'
+      preLoaderRoute: typeof ApiPublicHooksIndexnowRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/web-vitals': {
+      id: '/api/public/hooks/web-vitals'
+      path: '/api/public/hooks/web-vitals'
+      fullPath: '/api/public/hooks/web-vitals'
+      preLoaderRoute: typeof ApiPublicHooksWebVitalsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/painel/produtos/$id/editar': {
@@ -1502,6 +1488,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/painel/produtos/$id/editar'
       preLoaderRoute: typeof AuthenticatedPainelProdutosIdEditarRouteImport
       parentRoute: typeof AuthenticatedPainelRoute
+    }
+    '/api/public/og/empresa/$slug': {
+      id: '/api/public/og/empresa/$slug'
+      path: '/api/public/og/empresa/$slug'
+      fullPath: '/api/public/og/empresa/$slug'
+      preLoaderRoute: typeof ApiPublicOgEmpresaSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/og/produto/$id': {
+      id: '/api/public/og/produto/$id'
+      path: '/api/public/og/produto/$id'
+      fullPath: '/api/public/og/produto/$id'
+      preLoaderRoute: typeof ApiPublicOgProdutoIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }

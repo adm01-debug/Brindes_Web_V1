@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { withRetry } from "@/lib/fetch-retry";
 import { getClientIp } from "@/lib/client-ip";
+import { serverSupabaseKey, serverSupabaseUrl } from "@/integrations/supabase/env.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -156,8 +157,8 @@ export const Route = createFileRoute("/api/public/hooks/csp-report")({
             // Fallback silencioso: sem service role, tenta client publishable.
             try {
               const supabase = createClient(
-                process.env.SUPABASE_URL!,
-                process.env.SUPABASE_PUBLISHABLE_KEY!,
+                serverSupabaseUrl()!,
+                serverSupabaseKey()!,
                 { auth: { persistSession: false, autoRefreshToken: false, storage: undefined } },
               );
               await supabase.from("security_events").insert(rows);
