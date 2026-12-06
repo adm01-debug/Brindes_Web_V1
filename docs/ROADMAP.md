@@ -5,12 +5,12 @@ CORRIGIDO não aparece aqui.
 
 ## 0. Depende de uma ação do dono
 
-| #   | Ação                                               | Por quê                                                                                                                       |
-| --- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| 0.1 | **Merge do PR #4**                                 | É o que leva todas as correções à produção. Hoje a `main` ainda serve o código com o prompt vazado e o ref antigo do Supabase |
-| 0.2 | **Rotacionar `service_role` key e senha do banco** | O segredo esteve exposto num arquivo versionado. Ver [`SEGURANCA.md`](./SEGURANCA.md)                                         |
-| 0.3 | **Moderar os 12 produtos e subir as fotos**        | O catálogo público está vazio. A fila de moderação agora abre                                                                 |
-| 0.4 | **Excluir 3 branches já incorporadas**             | Conferidas byte a byte; a exclusão foi bloqueada pelo proxy da sessão. Comandos no PR                                         |
+| #   | Ação | Estado |
+| --- | --- | --- |
+| 0.1 | ~~**Merge do PR #4**~~ | **FEITO** — mergeado em 04/12; `main` serve o código corrigido |
+| 0.2 | **Rotacionar `service_role` key e senha do banco** | **PENDENTE — prioridade**. A `migrate-helper` que expunha a `service_role` foi **removida de produção** em 06/12 (404 confirmado), mas a chave em si nunca foi trocada. Ver [`SEGURANCA.md`](./SEGURANCA.md) |
+| 0.3 | **Moderar os 12 produtos e subir as fotos** | **PENDENTE**. Banco auditado em 06/12: 12 produtos, **todos `pending`** e **todos sem imagem**. A tela existe e funciona: `/painel/admin/produtos` |
+| 0.4 | ~~**Excluir branches já incorporadas**~~ | **FEITO** em 06/12. Antes de excluir, cada branch foi comparada por árvore Git (`rev-parse <ref>^{tree}`) contra a `main`: as 5 tinham árvore **byte a byte idêntica** a um commit da `main`. Tags `arquivo/20261206/*` enviadas ao GitHub. Sobraram só `main` e a PR #5 |
 
 ## 1. Alto valor, risco baixo
 
@@ -89,7 +89,14 @@ o `hub_path` semeado nas migrations.
 
 ## 2. Precisa de cuidado e acompanhamento
 
-### 2.1 CSP sem `unsafe-inline`
+### 2.1 CSP sem `unsafe-inline` — FEITO
+
+> **Auditado em 06/12/2026:** a política já é **enforçada**, não `Report-Only`
+> (`src/lib/security-headers.ts:113`), com teste de regressão em
+> `src/lib/csp-policy.test.ts:37`. Verificado em produção: o header
+> `content-security-policy` sai com nonce e `strict-dynamic`, junto de HSTS,
+> `X-Content-Type-Options`, `Referrer-Policy` e `Permissions-Policy`.
+> O texto abaixo fica como histórico do raciocínio.
 
 A política com nonce + `strict-dynamic` já está montada, mas só em
 `Report-Only`. O caminho: acompanhar os relatórios que chegam em
@@ -101,7 +108,11 @@ política aplicada. Trocar sem isso quebra a página em produção.
 > depende da `service_role`. Convém resolver isso antes, senão os relatórios se
 > perdem justamente quando são necessários.
 
-### 2.2 RLS do Storage por objeto
+### 2.2 RLS do Storage por objeto — FEITO
+
+> **Auditado em 06/12/2026:** `20261202150000_storage_rls_por_objeto.sql` está
+> aplicada; `storage_object_is_public()` é a fonte da decisão e o proxy `/i/`
+> passou a assinar só objeto público. Texto abaixo é histórico.
 
 As policies de leitura são por bucket inteiro, então despublicar ou reprovar um
 produto **não** revoga o acesso ao arquivo de imagem dele, e o proxy `/i/`
@@ -109,7 +120,12 @@ assina qualquer objeto do bucket para anônimo. Resolver exige amarrar a policy
 de `storage.objects` ao status do produto/empresa (o caminho do arquivo já
 começa com o `company_id`, o que ajuda).
 
-### 2.3 SSR de `/buscar`
+### 2.3 SSR de `/buscar` — FEITO
+
+> **Auditado em 06/12/2026:** `loaderDeps` + `loader` em `src/routes/buscar.tsx`,
+> consulta extraída para `src/lib/search-queries.ts`. Verificado em produção:
+> `/buscar?q=caneca` devolve 35.756 caracteres com **zero** "Buscando…" e os
+> produtos já no HTML inicial. Texto abaixo é histórico.
 
 A página é indexável (tem canonical, não tem `noindex`) e não é renderizada no
 servidor: o HTML sai com "Buscando…". Ligar o loader exige extrair a consulta
@@ -119,7 +135,14 @@ sozinha, com QA manual.
 
 ## 3. Features que exigem decisão de produto
 
-### 3.1 Busca semântica (pgvector)
+### 3.1 Busca semântica (pgvector) — BLOQUEADO (decisão de produto)
+
+> **Auditado em 06/12/2026:** `product_embeddings` existe e está **vazia
+> (0 linhas)** — nada gera embedding. `src/lib/vector-search.functions.ts`
+> (`semanticSearchProducts`) **não é importado por rota alguma** e delega para a
+> RPC textual. É feature pela metade de outro agente, preservada de propósito:
+> remover seria perder trabalho; concluir exige provedor de embedding (custo por
+> token) e decisão de ranqueamento. Não é código morto a apagar.
 
 As duas últimas migrations do projeto criam a extensão `vector`, a tabela
 `product_embeddings` (vector(1536)), índice HNSW, policy e a RPC
@@ -139,7 +162,13 @@ Para a feature existir de verdade falta decidir e implementar:
 
 Decisão de produto e de custo, não de código.
 
-### 3.2 Campos sem uso
+### 3.2 Campos sem uso — PARCIAL
+
+> **Auditado em 06/12/2026:**
+> - `leads.department` → **FEITO** na PR #6 (coletado no formulário de amostra e
+>   exibido no painel).
+> - `products.weight_grams` → **está em uso**: 12/12 produtos preenchidos. O item
+>   do roadmap estava desatualizado.
 
 `leads.department` (coletar no formulário de lead e mostrar no painel?) e
 `products.weight_grams` (usar para frete/logística?). Hoje são colunas mortas:
@@ -149,12 +178,12 @@ ou ganham uso, ou saem do schema.
 
 - 14 avisos de `react-refresh/only-export-components` (só HMR em
   desenvolvimento; a maioria em vendor do shadcn/ui).
-- Aviso `Invalid param name "page.xml"` em `sitemap-produtos.$page[.]xml.ts`.
-  A rota funciona; o nome do param não é idiomático. Trocar por rota splat
-  resolveria sem mudar a URL.
+- ~~Aviso `Invalid param name "page.xml"`~~ — **FEITO**: a rota virou
+  `sitemap-produtos.{$page}[.]xml.ts` e passou a validar `[1-9]\d*`, rejeitando
+  `0.xml`/`007.xml`/`foo.xml` que antes degradavam para a 1ª fatia.
 - Fallback de imagem OG de produto é código morto (a segunda consulta não traz o
   produto, então o `path` nunca é usado).
-- O teste de cobertura compara `robots.txt` por `startsWith`, então regra com
-  curinga (`/*?*utm_`) nunca é avaliada.
+- ~~O teste de cobertura compara `robots.txt` por `startsWith`~~ — **FEITO**: o
+  teste passou a avaliar curinga (`/*?*utm_`).
 - Associar mensagem de erro ao campo nos demais formulários (lead, amostra,
   avaliação, pergunta) — o de produto já foi feito.
