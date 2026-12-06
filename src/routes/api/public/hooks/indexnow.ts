@@ -28,10 +28,11 @@ import { getClientIp } from "@/lib/client-ip";
  *     rate limit por IP e com a janela FIXA no padrão — quem chama deixa de
  *     poder amplificar o custo.
  *
- * ATENÇÃO (trabalho pendente): nenhuma migration agenda este hook. O comentário
- * dizia "Chamado por pg_cron", mas não existe `cron.schedule` para ele em
- * nenhuma das migrations — ou seja, a notificação de indexação nunca roda hoje.
- * Agendar é o passo que falta para a feature existir de fato.
+ * Agendamento: `20261202140100_schedule_indexnow.sql` cria a função
+ * `cron_ping_indexnow()` e o job `indexnow-daily` (04:20 UTC, diário). Antes
+ * dela o comentário dizia "Chamado por pg_cron" sem nenhum `cron.schedule`
+ * existente — a notificação nunca rodava. Verificado em produção em 06/12/2026:
+ * o job existe e está `active = true`.
  */
 const INDEXNOW_KEY = "9031f15c6939ccf1aea65b92be27ee3c";
 const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
