@@ -62,6 +62,9 @@ DROP POLICY IF EXISTS "Public read company assets" ON storage.objects;
 DROP POLICY IF EXISTS "Public read approved product images" ON storage.objects;
 DROP POLICY IF EXISTS "Public read approved company assets" ON storage.objects;
 DROP POLICY IF EXISTS "Owner read own storage objects" ON storage.objects;
+-- A policy final também é derrubada: ela foi criada direto no banco (sem
+-- registro da migration) e recriá-la sem DROP aborta a migration inteira.
+DROP POLICY IF EXISTS "Public read approved storage objects" ON storage.objects;
 
 CREATE POLICY "Public read approved storage objects"
   ON storage.objects FOR SELECT TO anon, authenticated
