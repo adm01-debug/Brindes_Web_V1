@@ -130,7 +130,7 @@ export const Route = createFileRoute("/categoria/$slug")({
   component: CategoryPage,
   errorComponent: ({ error }) => (
     <div className="flex min-h-screen items-center justify-center p-8">
-      <p className="text-destructive">Erro ao carregar categoria: {error.message}</p>
+      <p className="text-destructive">Erro ao carregar categoria: {error instanceof Error ? error.message : String(error)}</p>
     </div>
   ),
   notFoundComponent: () => (
