@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { z, type zt } from "@/lib/zod";
 import { fallback, zodValidator } from "@tanstack/zod-adapter";
@@ -22,6 +22,12 @@ import { AlertCircle, ChevronLeft, ChevronRight, History, Package, Search, X } f
 import { Checkbox } from "@/components/ui/checkbox";
 import { SearchFacetFilter, MAX_SEARCH_FACETS } from "@/components/search-facet-filter";
 import { searchPatch } from "@/lib/search-state";
+import {
+  searchProductsQO,
+  searchEmptySuggestionsQO,
+  SEARCH_PAGE_SIZE,
+  type SearchRpcRow,
+} from "@/lib/search-queries";
 
 /**
  * Todos os filtros são OPCIONAIS na URL. Aplicar `.default()` aqui faria o
@@ -136,7 +142,9 @@ const UFS = [
   "TO",
 ];
 
-const PAGE_SIZE = 24;
+/** Mesmo tamanho de página usado no loader (fonte única). */
+const PAGE_SIZE = SEARCH_PAGE_SIZE;
+type RpcRow = SearchRpcRow;
 
 const RECENT_KEY = "brindeshub:recent-searches";
 const MAX_RECENT = 8;
@@ -145,6 +153,15 @@ const BUSCAR_URL = "https://brinde-gallery.lovable.app/buscar";
 
 export const Route = createFileRoute("/buscar")({
   validateSearch: zodValidator(searchSchema),
+  // Pré-carrega o resultado no servidor: o HTML sai com os produtos, não com
+  // "Buscando…". A página já era indexável (canonical, sem noindex) mas não
+  // renderizava conteúdo algum para crawlers que não executam JS.
+  loaderDeps: ({ search }: { search: RawSearch }) => normalizeSearch(search),
+  loader: async ({ context, deps }) => {
+    await context.queryClient.ensureQueryData(
+      searchProductsQO({ ...deps, facetas: parseFacets(deps.facetas).join(",") }),
+    );
+  },
   head: () => ({
     meta: [
       { title: "Buscar brindes personalizados — BrindesHub" },
@@ -200,28 +217,6 @@ export const Route = createFileRoute("/buscar")({
   component: SearchPage,
 });
 
-type RpcRow = {
-  id: string;
-  name: string;
-  slug: string | null;
-  short_description: string | null;
-  price: number | null;
-  price_on_request: boolean;
-  currency: string;
-  views_count: number;
-  created_at: string;
-  company_id: string;
-  company_slug: string;
-  company_name: string;
-  category_slug: string | null;
-  category_name: string | null;
-  primary_image_url: string | null;
-  promo_price: number | null;
-  is_clearance: boolean | null;
-  is_unusual: boolean | null;
-  video_url: string | null;
-  total_count: number;
-};
 
 function SearchPage() {
   const rawSearch = Route.useSearch();
@@ -302,45 +297,9 @@ function SearchPage() {
   /** Facetas normalizadas a partir da URL (fonte única para query e UI). */
   const selectedFacets = useMemo(() => parseFacets(search.facetas), [search.facetas]);
 
-  const { data, isLoading, isFetching, isError, refetch } = useQuery({
-    queryKey: [
-      "search-products-rpc",
-      search.q,
-      search.categoria,
-      search.ordenar,
-      search.min,
-      search.max,
-      search.material,
-      search.cor,
-      search.moq,
-      search.prazo,
-      search.uf,
-      search.video,
-      selectedFacets.join(","),
-      search.page,
-    ],
-    placeholderData: keepPreviousData,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("search_products", {
-        _q: search.q || undefined,
-        _category_slug: search.categoria || undefined,
-        _price_min: search.min > 0 ? search.min : undefined,
-        _price_max: search.max > 0 ? search.max : undefined,
-        _sort: search.ordenar,
-        _page: search.page,
-        _page_size: PAGE_SIZE,
-        _material: search.material || undefined,
-        _color: search.cor || undefined,
-        _max_moq: search.moq > 0 ? search.moq : undefined,
-        _max_days: search.prazo > 0 ? search.prazo : undefined,
-        _state: search.uf || undefined,
-        _has_video: search.video ? true : undefined,
-        _facets: selectedFacets.length > 0 ? selectedFacets : undefined,
-      });
-      if (error) throw error;
-      return (data ?? []) as RpcRow[];
-    },
-  });
+  const { data, isLoading, isFetching, isError, refetch } = useQuery(
+    searchProductsQO({ ...search, facetas: selectedFacets.join(",") }),
+  );
 
   const total = data?.[0]?.total_count ?? 0;
   const totalPages = Math.max(1, Math.ceil(Number(total) / PAGE_SIZE));
@@ -349,17 +308,8 @@ function SearchPage() {
 
   /** Sugestões alternativas exibidas apenas quando a busca não retorna nada. */
   const { data: fallbackSuggestions } = useQuery({
-    queryKey: ["search-empty-suggestions", search.q],
+    ...searchEmptySuggestionsQO(search.q),
     enabled: isEmptyResult && search.q.trim().length >= 2,
-    staleTime: 60_000,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("suggest_search_terms", {
-        _q: search.q.trim(),
-        _limit: 6,
-      });
-      if (error) return [];
-      return data ?? [];
-    },
   });
 
   const submitSearch = (e: React.FormEvent) => {
