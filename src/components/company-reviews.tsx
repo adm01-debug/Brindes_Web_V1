@@ -37,11 +37,16 @@ function StarRating({
   onChange,
   readOnly = false,
   size = "md",
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }: {
   value: number;
   onChange?: (v: number) => void;
   readOnly?: boolean;
   size?: "sm" | "md" | "lg";
+  /** Marca o grupo como invalido: o erro aparece fora, e sem isto quem usa leitor de tela nao o associa ao campo. */
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
 }) {
   const [hover, setHover] = useState(0);
   const px = size === "sm" ? "h-4 w-4" : size === "lg" ? "h-6 w-6" : "h-5 w-5";
@@ -51,6 +56,8 @@ function StarRating({
       className="flex items-center gap-0.5"
       role={readOnly ? "img" : "radiogroup"}
       aria-label={`Nota ${value} de 5`}
+      aria-invalid={ariaInvalid || undefined}
+      aria-describedby={ariaDescribedBy}
     >
       {[1, 2, 3, 4, 5].map((n) => (
         <button
@@ -161,6 +168,14 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
   );
   const approved = useMemo(() => reviews?.filter((r) => r.status === "approved") ?? [], [reviews]);
 
+  /*
+   * Erro por campo, não só em `toast`: o toast some sozinho e não é anunciado
+   * a quem usa leitor de tela, então o formulário parecia válido depois de
+   * recusado (WCAG 3.3.1). `campo` separa o erro de nota do erro de comentário
+   * para marcar o `aria-invalid` no campo certo.
+   */
+  const [reviewError, setReviewError] = useState<{ campo: "rating" | "comment"; mensagem: string } | null>(null);
+
   const createMutation = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Faça login para avaliar.");
@@ -178,6 +193,7 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
     },
     onSuccess: () => {
       toast.success("Avaliação enviada! Ficará visível após moderação.");
+      setReviewError(null);
       setRating(0);
       setTitle("");
       setComment("");
@@ -186,6 +202,14 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
     onError: (e: unknown) => {
       const msg =
         e instanceof z.ZodError ? (e.issues[0]?.message ?? "Dados inválidos") : pgErrorMessage(e);
+      if (e instanceof z.ZodError) {
+        setReviewError({
+          campo: e.issues[0]?.path[0] === "rating" ? "rating" : "comment",
+          mensagem: msg,
+        });
+      } else {
+        setReviewError({ campo: "comment", mensagem: msg });
+      }
       toast.error(msg);
     },
   });
@@ -284,7 +308,18 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
             >
               <div>
                 <Label className="mb-2 block">Sua nota</Label>
-                <StarRating value={rating} onChange={setRating} size="lg" />
+                <StarRating
+                  value={rating}
+                  onChange={setRating}
+                  size="lg"
+                  aria-invalid={reviewError?.campo === "rating"}
+                  aria-describedby={reviewError?.campo === "rating" ? "review-rating-error" : undefined}
+                />
+                {reviewError?.campo === "rating" && (
+                  <p id="review-rating-error" role="alert" className="mt-1 text-sm text-destructive">
+                    {reviewError.mensagem}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="review-title">Título (opcional)</Label>
@@ -301,12 +336,22 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
                 <Textarea
                   id="review-comment"
                   value={comment}
-                  onChange={(e) => setComment(e.target.value)}
+                  onChange={(e) => {
+                    setComment(e.target.value);
+                    if (reviewError) setReviewError(null);
+                  }}
                   rows={4}
                   maxLength={2000}
                   placeholder="Compartilhe sua experiência com esta empresa..."
                   required
+                  aria-invalid={reviewError?.campo === "comment"}
+                  aria-describedby={reviewError?.campo === "comment" ? "review-comment-error" : undefined}
                 />
+                {reviewError?.campo === "comment" && (
+                  <p id="review-comment-error" role="alert" className="mt-1 text-sm text-destructive">
+                    {reviewError.mensagem}
+                  </p>
+                )}
               </div>
               <Button type="submit" disabled={createMutation.isPending || rating === 0}>
                 {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
