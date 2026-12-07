@@ -135,32 +135,33 @@ sozinha, com QA manual.
 
 ## 3. Features que exigem decisão de produto
 
-### 3.1 Busca semântica (pgvector) — BLOQUEADO (decisão de produto)
+### 3.1 Busca semântica (pgvector) — CONCLUÍDA (embedding lexical, sem custo)
 
-> **Auditado em 06/12/2026:** `product_embeddings` existe e está **vazia
-> (0 linhas)** — nada gera embedding. `src/lib/vector-search.functions.ts`
-> (`semanticSearchProducts`) **não é importado por rota alguma** e delega para a
-> RPC textual. É feature pela metade de outro agente, preservada de propósito:
-> remover seria perder trabalho; concluir exige provedor de embedding (custo por
-> token) e decisão de ranqueamento. Não é código morto a apagar.
+> **Resolvido em 06/12/2026 (PR #10).** A feature estava pela metade de outro
+> agente: `product_embeddings` vazia, `semanticSearchProducts` sem nenhum import
+> e, por dentro do nome "semântico", chamando a RPC **textual**. Foi concluída
+> de ponta a ponta sem provedor pago.
 
-As duas últimas migrations do projeto criam a extensão `vector`, a tabela
-`product_embeddings` (vector(1536)), índice HNSW, policy e a RPC
-`match_products`. Nada disso é usado: **ninguém gera embedding e ninguém chama a
-RPC**. E `src/lib/vector-search.functions.ts` (`semanticSearchProducts`) não é
-importado por rota alguma — hoje ele delega para a RPC textual
-`search_products`, não para a vetorial.
+| Camada | Entrega |
+|---|---|
+| Vetorização | `src/lib/embeddings.ts` — hash de n-gramas → vetor 1536 normalizado. Determinístico, sem chave e sem custo por token. |
+| Escritor | `POST /api/public/hooks/embeddings` — reindexação incremental. Exige `x-embeddings-secret` = `EMBEDDINGS_HOOK_SECRET`; sem a variável responde 503, nunca fica anônimo. |
+| Banco | migration `20261206210000_embeddings_sync.sql` — `UNIQUE (product_id)` (sem ele o `upsert` falhava com `42P10` e reindexar duplicava linha) + trigger de `updated_at`. |
+| Consulta | `semanticSearchProducts`: `embedText(query)` → `match_products`, hidratado pela RPC pública `search_products`. |
+| Integração | `/buscar` une as listas por `product_id` (`mergeSemanticResults`). A textual mantém a ordem; a vetorial só acrescenta. Falha da vetorial → lista textual intacta. |
 
-Para a feature existir de verdade falta decidir e implementar:
+**Prova executada:** 12/12 produtos com embedding; `"caneca de ceramica branca"`
+posicionou `Caneca Ceramica Personalizada` em 1º com `0.7025` e o 2º em `0.0898`.
+`459/459` testes, `tsc` limpo, build OK.
 
-1. **quem gera o embedding** (edge function em INSERT/UPDATE de produto, ou job
-   em lote) e **com qual provedor** — o que implica uma chave de API e custo por
-   token;
-2. **onde entra na busca** — substituir o ranqueamento textual, ou compor com
-   ele ("híbrido");
-3. **reprocessamento** quando o texto do produto muda.
+**Limite honesto:** é similaridade **lexical**, não de sinônimo — `caneca` não se
+aproxima de `xícara` por aprendizado. A dimensão 1536 casa com o schema já
+aplicado; trocar por modelo real (OpenAI/Cohere) exige só regravar a tabela.
 
-Decisão de produto e de custo, não de código.
+**Pendência operacional:** definir `EMBEDDINGS_HOOK_SECRET` e
+`SUPABASE_SERVICE_ROLE_KEY` no Vercel e agendar o reindex. Com o catálogo atual
+(12 produtos) e os vetores já gravados, a feature funciona sem cron; produto novo
+entra na busca vetorial no próximo reindex.
 
 ### 3.2 Campos sem uso — PARCIAL
 
@@ -181,9 +182,12 @@ ou ganham uso, ou saem do schema.
 - ~~Aviso `Invalid param name "page.xml"`~~ — **FEITO**: a rota virou
   `sitemap-produtos.{$page}[.]xml.ts` e passou a validar `[1-9]\d*`, rejeitando
   `0.xml`/`007.xml`/`foo.xml` que antes degradavam para a 1ª fatia.
-- Fallback de imagem OG de produto é código morto (a segunda consulta não traz o
-  produto, então o `path` nunca é usado).
+- ~~Fallback de imagem OG de produto é código morto~~ — **FEITO**: a segunda
+  consulta passou a trazer a imagem do produto (`og.produto.$id.ts:63`), então o
+  `path` é usado de verdade.
 - ~~O teste de cobertura compara `robots.txt` por `startsWith`~~ — **FEITO**: o
   teste passou a avaliar curinga (`/*?*utm_`).
-- Associar mensagem de erro ao campo nos demais formulários (lead, amostra,
-  avaliação, pergunta) — o de produto já foi feito.
+- ~~Associar mensagem de erro ao campo nos demais formulários~~ — **FEITO**
+  (PR #12): pergunta de produto e avaliação passaram a marcar `aria-invalid` +
+  `aria-describedby` com o erro inline (`role="alert"`). Lead e amostra já
+  faziam; produto foi feito antes. Nos quatro, o erro deixa de ser só `toast`.
