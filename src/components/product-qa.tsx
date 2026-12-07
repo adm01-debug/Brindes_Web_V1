@@ -40,6 +40,13 @@ export function ProductQA({ productId, companyId, productName }: Props) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [text, setText] = useState("");
+  /*
+   * Espelha a falha no próprio campo. Antes, erro de envio só aparecia em
+   * `toast`, que some sozinho e não é anunciado a quem usa leitor de tela:
+   * o campo continuava com aparência de válido (WCAG 3.3.1). Mesmo padrão do
+   * lead-form: `aria-invalid` + `aria-describedby` apontando o texto do erro.
+   */
+  const [askError, setAskError] = useState<string | null>(null);
 
   const { data: questions = [], isLoading } = useQuery({
     queryKey: ["product-qa", productId],
@@ -72,13 +79,18 @@ export function ProductQA({ productId, companyId, productName }: Props) {
     },
     onSuccess: () => {
       setText("");
+      setAskError(null);
       toast.success("Pergunta enviada! Ela aparecerá após aprovação do vendedor.");
       qc.invalidateQueries({ queryKey: ["product-qa", productId] });
     },
     // `pgErrorMessage` traduz código do Postgres (42501 de RLS virava
     // "new row violates row-level security policy" na cara do visitante) e
     // repassa a mensagem quando o erro é nosso, sem `code`.
-    onError: (e) => toast.error(pgErrorMessage(e, "Erro ao enviar pergunta.")),
+    onError: (e) => {
+      const mensagem = pgErrorMessage(e, "Erro ao enviar pergunta.");
+      setAskError(mensagem);
+      toast.error(mensagem);
+    },
   });
 
   const canSubmit = text.trim().length >= 5 && text.trim().length <= MAX_QUESTION;
@@ -105,11 +117,21 @@ export function ProductQA({ productId, companyId, productName }: Props) {
               <Textarea
                 id="qa-input"
                 value={text}
-                onChange={(e) => setText(e.target.value.slice(0, MAX_QUESTION))}
+                onChange={(e) => {
+                  setText(e.target.value.slice(0, MAX_QUESTION));
+                  if (askError) setAskError(null);
+                }}
                 placeholder="Ex.: Vocês personalizam com logotipo em cores? Qual o prazo mínimo?"
                 rows={3}
                 disabled={askMutation.isPending}
+                aria-invalid={!!askError}
+                aria-describedby={askError ? "qa-error" : undefined}
               />
+              {askError && (
+                <p id="qa-error" role="alert" className="text-sm text-destructive">
+                  {askError}
+                </p>
+              )}
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>
                   {text.trim().length}/{MAX_QUESTION} caracteres
