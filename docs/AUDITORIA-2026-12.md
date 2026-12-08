@@ -152,52 +152,83 @@ a mais importante do portal para quem anuncia — não abria.
 
 ---
 
-## Severidade baixa (pendentes)
+## Severidade baixa — reconciliação de 08/12/2026
 
-- `src/lib/sanitize.ts` (com `isomorphic-dompurify`) não tinha nenhum call site.
-  REMOVIDO em 02/12/2026: a sanitização real acontece na escrita, no banco. Ver
-  `SEGURANCA.md`. A dependência ficou no `package.json` por não ser possível
-  regenerar o lockfile neste ambiente.
-- `src/lib/vector-search.functions.ts` (`semanticSearchProducts`) não é
-  importado por nenhuma rota. **CORRIGIDO em 06/12/2026**: a busca vetorial foi
-  concluída (gerador de embeddings, reindexador e união híbrida na `/buscar`).
-- Colunas criadas e nunca usadas: `leads.department`, `products.weight_grams` e
-  `product_images.alt_text`.
+Esta seção listava oito itens. Reauditada abrindo o código e o banco, **sete já
+estavam resolvidos** e só um continua aberto. Registro aqui com a evidência,
+porque a lista antiga fazia agente novo perseguir fantasma.
 
-  > **Reauditado em 06/12/2026:** nenhuma das três está morta.
-  > `leads.department` foi coletado e exibido na PR #6. `products.weight_grams`
-  > está preenchido em 12/12 produtos. `product_images.alt_text` é lido em
-  > `product-card.tsx:99` (`alt={firstImage?.alt_text?.trim() || product.name}`),
-  > `recently-viewed.tsx`, `facet-queries.ts` e `home-queries.ts`.
+- `src/lib/sanitize.ts` (`isomorphic-dompurify`) — módulo removido em 02/12. A
+  pendência era a dependência órfã no `package.json`; conferido em 08/12:
+  `isomorphic-dompurify` **não está** em `package.json` nem em `src/`.
+- `semanticSearchProducts` sem importador — **FEITO**. A busca vetorial foi
+  concluída em 06/12 e, em 08/12 (PR #28), o reindexador
+  (`reindexProductEmbeddings`) — que existia sem nenhum chamador e usava o
+  cliente anônimo contra RLS de escrita — passou a ter `.middleware([requireSupabaseAuth])`,
+  checagem `has_role(admin)` e botão "Reindexar busca" no painel de produtos.
+- Colunas criadas e nunca usadas (`leads.department`, `products.weight_grams`,
+  `product_images.alt_text`) — **nenhuma está morta**: `leads.department` é
+  coletado e exibido, `weight_grams` está em 12/12 produtos e `alt_text` é lido
+  em `product-card.tsx`, `recently-viewed.tsx`, `facet-queries.ts` e
+  `home-queries.ts`.
+- `facet_axes.hub_path` como fonte duplicada e `sort_order` empatado — **FEITO**
+  em 02/12 (dado + desempate por `slug` + teste que trava a divergência).
+- Fallback do `csp-report` com chave publicável — **FEITO**, mas fora do fluxo:
+  a policy `security_events_insert_csp_anon` existe em produção
+  (`FOR INSERT TO anon, authenticated WITH CHECK (event_type LIKE 'csp_violation:%')`)
+  e **não existia em migration nenhuma**. Restaurada na PR #29.
+- Fallback de imagem OG de produto — **FEITO**: `og.produto.$id.ts` traz o embed
+  de `products` na consulta (`product:products!inner(...)`) e usa `path` de
+  verdade; o comentário do próprio arquivo registra por que o fallback antigo
+  caía sempre no placeholder.
+- Teste de cobertura × `robots.txt` — **FEITO**: o teste passou a avaliar
+  curinga (`/*?*utm_`), não só prefixo literal (`crawl-coverage.test.ts:117`).
+- `Invalid param name "page.xml"` — **FEITO**: a rota virou
+  `sitemap-produtos.{$page}[.]xml.ts` com validação `[1-9]\d*`.
 
-  > Correção deste item, feita ao abrir o código: o `alt` do catálogo **não** é
-  > vazio — `ProductCard` e a página do produto usam `alt={product.name}`, e as
-  > miniaturas têm `aria-label`. `alt_text` permitiria descrição por foto, o que
-  > é melhoria sobre base aceitável, não defeito de a11y.
+**Aberto:** 14 avisos de `react-refresh/only-export-components` — afetam só HMR
+em desenvolvimento, a maioria em vendor do shadcn/ui. Não vale diff.
 
-- `facet_axes.hub_path` é fonte de verdade duplicada (existe no banco, mas o app
-  usa a constante `FACET_AXIS_HUB`), e os eixos `data` e `tipo` foram semeados
-  com o mesmo `sort_order = 40`, deixando a ordem dos filtros não determinística.
-  CORRIGIDO em 02/12/2026 (dado, consultas com desempate por `slug`, e teste que
-  trava a divergência entre constante e `hub_path`).
-- Fallback do `csp-report` com chave publicável nunca pode funcionar:
-  `security_events` não tem policy de INSERT para `anon`.
-- Fallback de imagem OG de produto é código morto (a segunda consulta não traz o
-  produto).
-- Teste de cobertura compara `robots.txt` por `startsWith`, então regra com
-  curinga nunca é avaliada.
-- 14 avisos de `react-refresh/only-export-components` (afetam só HMR em
-  desenvolvimento; a maioria em arquivos vendor do shadcn/ui).
-- Aviso do roteador: `Invalid param name "page.xml"` em
-  `sitemap-produtos.$page[.]xml.ts`. A rota **funciona** (o `parseInt` resolve) —
+---
+
+## Objetos de banco criados fora do fluxo de migration
+
+Auditoria de 08/12/2026 comparou cinco catálogos do banco com o texto de
+`supabase/migrations/`:
+
+| Catálogo | Total | Fora do repo |
+|---|---|---|
+| funções (`pg_proc`, sem extensão) | 81 | 2 — `csp_report_rate_limit`, `web_vitals_rate_limit` |
+| corpos de função vs. migrations | 81 | 3 — os dois acima + `submit_quote_cart` |
+| policies (`pg_policy`) | 93 | 2 — `security_events_insert_csp_anon`, `Users can view messages in their conversations` |
+| triggers (não internos) | 68 | 2 de app (os 13 restantes são do Supabase: `protect_buckets_delete`, `tr_check_filters`…) |
+| índices (`pg_indexes`) | 143 | 1 — `product_embeddings_embedding_idx` (HNSW) — o resto é PK/UNIQUE implícita |
+| colunas (`information_schema`) | 319 | 1 — `quote_cart_items.customer_notes` |
+
+Por que importa: banco novo nascido só de migrations perde o freio de volume de
+CSP/Web Vitals, o índice de similaridade (busca vira varredura), o relatório de
+CSP anônimo e a coluna que o `submit_quote_cart` referencia. Restaurado na PR #29,
+idempotente — em produção não muda nada.
+
+Método reproduzível: `pg_get_functiondef` / `pg_get_indexdef` / `pg_policies` /
+`information_schema.columns` exportados via Management API, normalizados sem
+espaço e comentário, e procurados no texto concatenado das migrations. O mesmo
+método provou que **127 migrations do repo = 127 aplicadas** em
+`schema_migrations`, sem diferença nas duas direções.
+
+`quote_cart_items.customer_notes` segue **sem escritor**: `submit_quote_cart` lê
+`customer_notes` do payload JSON, mas `getQuoteCart`/`syncQuoteCart` só movem
+`notes`. A observação por item que o cliente escreve usa `notes` e ganhou campo
+na interface em 08/12 (PR #30). Não dropar a coluna (DDL destrutiva sem
+necessidade); fica registrada aqui.
+
   é cosmético, mas o nome do param não é idiomático.
 
 ---
 
 ## Pendência de curadoria (não é defeito de software)
 
-O catálogo público está vazio porque os **12 produtos cadastrados estão todos
-`pending`** e **sem imagem** (0 linhas em `product_images`). Ninguém conseguia
-moderá-los: o painel de moderação era exatamente a tela que expulsava o admin.
-Com a correção, a fila abre normalmente — falta a decisão de curadoria de
-aprovar e subir as fotos.
+Moderação **resolvida em 08/12/2026**: os 12 produtos passaram a `approved` e o
+catálogo anônimo voltou a responder (`RLS` exige `moderation_status = approved`).
+O que falta é **foto**: `product_images` segue com 0 linhas, então a vitrine mostra
+placeholder em todos os cards. Sem imagem a conversão cai; não é bug de código.
