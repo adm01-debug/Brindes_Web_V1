@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Building2, ChevronLeft, ChevronRight, MapPin, Search } from "lucide-react";
 import { PlanBadge } from "@/components/plan-badge";
+import { CompanyCardSkeleton } from "@/components/product-card-skeleton";
 import { useEffect, useState } from "react";
 
 const EMPRESAS_URL = "https://brinde-gallery.lovable.app/empresas";
@@ -178,10 +179,7 @@ function CompaniesPage() {
             aria-busy={isFetching}
             style={{ opacity: isFetching ? 0.6 : 1, transition: "opacity 150ms" }}
           >
-            {companies === undefined &&
-              Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="h-32 animate-pulse rounded-lg bg-card" />
-              ))}
+            {companies === undefined && <CompanyCardSkeleton count={6} />}
             {companies?.map((c) => (
               <Link key={c.id} to="/empresa/$slug" params={{ slug: c.slug }}>
                 <Card className="h-full transition-all hover:border-primary/50 hover:shadow-md">
