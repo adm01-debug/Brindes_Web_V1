@@ -11,7 +11,7 @@ CORRIGIDO não aparece aqui.
 | 0.2 | **Rotacionar `service_role` key e senha do banco** | **PENDENTE — prioridade**. A `migrate-helper` que expunha a `service_role` foi **removida de produção** em 06/12 (404 confirmado), mas a chave em si nunca foi trocada. Ver [`SEGURANCA.md`](./SEGURANCA.md) |
 | 0.3 | **Moderar os 12 produtos e subir as fotos** | **PENDENTE**. Banco auditado em 06/12: 12 produtos, **todos `pending`** e **todos sem imagem**. A tela existe e funciona: `/painel/admin/produtos` |
 | 0.4 | ~~**Excluir branches já incorporadas**~~ | **FEITO** em 06/12. Antes de excluir, cada branch foi comparada por árvore Git (`rev-parse <ref>^{tree}`) contra a `main`: as 5 tinham árvore **byte a byte idêntica** a um commit da `main`. Tags `arquivo/20261206/*` enviadas ao GitHub. Sobraram só `main` e a PR #5 |
-| 0.5 | **Aplicar a migration da limpeza de Storage (PR #15)** | **PENDENTE — DDL**. `storage_purge_orphans`, `product_images_delete_storage` e `companies_cleanup_assets` comparavam `extract_storage_path(url, bucket)`, que só reconhece URL com `/<bucket>/`, mas o app grava o caminho puro (`product-form.tsx`: `url: img.path`; `painel.perfil.tsx`: `logo_url: path`). Resultado: a varredura de órfãos apagaria **toda** foto de produto e todo logo/banner, e as duas triggers nunca removiam arquivo. Corrigido e testado em Postgres 15 descartável; só falta aplicar. Hoje o risco é latente (os 3 buckets estão com 0 objetos). |
+| 0.5 | ~~**Aplicar a migration da limpeza de Storage (PR #15)**~~ | **FEITO** em 08/12/2026. `storage_purge_orphans`, `product_images_delete_storage` e `companies_cleanup_assets` comparavam `extract_storage_path(url, bucket)`, que só reconhece URL com `/<bucket>/`, mas o app grava o caminho puro (`product-form.tsx`: `url: img.path`; `painel.perfil.tsx`: `logo_url: path`) — a varredura apagaria **toda** foto e todo logo, e as duas triggers nunca removiam arquivo. Corrigido, aplicado e registrado em `schema_migrations`; os dois jobs semanais (`storage-purge-orphans-product-images` e `-company-assets`) existem em `cron.job`. |
 
 ## 1. Alto valor, risco baixo
 
@@ -147,7 +147,7 @@ sozinha, com QA manual.
 |---|---|
 | Vetorização | `src/lib/embeddings.ts` — hash de n-gramas → vetor 1536 normalizado. Determinístico, sem chave e sem custo por token. |
 | Escritor | `POST /api/public/hooks/embeddings` — reindexação incremental. Exige `x-embeddings-secret` = `EMBEDDINGS_HOOK_SECRET`; sem a variável responde 503, nunca fica anônimo. |
-| Banco | migration `20261206210000_embeddings_sync.sql` — `UNIQUE (product_id)` (sem ele o `upsert` falhava com `42P10` e reindexar duplicava linha) + trigger de `updated_at`. |
+| Banco | migration `20261206210000_embeddings_sync.sql` — trigger de `updated_at`; `UNIQUE (product_id)` pela `20261208130000_embeddings_unique_product_id.sql`, porque a guarda da primeira comparava com a primary key `(id)` e pulava o bloco (o `upsert` seguia quebrando com `42P10`). Sem ele o `upsert` falhava e reindexar duplicava linha. |
 | Consulta | `semanticSearchProducts`: `embedText(query)` → `match_products`, hidratado pela RPC pública `search_products`. |
 | Integração | `/buscar` une as listas por `product_id` (`mergeSemanticResults`). A textual mantém a ordem; a vetorial só acrescenta. Falha da vetorial → lista textual intacta. |
 
