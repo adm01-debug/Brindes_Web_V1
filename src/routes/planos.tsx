@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Check, Sparkles, Crown, Package2 } from "lucide-react";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
@@ -26,6 +26,12 @@ export const Route = createFileRoute("/planos")({
       { name: "twitter:description", content: DESC },
     ],
     links: [{ rel: "canonical", href: URL_CANONICAL }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify(breadcrumbJsonLd([{ label: "Planos", href: "/planos" }])),
+      },
+    ],
   }),
   component: PlanosPage,
 });

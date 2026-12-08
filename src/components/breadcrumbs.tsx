@@ -15,7 +15,10 @@ interface BreadcrumbsProps {
 const SITE_URL = "https://brinde-gallery.lovable.app";
 
 export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
-  const all: BreadcrumbItem[] = [{ label: "Início", href: "/" }, ...items];
+  // `/comparar` passa a home na lista e o componente a prepende de novo; sem
+  // normalizar, a trilha (e o JSON-LD) repetiriam "Início" em duas posições.
+  const trilha = items[0]?.label === "Início" && items[0]?.href === "/" ? items.slice(1) : items;
+  const all: BreadcrumbItem[] = [{ label: "Início", href: "/" }, ...trilha];
 
   return (
     <nav aria-label="Navegação estrutural" className={className}>

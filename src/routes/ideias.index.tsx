@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { Lightbulb } from "lucide-react";
 import { INTENTS } from "@/lib/intents";
 
@@ -28,6 +28,12 @@ export const Route = createFileRoute("/ideias/")({
     ],
     links: [{ rel: "canonical", href: HUB_URL }],
     scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify(
+          breadcrumbJsonLd([{ label: "Ideias de brindes", href: "/ideias" }]),
+        ),
+      },
       {
         type: "application/ld+json",
         children: JSON.stringify({

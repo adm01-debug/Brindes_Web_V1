@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Sparkles, ShoppingCart, ArrowLeft, Package } from "lucide-react";
 import { useQuoteCart } from "@/hooks/use-quote-cart";
 import { toast } from "sonner";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 
 const SITE_URL = "https://brinde-gallery.lovable.app";
 
@@ -109,6 +109,17 @@ export const Route = createFileRoute("/kit/$slug")({
         { name: "twitter:card", content: "summary_large_image" },
       ],
       links: [{ rel: "canonical", href: url }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify(
+            breadcrumbJsonLd([
+              { label: "Kits", href: "/kits" },
+              { label: nome, href: `/kit/${params.slug}` },
+            ]),
+          ),
+        },
+      ],
     };
   },
   component: KitDetailPage,
