@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -6,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { getSignedUrlCached, formatBRL } from "@/lib/portal";
 import { pgErrorMessage } from "@/lib/pg-errors";
+import { reindexProductEmbeddings } from "@/lib/vector-search.functions";
 import { ModerationPreviewDialog } from "@/components/moderation-preview-dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -38,6 +40,7 @@ import {
   ShieldAlert,
   EyeOff,
   Eye,
+  RefreshCw,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/painel/admin/produtos")({
@@ -105,6 +108,25 @@ function AdminProdutosPage() {
           : p.cover,
       })) as ProductRow[];
     },
+  });
+
+  const reindexFn = useServerFn(reindexProductEmbeddings);
+
+  /**
+   * Reindexação manual da busca vetorial. Sem ela, produto editado só entra na
+   * busca quando o cron com `EMBEDDINGS_HOOK_SECRET` rodar — e enquanto essa
+   * variável não estiver no host, nunca.
+   */
+  const reindexMutation = useMutation({
+    mutationFn: () => reindexFn({ data: {} }),
+    onSuccess: (result) => {
+      toast.success(
+        result.indexed === 0
+          ? `Busca já estava em dia — ${result.skipped} produtos inalterados.`
+          : `Busca reindexada: ${result.indexed} produtos, ${result.skipped} inalterados.`,
+      );
+    },
+    onError: (e) => toast.error(pgErrorMessage(e, "Não foi possível reindexar a busca.")),
   });
 
   const mutation = useMutation({
@@ -207,6 +229,17 @@ function AdminProdutosPage() {
             <SelectItem value="all">Todos</SelectItem>
           </SelectContent>
         </Select>
+        <Button
+          variant="outline"
+          onClick={() => reindexMutation.mutate()}
+          disabled={reindexMutation.isPending}
+          title="Regrava os vetores dos produtos cujo texto mudou desde a última indexação"
+        >
+          <RefreshCw
+            className={`mr-2 h-4 w-4 ${reindexMutation.isPending ? "animate-spin" : ""}`}
+          />
+          {reindexMutation.isPending ? "Reindexando..." : "Reindexar busca"}
+        </Button>
       </div>
 
       {isLoading ? (
