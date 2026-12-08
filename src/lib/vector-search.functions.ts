@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "@/lib/zod";
 import { supabase } from "@/integrations/supabase/client";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { embedText, productEmbeddingContent } from "@/lib/embeddings";
 
 const SearchSchema = z.object({
@@ -103,11 +104,26 @@ export type ReindexResult = {
  * Incremental por padrão: só reprocessa produto cujo texto mudou (comparado com
  * o `content` gravado). `productIds` limita a um lote, útil para um produto
  * recém-editado.
+ *
+ * Escrever em `product_embeddings` não é para `anon`: a RLS só libera SELECT, e
+ * o cliente desta função é o anônimo do bundle. Por isso roda com o cliente
+ * service_role, e o gate de acesso é `requireSupabaseAuth` + checagem de
+ * `admin` — o mesmo par que o endpoint de cron
+ * (`/api/public/hooks/embeddings`) troca por um segredo.
  */
 export const reindexProductEmbeddings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .validator((data) => ReindexSchema.parse(data ?? {}))
-  .handler(async ({ data }): Promise<ReindexResult> => {
-    let query = supabase
+  .handler(async ({ data, context }): Promise<ReindexResult> => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!isAdmin) throw new Error("Acesso negado");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    let query = supabaseAdmin
       .from("products")
       .select("id, name, short_description, description, material, categories(name)")
       .is("deleted_at", null);
@@ -117,7 +133,7 @@ export const reindexProductEmbeddings = createServerFn({ method: "POST" })
     const { data: products, error } = await query;
     if (error) throw new Error(`Falha ao listar produtos: ${error.message}`);
 
-    const { data: existing } = await supabase
+    const { data: existing } = await supabaseAdmin
       .from("product_embeddings")
       .select("product_id, content");
 
@@ -154,7 +170,7 @@ export const reindexProductEmbeddings = createServerFn({ method: "POST" })
 
     if (rows.length === 0) return { indexed: 0, skipped, failed: 0 };
 
-    const { error: upsertError } = await supabase
+    const { error: upsertError } = await supabaseAdmin
       .from("product_embeddings")
       .upsert(rows, { onConflict: "product_id" });
 
