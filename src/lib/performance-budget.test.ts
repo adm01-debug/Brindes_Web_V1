@@ -15,8 +15,24 @@ import { describe, expect, it } from "vitest";
 
 const BASE = process.env.CRAWL_BASE_URL ?? "http://localhost:8080";
 
-/** Teto de HTML SSR por rota, em bytes (medido em dev, com ~35% de folga). */
-const HTML_BUDGET_BYTES = 90_000;
+/**
+ * Teto de HTML SSR por rota, em bytes (medido em dev, sem os andaimes do
+ * devtools).
+ *
+ * Pior caso medido em 08/12/2026 com o catálogo ligado (12 produtos aprovados):
+ * `/buscar` 90 860 B e `/` 84 366 B; as outras rotas ficam entre 23 KB e 52 KB.
+ *
+ * O teto anterior (90 000) foi calibrado quando o catálogo estava invisível
+ * para visitante anônimo — nenhuma vitrine renderizava produto, então a home e
+ * a busca tinham poucos cards. O crescimento veio de ligar o catálogo, não de
+ * regressão de código, e por isso o teto é o pior caso + ~15% de folga.
+ *
+ * Deduplicar os ícones do lucide em `<symbol>`/`<use>` economizaria ~24 KB por
+ * página, mas transformar o HTML no server entry **deadlocka** rotas com
+ * Suspense em streaming (`/empresas` nunca fecha o body). Se alguém for tentar
+ * de novo, tem que ser na origem do render, não no transporte.
+ */
+const HTML_BUDGET_BYTES = 105_000;
 
 /** Rotas críticas de entrada orgânica. */
 const ROUTES = [
@@ -36,12 +52,21 @@ function isFirstParty(src: string): boolean {
   return src.startsWith("/") || src.startsWith("./") || src.startsWith(BASE);
 }
 
+/**
+ * `data-tsd-source` é do devtools do TanStack (aponta arquivo:linha) e o Vite
+ * o injeta em todo elemento no dev, sem existir em produção. Com o catálogo
+ * ligado ele passa de 20 KB por página e domina a medição: sem descontá-lo o
+ * budget reprovaria um HTML que o usuário nunca baixa.
+ */
+const DEVTOOLS_SOURCE_ATTR = /\sdata-tsd-source="[^"]*"/g;
+
 async function load(path: string): Promise<{ status: number; html: string; bytes: number }> {
   const res = await fetch(`${BASE}${path}`, {
     headers: { "user-agent": "lovable-perf-budget/1.0" },
   });
   const buf = await res.arrayBuffer();
-  return { status: res.status, html: new TextDecoder().decode(buf), bytes: buf.byteLength };
+  const html = new TextDecoder().decode(buf).replace(DEVTOOLS_SOURCE_ATTR, "");
+  return { status: res.status, html, bytes: new TextEncoder().encode(html).byteLength };
 }
 
 describe("orçamento de performance das rotas críticas", () => {
