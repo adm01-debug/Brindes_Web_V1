@@ -17,19 +17,21 @@
 -- mexer no banco.
 
 -- 1. Um embedding por produto (idempotente: só cria se ainda não existir).
+--
+-- A guarda olha a coluna, não a existência de QUALQUER constraint `u`/`p`: a
+-- tabela já tem `product_embeddings_pkey (id)`, então uma guarda genérica dava
+-- "já existe único" e pulava o bloco — o `upsert(onConflict: "product_id")` do
+-- reindexador seguia falhando com `42P10`. Provado em produção.
 do $$
 begin
   if not exists (
     select 1
-    from pg_constraint
-    where conrelid = 'public.product_embeddings'::regclass
-      and contype in ('u', 'p')
-  ) and not exists (
-    select 1
-    from pg_indexes
-    where schemaname = 'public'
-      and tablename = 'product_embeddings'
-      and indexname = 'product_embeddings_product_id_key'
+    from pg_index i
+    join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any (i.indkey)
+    where i.indrelid = 'public.product_embeddings'::regclass
+      and i.indisunique
+      and i.indnatts = 1
+      and a.attname = 'product_id'
   ) then
     -- Mantém a linha mais recente de cada produto antes de criar a restrição.
     delete from public.product_embeddings pe
