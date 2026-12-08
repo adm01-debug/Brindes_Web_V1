@@ -1343,6 +1343,7 @@ export type Database = {
       quote_cart_items: {
         Row: {
           added_at: string;
+          customer_notes: string | null;
           id: string;
           notes: string | null;
           product_id: string;
@@ -1351,6 +1352,7 @@ export type Database = {
         };
         Insert: {
           added_at?: string;
+          customer_notes?: string | null;
           id?: string;
           notes?: string | null;
           product_id: string;
@@ -1359,6 +1361,7 @@ export type Database = {
         };
         Update: {
           added_at?: string;
+          customer_notes?: string | null;
           id?: string;
           notes?: string | null;
           product_id?: string;
