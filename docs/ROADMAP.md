@@ -11,6 +11,7 @@ CORRIGIDO não aparece aqui.
 | 0.2 | **Rotacionar `service_role` key e senha do banco** | **PENDENTE — prioridade**. A `migrate-helper` que expunha a `service_role` foi **removida de produção** em 06/12 (404 confirmado), mas a chave em si nunca foi trocada. Ver [`SEGURANCA.md`](./SEGURANCA.md) |
 | 0.3 | **Moderar os 12 produtos e subir as fotos** | **PENDENTE**. Banco auditado em 06/12: 12 produtos, **todos `pending`** e **todos sem imagem**. A tela existe e funciona: `/painel/admin/produtos` |
 | 0.4 | ~~**Excluir branches já incorporadas**~~ | **FEITO** em 06/12. Antes de excluir, cada branch foi comparada por árvore Git (`rev-parse <ref>^{tree}`) contra a `main`: as 5 tinham árvore **byte a byte idêntica** a um commit da `main`. Tags `arquivo/20261206/*` enviadas ao GitHub. Sobraram só `main` e a PR #5 |
+| 0.5 | **Aplicar a migration da limpeza de Storage (PR #15)** | **PENDENTE — DDL**. `storage_purge_orphans`, `product_images_delete_storage` e `companies_cleanup_assets` comparavam `extract_storage_path(url, bucket)`, que só reconhece URL com `/<bucket>/`, mas o app grava o caminho puro (`product-form.tsx`: `url: img.path`; `painel.perfil.tsx`: `logo_url: path`). Resultado: a varredura de órfãos apagaria **toda** foto de produto e todo logo/banner, e as duas triggers nunca removiam arquivo. Corrigido e testado em Postgres 15 descartável; só falta aplicar. Hoje o risco é latente (os 3 buckets estão com 0 objetos). |
 
 ## 1. Alto valor, risco baixo
 
