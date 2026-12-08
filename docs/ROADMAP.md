@@ -134,6 +134,37 @@ para `queryOptions` parametrizado por 14 filtros + facetas, num arquivo de ~900
 linhas. É a mudança com maior risco de regressão do roadmap — merece ser feita
 sozinha, com QA manual.
 
+### 2.4 Links de vitrine no HTML do servidor — FEITO
+
+> **Feito em 08/12/2026 (PR #23).** `ProductFacetLinks` (página de produto) e
+> `FacetRelated` (vitrines de faceta) usavam `useQuery`, que não suspende: no
+> SSR devolviam `null` e os links internos das vitrines só apareciam depois do
+> JavaScript carregar. Trocado por `useSuspenseQuery` — o mesmo mecanismo que
+> já renderizava os cards de produto no servidor.
+>
+> Verificado no dev server contra os dados reais: `/produto/<id>` passou a
+> trazer "Também aparece nestas vitrines" com os links `/categoria/<slug>` e
+> `/tipos-de-brinde/<slug>` no HTML inicial; `/tipos-de-brinde/mochilas-e-bolsas`
+> traz "Vitrines relacionadas" com 12 links (mesmo eixo primeiro). Antes: zero
+> ocorrências do título e zero links de vitrine no HTML.
+
+### 2.5 Teto de performance da suíte — FEITO
+
+> **Feito em 08/12/2026 (PR #22).** `performance-budget.test.ts` reprovava `/`
+> (104 KB) e `/buscar` (112 KB) contra teto de 90 KB desde que o catálogo
+> passou a renderizar produto — e nenhum agente futuro conseguia ficar verde.
+>
+> Causa medida: o Vite injeta `data-tsd-source` em todo elemento no dev (353
+> ocorrências, ~20 KB só na home) e o atributo não existe em produção. O teste
+> agora desconta o atributo e o teto é o pior caso real + ~15%: **105 000 B**
+> (`/buscar` 90 860, `/` 84 366, demais 23–52 KB).
+>
+> Registrar aqui: deduplicar ícones do lucide em `<symbol>`/`<use>` economizaria
+> ~24 KB por página, mas fazer isso no server entry **deadlocka** rotas com
+> Suspense em streaming — `/empresas` nunca fechava o body, porque o handler
+> consumia um body `chunked` com `await response.text()`. Tentativa revertida;
+> se for refeito, tem que ser na origem do render.
+
 ## 3. Features que exigem decisão de produto
 
 ### 3.1 Busca semântica (pgvector) — CONCLUÍDA (embedding lexical, sem custo)

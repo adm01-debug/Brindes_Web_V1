@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { FACET_AXIS_TERM_PATH, type FacetAxisSlug } from "@/lib/facets";
@@ -24,7 +24,7 @@ export type ProductFacetLinksProps = {
  * o produto aparece, gerando links internos que reforçam o SEO de cauda longa.
  */
 export function ProductFacetLinks({ productId, className }: ProductFacetLinksProps) {
-  const { data } = useQuery({
+  const { data } = useSuspenseQuery({
     queryKey: ["product-facet-links", productId],
     staleTime: 5 * 60_000,
     queryFn: async () => {
@@ -59,7 +59,7 @@ export function ProductFacetLinks({ productId, className }: ProductFacetLinksPro
     },
   });
 
-  if (!data || data.length === 0) return null;
+  if (data.length === 0) return null;
 
   return (
     <section aria-labelledby="vitrines-produto" className={cn("mt-12", className)}>
