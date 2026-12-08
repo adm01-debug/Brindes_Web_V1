@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FACET_AXES, FACET_AXIS_HUB } from "@/lib/facets";
+import { FACET_AXES, FACET_AXIS_HUB, FACET_AXIS_TERM_PATH } from "@/lib/facets";
 
 /**
  * Lint estático das migrations — roda sem banco.
@@ -220,6 +220,20 @@ describe("eixos de faceta", () => {
       repetidos.map((r) => `${r.slug}=${r.ordem}`),
       "eixos com sort_order repetido deixam a ordem dos filtros indefinida",
     ).toEqual([]);
+  });
+
+  /**
+   * Regressão real: com o eixo `categoria` semeado, o link de faceta da página
+   * de produto passou a ser montado com `FACET_AXIS_HUB["categoria"]`
+   * (`/categorias`), gerando `/categorias/<slug>` — rota que não existe. A
+   * vitrine de uma categoria é `/categoria/<slug>`.
+   */
+  it("a vitrine de categoria usa /categoria/<slug>, não o hub", () => {
+    expect(FACET_AXIS_TERM_PATH.categoria).toBe("/categoria");
+    for (const eixo of FACET_AXES) {
+      if (eixo === "categoria") continue;
+      expect(FACET_AXIS_TERM_PATH[eixo]).toBe(FACET_AXIS_HUB[eixo]);
+    }
   });
 });
 
