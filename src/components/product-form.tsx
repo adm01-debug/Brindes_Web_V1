@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
-  getSignedUrl,
+  getSignedUrlCached,
   uploadFile,
   deleteFile,
   MAX_UPLOAD_BYTES,
@@ -200,7 +200,7 @@ export function ProductForm({
         rows.map(async (r) => ({
           id: r.id,
           path: r.url,
-          previewUrl: await getSignedUrl("product-images", r.url),
+          previewUrl: await getSignedUrlCached("product-images", r.url),
           sort_order: r.sort_order,
         })),
       );

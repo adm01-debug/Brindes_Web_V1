@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { getSignedUrl, formatBRL } from "@/lib/portal";
+import { getSignedUrlCached, formatBRL } from "@/lib/portal";
 import { variantLabel } from "@/lib/product-variants";
 import {
   Dialog,
@@ -60,7 +60,7 @@ function SignedImage({ path, alt }: { path: string; alt: string }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let cancelado = false;
-    getSignedUrl("product-images", path).then((u) => {
+    getSignedUrlCached("product-images", path).then((u) => {
       if (!cancelado) setSrc(u);
     });
     return () => {

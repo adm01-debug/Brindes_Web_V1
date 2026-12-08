@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/use-is-admin";
-import { getSignedUrl, formatBRL } from "@/lib/portal";
+import { getSignedUrlCached, formatBRL } from "@/lib/portal";
 import { pgErrorMessage } from "@/lib/pg-errors";
 import { ModerationPreviewDialog } from "@/components/moderation-preview-dialog";
 import { Card, CardContent } from "@/components/ui/card";
@@ -325,7 +325,7 @@ function ProductRowCard({
   const [thumb, setThumb] = useState<string | null>(null);
   useEffect(() => {
     if (product.cover?.url) {
-      getSignedUrl("product-images", product.cover.url).then(setThumb);
+      getSignedUrlCached("product-images", product.cover.url).then(setThumb);
     }
   }, [product.cover?.url]);
 

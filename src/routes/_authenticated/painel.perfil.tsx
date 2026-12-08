@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getSignedUrl, uploadFile } from "@/lib/portal";
+import { getSignedUrlCached, uploadFile } from "@/lib/portal";
 import { pgErrorMessage } from "@/lib/pg-errors";
 import { companySchema } from "@/lib/schemas";
 import { Building2, Loader2, Upload, ImageIcon } from "lucide-react";
@@ -27,8 +27,9 @@ function PerfilPage() {
   const [bannerUrl, setBannerUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    if (company?.logo_url) getSignedUrl("company-assets", company.logo_url).then(setLogoUrl);
-    if (company?.banner_url) getSignedUrl("company-assets", company.banner_url).then(setBannerUrl);
+    if (company?.logo_url) getSignedUrlCached("company-assets", company.logo_url).then(setLogoUrl);
+    if (company?.banner_url)
+      getSignedUrlCached("company-assets", company.banner_url).then(setBannerUrl);
   }, [company?.logo_url, company?.banner_url]);
 
   if (isLoading || !company)
