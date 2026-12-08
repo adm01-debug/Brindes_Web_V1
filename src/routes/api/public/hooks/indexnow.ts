@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SITE_URL, sitemapSupabase } from "@/lib/sitemap-xml";
 import { getClientIp } from "@/lib/client-ip";
+import { fetchWithRetry } from "@/lib/fetch-retry";
 
 /**
  * Notificação de indexação (IndexNow) para conteúdo novo ou atualizado.
@@ -165,18 +166,26 @@ export const Route = createFileRoute("/api/public/hooks/indexnow")({
             return json({ ok: true, submitted: 0, reason: "nenhuma alteração na janela" });
           }
 
-          const res = await fetch(INDEXNOW_ENDPOINT, {
-            method: "POST",
-            headers: { "Content-Type": "application/json; charset=utf-8" },
-            body: JSON.stringify({
-              host: HOST,
-              key: INDEXNOW_KEY,
-              keyLocation: `${SITE_URL}/${INDEXNOW_KEY}.txt`,
-              urlList,
-            }),
-          });
+          // `fetchWithRetry` respeita `Retry-After` em 429/503 e repete 5xx
+          // transitório dentro do budget. Antes era `fetch` puro: um 429 do
+          // IndexNow (throttle) fazia a submissão inteira ser perdida até o
+          // ciclo diário seguinte.
+          const res = await fetchWithRetry(
+            INDEXNOW_ENDPOINT,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json; charset=utf-8" },
+              body: JSON.stringify({
+                host: HOST,
+                key: INDEXNOW_KEY,
+                keyLocation: `${SITE_URL}/${INDEXNOW_KEY}.txt`,
+                urlList,
+              }),
+            },
+            { label: "indexnow", totalBudgetMs: 8_000 },
+          );
 
-          // 200/202 = aceito; 429 = throttle (tentaremos no próximo ciclo).
+          // 200/202 = aceito; 4xx restante = recusa definitiva do IndexNow.
           return json({ ok: res.ok, status: res.status, submitted: urlList.length });
         } catch (err) {
           // Nunca propagamos 5xx para o agendador: ele apenas repetiria o ciclo.

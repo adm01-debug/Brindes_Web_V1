@@ -19,7 +19,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { getSignedUrl, formatBRL } from "@/lib/portal";
+import { getSignedUrlCached, formatBRL } from "@/lib/portal";
 import { pgErrorMessage } from "@/lib/pg-errors";
 import { useMyCompanyId } from "@/hooks/use-my-company";
 import {
@@ -207,7 +207,7 @@ function ProductRow({
   const rawUrl = product.product_images?.sort((a, b) => a.sort_order - b.sort_order)[0]?.url;
 
   useEffect(() => {
-    if (rawUrl) getSignedUrl("product-images", rawUrl).then(setImgUrl);
+    if (rawUrl) getSignedUrlCached("product-images", rawUrl).then(setImgUrl);
   }, [rawUrl]);
 
   const priceLabel =
