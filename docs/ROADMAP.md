@@ -165,6 +165,22 @@ sozinha, com QA manual.
 > consumia um body `chunked` com `await response.text()`. Tentativa revertida;
 > se for refeito, tem que ser na origem do render.
 
+### 2.6 `BreadcrumbList` no HTML — FEITO
+
+> **Feito em 08/12/2026.** `breadcrumbJsonLd()` existia em
+> `src/components/breadcrumbs.tsx` desde a criação da trilha visual e **nunca
+> era chamado**: só as vitrines de faceta declaravam `BreadcrumbList`, porque
+> `facet-seo.ts` montava o bloco à mão no `head()`. Resultado: `/planos`,
+> `/blog`, `/datas-comemorativas`, `/ideias`, `/kit/<slug>`,
+> `/fornecedores/<slug>` mostravam a trilha no `<body>` mas nenhuma delas
+> dizia ao Google que aquilo é uma trilha — sem rich result, sem
+> "Início › Página" no resultado de busca.
+>
+> Os seis `head()` que faltavam passaram a usar o helper, e
+> `ssr-integrity.test.ts` ganhou um gate que busca o HTML servido e exige o
+> bloco. Aproveitado para corrigir o `Início` repetido: `/comparar` passava a
+> home na lista e o componente prependava de novo.
+
 ## 3. Features que exigem decisão de produto
 
 ### 3.1 Busca semântica (pgvector) — CONCLUÍDA (embedding lexical, sem custo)

@@ -21,6 +21,33 @@ const ROUTES = [
   "/tipos-de-brinde",
 ];
 
+/**
+ * A trilha visual sozinha não vira rich result: o `BreadcrumbList` precisa
+ * sair no HTML do servidor. Estes três não tinham JSON-LD nenhum em `head()`
+ * antes de a trilha passar a declará-lo.
+ */
+const ROTAS_COM_TRILHA = ["/planos", "/blog", "/datas-comemorativas", "/ideias", "/categorias"];
+
+describe("JSON-LD da trilha de navegação", () => {
+  for (const route of ROTAS_COM_TRILHA) {
+    it(`${route} declara BreadcrumbList no HTML do servidor`, async () => {
+      const html = await (await fetch(`${BASE}${route}`)).text();
+      // O script sai com `nonce` (CSP), então o atributo não pode ser literal.
+      const blocos = [
+        ...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g),
+      ]
+        .map((m) => m[1])
+        .filter((b) => b.includes("BreadcrumbList"));
+      expect(blocos.length).toBeGreaterThan(0);
+      const trilha = JSON.parse(blocos[0]!) as {
+        itemListElement: Array<{ position: number; name: string }>;
+      };
+      expect(trilha.itemListElement[0].name).toBe("Início");
+      expect(trilha.itemListElement.at(-1)!.name.trim().length).toBeGreaterThan(0);
+    }, 20_000);
+  }
+});
+
 describe("Integridade do SSR", () => {
   for (const route of ROUTES) {
     it(`${route} renderiza no servidor sem cair para client-rendering`, async () => {

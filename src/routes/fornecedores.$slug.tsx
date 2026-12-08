@@ -3,7 +3,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { PlanBadge } from "@/components/plan-badge";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -84,6 +84,18 @@ export const Route = createFileRoute("/fornecedores/$slug")({
         ...(loaderData ? [] : [{ name: "robots", content: "noindex" }]),
       ],
       links: [{ rel: "canonical", href: url }],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify(
+            breadcrumbJsonLd([
+              { label: "Categorias", href: "/categorias" },
+              { label: loaderData?.name ?? params.slug, href: `/categoria/${params.slug}` },
+              { label: "Fornecedores" },
+            ]),
+          ),
+        },
+      ],
     };
   },
   component: SuppliersComparePage,

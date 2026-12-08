@@ -3,7 +3,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { Card, CardContent } from "@/components/ui/card";
 import { CalendarDays, ArrowRight } from "lucide-react";
 
@@ -76,6 +76,14 @@ export const Route = createFileRoute("/datas-comemorativas/")({
       { name: "twitter:description", content: DESCRIPTION },
     ],
     links: [{ rel: "canonical", href: `${SITE_URL}/datas-comemorativas` }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify(
+          breadcrumbJsonLd([{ label: "Datas comemorativas", href: "/datas-comemorativas" }]),
+        ),
+      },
+    ],
   }),
   component: DatesHubPage,
 });

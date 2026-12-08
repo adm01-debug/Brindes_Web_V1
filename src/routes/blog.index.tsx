@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { ARTICLES } from "@/lib/articles";
 import { Clock, ArrowRight } from "lucide-react";
 
@@ -26,6 +26,10 @@ export const Route = createFileRoute("/blog/")({
       ],
       links: [{ rel: "canonical", href: url }],
       scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify(breadcrumbJsonLd([{ label: "Blog", href: "/blog" }])),
+        },
         {
           type: "application/ld+json",
           children: JSON.stringify({
