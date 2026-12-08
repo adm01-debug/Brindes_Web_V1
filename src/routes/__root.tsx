@@ -22,12 +22,12 @@ import { useWebVitals } from "@/hooks/use-web-vitals";
 import { RouteErrorBoundary, RouteNotFoundBoundary } from "@/components/route-error";
 
 /**
- * Origem do Supabase usada no preconnect. Vem do ambiente, não fixa no código:
- * estava com o ref de um projeto que foi REMOVIDO, e preconnect para host que
- * não resolve só gasta tempo de parse do <head>.
+ * Origem do Supabase usada no preconnect. Vem do ambiente, sem ref fixo no
+ * código: já houve um ref de projeto REMOVIDO aqui, e preconnect para host que
+ * não resolve só gasta tempo de parse do <head>. Sem URL no ambiente, as duas
+ * tags simplesmente não saem.
  */
-const SUPABASE_ORIGIN =
-  import.meta.env.VITE_SUPABASE_URL ?? "https://atphsqbixdfqwobhiaoz.supabase.co";
+const SUPABASE_ORIGIN = import.meta.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL;
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   beforeLoad: () => {
@@ -94,8 +94,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // começa DEPOIS do redirect — custo direto no LCP. `preconnect` abre a
       // conexão durante o parse do <head>; o `dns-prefetch` fica como fallback
       // para navegadores que descartam preconnects excedentes.
-      { rel: "preconnect", href: SUPABASE_ORIGIN },
-      { rel: "dns-prefetch", href: SUPABASE_ORIGIN },
+      ...(SUPABASE_ORIGIN
+        ? [
+            { rel: "preconnect", href: SUPABASE_ORIGIN },
+            { rel: "dns-prefetch", href: SUPABASE_ORIGIN },
+          ]
+        : []),
       // Sem hreflang aqui, de propósito. O portal é monolíngue (pt-BR), e estas
       // duas tags moravam no __root — portanto valiam para TODA página,
       // declarando a HOME como a alternativa de /produto/x, /empresa/y e de
