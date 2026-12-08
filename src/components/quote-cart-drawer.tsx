@@ -21,7 +21,7 @@ type Props = {
 };
 
 export function QuoteCartDrawer({ open, onOpenChange }: Props) {
-  const { items, remove, updateQuantity, clear, count } = useQuoteCart();
+  const { items, remove, updateQuantity, updateNotes, clear, count } = useQuoteCart();
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -88,6 +88,14 @@ export function QuoteCartDrawer({ open, onOpenChange }: Props) {
                         placeholder="—"
                       />
                     </div>
+                    <Input
+                      value={item.notes ?? ""}
+                      onChange={(e) => updateNotes(item.product_id, e.target.value || null)}
+                      maxLength={500}
+                      className="mt-1 h-8 text-xs"
+                      placeholder="Observação do item (ex.: gravação, prazo)"
+                      aria-label={`Observação para ${item.product_name}`}
+                    />
                   </div>
                   <Button
                     variant="ghost"
