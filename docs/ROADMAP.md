@@ -211,22 +211,32 @@ aplicado; trocar por modelo real (OpenAI/Cohere) exige só regravar a tabela.
 (12 produtos) e os vetores já gravados, a feature funciona sem cron; produto novo
 entra na busca vetorial no próximo reindex.
 
-### 3.2 Campos sem uso — PARCIAL
+> **Mitigado em 08/12/2026 (PR #28).** O reindexador existia sem nenhum chamador
+> e, se chamado, usava o cliente anônimo — `upsert` em `product_embeddings` sob
+> RLS de escrita, que nunca passaria. Agora `reindexProductEmbeddings` tem
+> `.middleware([requireSupabaseAuth])`, exige `has_role(admin)` e usa
+> `supabaseAdmin`, e o painel `/painel/admin/produtos` tem o botão "Reindexar
+> busca". Ou seja: reindexar deixou de depender do segredo do hook. O
+> `EMBEDDINGS_HOOK_SECRET` continua necessário só para o reindex automático.
 
-> **Auditado em 06/12/2026:**
+### 3.2 Campos sem uso — CONCLUÍDA
+
+> **Fechado em 08/12/2026.** As duas colunas ganharam uso; nenhuma é morta:
 > - `leads.department` → **FEITO** na PR #6 (coletado no formulário de amostra e
 >   exibido no painel).
-> - `products.weight_grams` → **está em uso**: 12/12 produtos preenchidos. O item
->   do roadmap estava desatualizado.
+> - `products.weight_grams` → **está em uso**: 12/12 produtos preenchidos.
 
-`leads.department` (coletar no formulário de lead e mostrar no painel?) e
-`products.weight_grams` (usar para frete/logística?). Hoje são colunas mortas:
-ou ganham uso, ou saem do schema.
+O único campo de banco realmente sem escritor é `quote_cart_items.customer_notes`
+(ver `AUDITORIA-2026-12.md`): `submit_quote_cart` lê do payload JSON, mas o app
+grava a observação em `notes`. Não dropa — DDL destrutiva sem ganho.
 
 ## 4. Dívida menor
 
 - 14 avisos de `react-refresh/only-export-components` (só HMR em
   desenvolvimento; a maioria em vendor do shadcn/ui).
+- ~~Dependência órfã `isomorphic-dompurify`~~ — **FEITO**: `sanitize.ts` foi
+  removido em 02/12 e a dependência saiu do `package.json`; conferido em
+  08/12/2026 (nenhuma ocorrência no manifesto nem em `src/`).
 - ~~Aviso `Invalid param name "page.xml"`~~ — **FEITO**: a rota virou
   `sitemap-produtos.{$page}[.]xml.ts` e passou a validar `[1-9]\d*`, rejeitando
   `0.xml`/`007.xml`/`foo.xml` que antes degradavam para a 1ª fatia.
