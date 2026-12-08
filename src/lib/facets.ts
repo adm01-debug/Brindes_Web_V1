@@ -19,6 +19,21 @@ export const FACET_AXIS_HUB: Record<FacetAxisSlug, string> = {
   tipo: "/tipos-de-brinde",
 };
 
+/**
+ * Mapa eixo -> prefixo da vitrine de um termo (`<prefixo>/<slug>`).
+ *
+ * Só `categoria` diverge do hub: o hub é `/categorias` (lista de categorias) e
+ * a vitrine de uma categoria é `/categoria/<slug>` (`src/routes/categoria.$slug.tsx`).
+ * Montar o link com o hub levava a `/categorias/<slug>`, rota que não existe.
+ */
+export const FACET_AXIS_TERM_PATH: Record<FacetAxisSlug, string> = {
+  categoria: "/categoria",
+  evento: "/brindes-por-evento",
+  publico: "/brindes-por-publico-alvo",
+  data: "/brindes-por-data",
+  tipo: "/tipos-de-brinde",
+};
+
 export type FacetTerm = {
   id: string;
   slug: string;

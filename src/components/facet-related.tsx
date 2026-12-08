@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { facetCountsQO } from "@/lib/facet-queries";
-import { FACET_AXIS_HUB, type FacetAxisSlug } from "@/lib/facets";
+import { FACET_AXIS_TERM_PATH, type FacetAxisSlug } from "@/lib/facets";
 import { cn } from "@/lib/utils";
 
 type TermRow = {
@@ -54,7 +54,7 @@ export function FacetRelated({
     .filter((t) => {
       if (t.id === currentTermId) return false;
       if (!t.axis?.is_active) return false;
-      if (!FACET_AXIS_HUB[t.axis.slug as FacetAxisSlug]) return false;
+      if (!FACET_AXIS_TERM_PATH[t.axis.slug as FacetAxisSlug]) return false;
       // Só sugerimos vitrines que realmente têm produtos.
       return (counts[t.slug] ?? 0) > 0;
     })
@@ -80,7 +80,7 @@ export function FacetRelated({
         {items.map((t) => (
           <Link
             key={t.id}
-            to={`${FACET_AXIS_HUB[t.axis!.slug as FacetAxisSlug]}/${t.slug}` as never}
+            to={`${FACET_AXIS_TERM_PATH[t.axis!.slug as FacetAxisSlug]}/${t.slug}` as never}
             className="rounded-full border bg-card px-3 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {t.name}

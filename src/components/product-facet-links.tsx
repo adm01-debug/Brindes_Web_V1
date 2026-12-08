@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { FACET_AXIS_HUB, type FacetAxisSlug } from "@/lib/facets";
+import { FACET_AXIS_TERM_PATH, type FacetAxisSlug } from "@/lib/facets";
 import { cn } from "@/lib/utils";
 import { Tag } from "lucide-react";
 
@@ -44,7 +44,7 @@ export function ProductFacetLinks({ productId, className }: ProductFacetLinksPro
         const term = row.term;
         const axis = term?.axis;
         if (!term?.is_active || !axis?.is_active) continue;
-        const hub = FACET_AXIS_HUB[axis.slug as FacetAxisSlug];
+        const hub = FACET_AXIS_TERM_PATH[axis.slug as FacetAxisSlug];
         // Eixos sem hub público (ou desconhecidos ao cliente) são ignorados.
         if (!hub) continue;
         const group = groups.get(axis.slug) ?? { axisName: axis.name, hub, terms: [] };
