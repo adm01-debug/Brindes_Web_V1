@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
-import { useSuspenseQuery, useQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/breadcrumbs";
@@ -28,7 +28,11 @@ export function FacetHubPage({ axisSlug, heading, intro, termLinkTo }: FacetHubP
   // Memoizado porque `?? []` criaria um array novo a cada render, invalidando o
   // useMemo de `orderedTerms` abaixo e reordenando a lista sem necessidade.
   const terms = useMemo(() => data?.terms ?? [], [data]);
-  const { data: counts } = useQuery(facetCountsQO(axisSlug));
+  // `useSuspenseQuery` (e não `useQuery`): a contagem é conteúdo indexável do
+  // hub e governa a ordem "vitrines com produto primeiro". Com `useQuery` o
+  // HTML servido saía sem selo nenhum e na ordem de `sort_order`, e a ordem só
+  // se corrigia depois do JavaScript carregar.
+  const { data: counts } = useSuspenseQuery(facetCountsQO(axisSlug));
 
   // Etapa 9: vitrines com produtos vêm primeiro (mais relevantes para o
   // comprador); as vazias continuam acessíveis, mas ao final e em tom discreto.
