@@ -23,6 +23,6 @@ describe("JSON-LD de breadcrumb", () => {
       }
     };
     walk(dir);
-    expect(offenders, "use breadcrumbJsonLd() de @/components/breadcrumbs").toEqual([]);
+    expect(offenders, "use breadcrumbJsonLd() de @/lib/breadcrumb-jsonld").toEqual([]);
   });
 });

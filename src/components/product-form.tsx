@@ -36,14 +36,10 @@ import {
 } from "@/lib/portal";
 import { productSchema, priceTierSchema, type ProductInput } from "@/lib/schemas";
 import { pgErrorMessage } from "@/lib/pg-errors";
-import {
-  PriceTiersEditor,
-  draftsToTiers,
-  type PriceTierDraft,
-} from "@/components/price-tiers-editor";
+import { PriceTiersEditor } from "@/components/price-tiers-editor";
 import { FacetsPicker } from "@/components/facets-picker";
 import { dedupeFacetIds, facetSelectionSchema } from "@/lib/facets";
-import { validateTiers } from "@/lib/price-tiers";
+import { validateTiers, draftsToTiers, type PriceTierDraft } from "@/lib/price-tiers";
 import { Loader2, Upload, X } from "lucide-react";
 
 /** Limite de fotos por produto, para a grade não virar um catálogo inteiro. */

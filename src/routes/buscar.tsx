@@ -1,5 +1,5 @@
 import { SITE_URL } from "@/lib/site-url";
-import { breadcrumbJsonLd } from "@/components/breadcrumbs";
+import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState, useEffect, useMemo, useCallback } from "react";

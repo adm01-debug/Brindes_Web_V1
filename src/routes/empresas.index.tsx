@@ -1,5 +1,5 @@
 import { SITE_URL } from "@/lib/site-url";
-import { breadcrumbJsonLd } from "@/components/breadcrumbs";
+import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "@/lib/zod";
 import { Button } from "@/components/ui/button";
