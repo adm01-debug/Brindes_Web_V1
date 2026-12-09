@@ -44,10 +44,10 @@ export const Route = createFileRoute("/api/public/hooks/embeddings")({
       POST: async ({ request }) => {
         const esperado = process.env.EMBEDDINGS_HOOK_SECRET;
         if (!esperado) {
-          return new Response(
-            JSON.stringify({ error: "EMBEDDINGS_HOOK_SECRET não configurado" }),
-            { status: 503, headers: { "Content-Type": "application/json", ...CORS } },
-          );
+          return new Response(JSON.stringify({ error: "EMBEDDINGS_HOOK_SECRET não configurado" }), {
+            status: 503,
+            headers: { "Content-Type": "application/json", ...CORS },
+          });
         }
 
         const recebido = request.headers.get("x-embeddings-secret") ?? "";

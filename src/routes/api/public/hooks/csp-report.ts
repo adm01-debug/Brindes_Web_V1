@@ -156,11 +156,9 @@ export const Route = createFileRoute("/api/public/hooks/csp-report")({
           } catch {
             // Fallback silencioso: sem service role, tenta client publishable.
             try {
-              const supabase = createClient(
-                serverSupabaseUrl()!,
-                serverSupabaseKey()!,
-                { auth: { persistSession: false, autoRefreshToken: false, storage: undefined } },
-              );
+              const supabase = createClient(serverSupabaseUrl()!, serverSupabaseKey()!, {
+                auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
+              });
               await supabase.from("security_events").insert(rows);
             } catch {
               /* best-effort */

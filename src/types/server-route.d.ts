@@ -1,3 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-empty-object-type */
+// `any` e `{}` são obrigatórios aqui: esta é uma declaração-merge que precisa
+// casar exatamente com a assinatura genérica de FilebaseRouteOptionsInterface
+// no @tanstack/router-core. Trocar por `unknown`/`object` quebra o merge.
 import type { AnyContext, AnyRoute } from "@tanstack/router-core";
 
 /**
@@ -12,17 +16,32 @@ export type ServerRouteHandlerCtx<TParams = Record<string, string>> = {
   pathname: string;
 };
 
-type Handler = (ctx: ServerRouteHandlerCtx<any>) => Response | undefined | Promise<Response | undefined>;
+type Handler = (
+  ctx: ServerRouteHandlerCtx<any>,
+) => Response | undefined | Promise<Response | undefined>;
 
 declare module "@tanstack/router-core" {
   interface FilebaseRouteOptionsInterface<
-    TRegister, TParentRoute extends AnyRoute = AnyRoute, TId extends string = string,
-    TPath extends string = string, TSearchValidator = undefined, TParams = {},
-    TLoaderDeps extends Record<string, any> = {}, TLoaderFn = undefined,
-    TRouterContext = {}, TRouteContextFn = AnyContext, TBeforeLoadFn = AnyContext,
-    TRemountDepsFn = AnyContext, TSSR = unknown, TServerMiddlewares = unknown,
+    TRegister,
+    TParentRoute extends AnyRoute = AnyRoute,
+    TId extends string = string,
+    TPath extends string = string,
+    TSearchValidator = undefined,
+    TParams = {},
+    TLoaderDeps extends Record<string, any> = {},
+    TLoaderFn = undefined,
+    TRouterContext = {},
+    TRouteContextFn = AnyContext,
+    TBeforeLoadFn = AnyContext,
+    TRemountDepsFn = AnyContext,
+    TSSR = unknown,
+    TServerMiddlewares = unknown,
     THandlers = undefined,
   > {
-    server?: { handlers?: Partial<Record<"ANY" | "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS" | "HEAD", Handler>> };
+    server?: {
+      handlers?: Partial<
+        Record<"ANY" | "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS" | "HEAD", Handler>
+      >;
+    };
   }
 }

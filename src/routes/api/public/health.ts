@@ -27,11 +27,9 @@ export const Route = createFileRoute("/api/public/health")({
         };
 
         try {
-          const supabase = createClient(
-            serverSupabaseUrl()!,
-            serverSupabaseKey()!,
-            { auth: { persistSession: false, autoRefreshToken: false, storage: undefined } },
-          );
+          const supabase = createClient(serverSupabaseUrl()!, serverSupabaseKey()!, {
+            auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
+          });
           await withRetry(
             async () => {
               const { error } = await supabase

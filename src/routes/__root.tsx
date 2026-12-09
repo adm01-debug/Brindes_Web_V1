@@ -74,13 +74,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       {
         property: "og:image",
-        content:
-          `${SITE_URL}/og-default.png`,
+        content: `${SITE_URL}/og-default.png`,
       },
       {
         name: "twitter:image",
-        content:
-          `${SITE_URL}/og-default.png`,
+        content: `${SITE_URL}/og-default.png`,
       },
     ],
     links: [
