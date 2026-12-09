@@ -37,7 +37,7 @@ const unusualQueryOptions = queryOptions({
       .limit(96);
 
     if (error) throw error;
-    return (data ?? []) as unknown as ShowcaseProduct[];
+    return (data ?? []) as ShowcaseProduct[];
   },
 });
 

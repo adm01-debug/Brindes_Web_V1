@@ -9,7 +9,7 @@ import { AddToQuoteCartButton } from "@/components/add-to-quote-cart-button";
 import { PlanBadge, type CompanyPlan } from "@/components/plan-badge";
 import { lowestTierPrice, normalizeTiers } from "@/lib/price-tiers";
 
-type Product = {
+export type Product = {
   id: string;
   name: string;
   price: number | null;
