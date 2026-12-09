@@ -62,6 +62,33 @@ repo não é mudança no banco.
 | Supabase            | Projeto `styrwgbaiexckidrmnha`, organização `Promo \| TI02`, região `us-east-2`             |
 | Produção            | `brindes-web-v1.vercel.app` (Vercel — deploy automático na `main`)                          |
 
+## Deploy quando a integração Git do Vercel está em rate limit
+
+O plano Hobby da Vercel carimba `Vercel: failure — Deployment rate limited — retry in 24 hours`
+nos commits — o deploy da integração Git simplesmente não sai e o site fica na versão
+anterior, mesmo com a `main` correta. Aconteceu em 09/12/2026 com `b3c5393`, `f56e54e`
+e `ae2fdb1`.
+
+**O rate limit é da integração Git, não da conta.** O CLI publica normalmente:
+
+```bash
+cd <worktree na main>
+vercel link --yes --project brindes-web-v1 --scope promo-brindes-2027
+vercel deploy --prod --yes      # build remoto, ~45 s
+```
+
+Saída esperada: `✓ Aliased https://brindes-web-v1.vercel.app`. Confira depois
+`vercel ls brindes-web-v1 --prod` (o primeiro item deve estar `● Ready` em
+`Production`) e um smoke nas rotas.
+
+Cuidados:
+
+- `.vercel/` e `.env.local` criados pelo `link` são ignorados pelo git — não comite.
+- O deploy pelo CLI **não** registra commit/branch no painel; o status do GitHub
+  continua vermelho. É publicação, não correção do rate limit.
+- O CLI exige login ativo (`vercel whoami`). Sem sessão, o caminho volta a ser o
+  painel da Vercel ou esperar a janela de 24 h.
+
 ## O incidente do backend — 02/12/2026
 
 **Sintoma.** Produção em HTTP 500. O HTML de erro trazia `error code: 1016`

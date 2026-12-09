@@ -49,3 +49,5 @@ dist-ssr
 .env.test
 .env.*.secret
 !.env.example
+.vercel
+.env*
