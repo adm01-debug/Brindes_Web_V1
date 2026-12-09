@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, lint e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # `npm ci` falha: o package-lock.json versionado está dessincronizado do
+      # package.json. Até o lock ser regerado, o install é tolerante.
+      - name: Instalar dependências
+        run: npm install --no-audit --no-fund
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npx eslint .
+
+      # Parte da suíte consulta o app por HTTP em localhost:8080 (contratos de
+      # SSR, crawl, orçamento de performance e o redirect do proxy /i).
+      - name: Subir o dev server
+        run: |
+          npx vite dev --port 8080 > /tmp/vite.log 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl -sf -o /dev/null http://localhost:8080/; then
+              echo "dev server pronto"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "dev server não subiu em 120s"
+          tail -n 60 /tmp/vite.log
+          exit 1
+
+      - name: Testes
+        run: npx vitest run
