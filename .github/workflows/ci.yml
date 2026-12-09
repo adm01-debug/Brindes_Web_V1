@@ -28,6 +28,9 @@ jobs:
 
       # Lock regerado (#50): `npm ci` instala exatamente o que o lock diz, sem
       # resolver versão na hora — build determinístico.
+      - name: Conferir sincronia do lock
+        run: node scripts/check-lockfile.mjs
+
       - name: Instalar dependências
         run: npm ci --no-audit --no-fund
 
