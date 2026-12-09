@@ -100,14 +100,35 @@ terceiro, a sanitização volta — junto com o sink que a exige, e não antes.
   `company_id` mesmo tendo RLS: a RLS libera tudo para o admin, e uma tela que
   diz "Meus produtos" não pode listar o portal inteiro.
 
-## O que ainda incomoda (e por que não foi mexido)
+## O que incomodava e foi resolvido
 
-- **CSP com `script-src 'unsafe-inline'`.** A política com nonce +
-  `strict-dynamic` existe, mas só em `Report-Only`. Trocar sem acompanhar os
-  relatórios quebra a página em produção. Ver `ROADMAP.md`.
-- **RLS do Storage é por bucket, não por objeto.** Despublicar ou reprovar um
-  produto não revoga o acesso ao arquivo de imagem dele. Exige repensar as
-  policies de `storage.objects` amarrando ao status do produto.
-- **Sessão do Supabase em `localStorage`.** Padrão do SDK; combinado com
-  `unsafe-inline`, qualquer injeção de HTML viraria roubo de conta. Resolver o
-  CSP reduz muito esse risco.
+Esta seção listava CSP em `Report-Only` e RLS de Storage por bucket como
+"ainda incomoda". Ficou desatualizada: as duas foram fechadas e confirmadas em
+produção — ver `ROADMAP.md` 2.1 e 2.2. Registro aqui o estado atual, não o
+antigo, para agente novo não perseguir fantasma.
+
+- **CSP.** `script-src` é nonce + `strict-dynamic`, **sem** `unsafe-inline`,
+  enforçada (não `Report-Only`) desde 06/12/2026 — `src/lib/security-headers.ts`,
+  com teste de regressão em `src/lib/csp-policy.test.ts`. Confirmado no header
+  de produção.
+- **RLS do Storage por objeto.** `storage_object_is_public()` decide por
+  objeto (produto ativo + aprovado + empresa aprovada), não por bucket inteiro;
+  o proxy `/i/` só assina objeto público. Despublicar ou reprovar um produto
+  revoga o acesso ao arquivo na mesma hora.
+- **Sessão do Supabase em `localStorage`.** Continua sendo o padrão do SDK —
+  isso não mudou e não é o tipo de coisa que se resolve por código. Mas o risco
+  que isso trazia ("combinado com `unsafe-inline`, injeção de HTML vira roubo
+  de conta") caiu bastante: sem `unsafe-inline`, HTML injetado não executa
+  script para ler o `localStorage` em primeiro lugar.
+
+## Ação do dono que ainda falta
+
+- **Rotacionar `service_role` key e senha do banco** (item 0.2 do `ROADMAP.md`).
+  A backdoor que expunha essas credenciais foi removida de produção, mas as
+  credenciais em si nunca foram trocadas — devem ser tratadas como vazadas.
+  Isso não pode ser feito por um agente: rotacionar a `service_role` é uma
+  mudança de credencial, e tentar fazê-la por aqui (inclusive só para
+  **listar** as chaves atuais via Management API) foi recusada pelo próprio
+  ambiente como acesso sensível — mesmo com autorização do dono do negócio.
+  Única via: painel do Supabase → Project Settings → API, gerar as duas novas
+  e atualizar onde a antiga estiver configurada (Vercel, CI).
