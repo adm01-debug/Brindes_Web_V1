@@ -298,8 +298,10 @@ dropa a coluna.
 
 ## 4. Dívida menor
 
-- 14 avisos de `react-refresh/only-export-components` (só HMR em
-  desenvolvimento; a maioria em vendor do shadcn/ui).
+- ~~14 avisos de `react-refresh/only-export-components`~~ — **FEITO** (PR
+  #52): 8 em código próprio corrigidos extraindo cada export não-componente
+  para `@/lib/*`; os 6 restantes são padrão upstream do shadcn/ui
+  (vendor, deixados como estão).
 - ~~Dependência órfã `isomorphic-dompurify`~~ — **FEITO**: `sanitize.ts` foi
   removido em 02/12 e a dependência saiu do `package.json`; conferido em
   08/12/2026 (nenhuma ocorrência no manifesto nem em `src/`).

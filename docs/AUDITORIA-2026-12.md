@@ -186,8 +186,17 @@ porque a lista antiga fazia agente novo perseguir fantasma.
 - `Invalid param name "page.xml"` — **FEITO**: a rota virou
   `sitemap-produtos.{$page}[.]xml.ts` com validação `[1-9]\d*`.
 
-**Aberto:** 14 avisos de `react-refresh/only-export-components` — afetam só HMR
-em desenvolvimento, a maioria em vendor do shadcn/ui. Não vale diff.
+~~14 avisos de `react-refresh/only-export-components`~~ — **CORRIGIDO** (PR
+#52): os 8 avisos em código próprio foram eliminados movendo cada export de
+valor não-componente (função, hook, query options) para um módulo `@/lib/*`
+dedicado — `breadcrumbJsonLd`, `isFeatured`, `toEmbedUrl` (ganhou teste
+próprio, por ser a barreira anti-XSS do embed de vídeo), `useTheme`/
+`ThemeContext`, `datesQueryOptions`/`formatDateLabel`. Os 6 avisos restantes
+ficam nos arquivos vendorizados do shadcn/ui (`badge.tsx`, `button.tsx`,
+`form.tsx`, `navigation-menu.tsx`, `sidebar.tsx`, `toggle.tsx`) — padrão
+upstream do próprio shadcn (variante CVA/hook acoplado ao Provider no mesmo
+arquivo); mantidos como estão para não divergir de futuras atualizações via
+`npx shadcn add`.
 
 ---
 
