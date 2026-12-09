@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -23,10 +24,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       # `npm ci` falha: o package-lock.json versionado está dessincronizado do
-      # package.json. Até o lock ser regerado, o install é tolerante.
+      # package.json. Até o lock ser regerado, o install é tolerante (e sem
+      # `cache: npm`, porque não há lock confiável para servir de chave).
       - name: Instalar dependências
         run: npm install --no-audit --no-fund
 
