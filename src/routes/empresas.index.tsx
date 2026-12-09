@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "@/lib/zod";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { PlanBadge } from "@/components/plan-badge";
 import { CompanyCardSkeleton } from "@/components/product-card-skeleton";
 import { useEffect, useState } from "react";
 
-const EMPRESAS_URL = "https://brinde-gallery.lovable.app/empresas";
+const EMPRESAS_URL = `${SITE_URL}/empresas`;
 
 /**
  * Consulta via RPC `search_companies`.
@@ -94,7 +95,7 @@ export const Route = createFileRoute("/empresas/")({
           "@type": "CollectionPage",
           name: "Empresas de Brindes",
           url: EMPRESAS_URL,
-          isPartOf: { "@id": "https://brinde-gallery.lovable.app/#website" },
+          isPartOf: { "@id": `${SITE_URL}/#website` },
         }),
       },
       {
@@ -107,7 +108,7 @@ export const Route = createFileRoute("/empresas/")({
               "@type": "ListItem",
               position: 1,
               name: "Início",
-              item: "https://brinde-gallery.lovable.app/",
+              item: `${SITE_URL}/`,
             },
             { "@type": "ListItem", position: 2, name: "Empresas", item: EMPRESAS_URL },
           ],

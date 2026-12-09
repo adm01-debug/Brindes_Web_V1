@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/orcamento/")({
         property: "og:description",
         content: "Envie seu pedido de orçamento para múltiplas empresas de uma só vez.",
       },
-      { property: "og:url", content: "https://brinde-gallery.lovable.app/orcamento" },
+      { property: "og:url", content: `${SITE_URL}/orcamento` },
       { property: "og:type", content: "website" },
       { name: "robots", content: "noindex, nofollow" },
     ],

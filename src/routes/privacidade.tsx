@@ -1,8 +1,9 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
-const URL = "https://brinde-gallery.lovable.app/privacidade";
+const URL = `${SITE_URL}/privacidade`;
 const TITLE = "Política de Privacidade — BrindesHub";
 const DESC =
   "Como o BrindesHub coleta, usa, compartilha e protege seus dados pessoais, em conformidade com a LGPD (Lei 13.709/2018).";

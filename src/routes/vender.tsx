@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -19,7 +20,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
-const URL = "https://brinde-gallery.lovable.app/vender";
+const URL = `${SITE_URL}/vender`;
 const TITLE = "Vender no BrindesHub — Cadastre sua empresa de brindes";
 const DESC =
   "Cadastre sua empresa de brindes corporativos gratuitamente, receba orçamentos qualificados e destaque-se com planos Pro e Premium. Sem mensalidade para começar.";
@@ -61,7 +62,7 @@ export const Route = createFileRoute("/vender")({
               "@type": "ListItem",
               position: 1,
               name: "Início",
-              item: "https://brinde-gallery.lovable.app/",
+              item: `${SITE_URL}/`,
             },
             { "@type": "ListItem", position: 2, name: "Vender", item: URL },
           ],

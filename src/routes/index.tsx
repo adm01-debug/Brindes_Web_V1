@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
@@ -17,7 +18,6 @@ import { CategoryPill } from "@/components/category-pill";
 import { PlanBadge } from "@/components/plan-badge";
 import { RecentlyViewed } from "@/components/recently-viewed";
 
-const SITE_URL = "https://brinde-gallery.lovable.app";
 const HOME_JSONLD = {
   "@context": "https://schema.org",
   "@graph": [
@@ -74,11 +74,11 @@ export const Route = createFileRoute("/")({
         content:
           "Descubra empresas de brindes personalizados, promocionais e ecológicos em um só portal. Compare fornecedores, veja catálogos e peça orçamentos direto com a empresa.",
       },
-      { property: "og:url", content: "https://brinde-gallery.lovable.app/" },
+      { property: "og:url", content: `${SITE_URL}/` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://brinde-gallery.lovable.app/" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/` }],
     scripts: [
       {
         type: "application/ld+json",

@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,7 +8,6 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ShowcaseGrid, type ShowcaseProduct } from "@/components/showcase-grid";
 import { Sparkles } from "lucide-react";
 
-const SITE_URL = "https://brinde-gallery.lovable.app";
 const TITLE = "Brindes inusitados e criativos | Ideias fora do óbvio";
 const DESCRIPTION =
   "Seleção curada de brindes corporativos inusitados e criativos para campanhas que precisam se destacar. Peça orçamento direto com o fornecedor.";

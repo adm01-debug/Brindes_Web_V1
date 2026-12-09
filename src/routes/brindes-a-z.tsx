@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -9,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Search } from "lucide-react";
 
-const SITE_URL = "https://brinde-gallery.lovable.app";
 const TITLE = "Brindes de A a Z | Índice completo de brindes corporativos";
 const DESCRIPTION =
   "Índice alfabético completo de brindes corporativos e personalizados: encontre rapidamente o produto ou a categoria que você procura, de A a Z.";

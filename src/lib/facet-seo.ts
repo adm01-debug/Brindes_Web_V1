@@ -1,6 +1,8 @@
 import type { FacetTerm } from "@/lib/facets";
 
-export const SITE_URL = "https://brinde-gallery.lovable.app";
+import { SITE_URL } from "@/lib/site-url";
+
+export { SITE_URL };
 
 /** Item mínimo necessário para montar o ItemList de produtos da vitrine. */
 export type FacetSeoProduct = { id: string; name: string };

@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -133,24 +134,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@graph": [
             {
               "@type": "Organization",
-              "@id": "https://brinde-gallery.lovable.app/#organization",
+              "@id": `${SITE_URL}/#organization`,
               name: "BrindesHub",
-              url: "https://brinde-gallery.lovable.app",
-              logo: "https://brinde-gallery.lovable.app/favicon.ico",
+              url: SITE_URL,
+              logo: `${SITE_URL}/favicon.ico`,
               sameAs: [],
             },
             {
               "@type": "WebSite",
-              "@id": "https://brinde-gallery.lovable.app/#website",
-              url: "https://brinde-gallery.lovable.app",
+              "@id": `${SITE_URL}/#website`,
+              url: SITE_URL,
               name: "BrindesHub",
-              publisher: { "@id": "https://brinde-gallery.lovable.app/#organization" },
+              publisher: { "@id": `${SITE_URL}/#organization` },
               inLanguage: "pt-BR",
               potentialAction: {
                 "@type": "SearchAction",
                 target: {
                   "@type": "EntryPoint",
-                  urlTemplate: "https://brinde-gallery.lovable.app/buscar?q={search_term_string}",
+                  urlTemplate: `${SITE_URL}/buscar?q={search_term_string}`,
                 },
                 "query-input": "required name=search_term_string",
               },

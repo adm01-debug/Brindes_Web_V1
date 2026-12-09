@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Home } from "lucide-react";
 import { Fragment } from "react";
@@ -11,8 +12,6 @@ interface BreadcrumbsProps {
   items: BreadcrumbItem[];
   className?: string;
 }
-
-const SITE_URL = "https://brinde-gallery.lovable.app";
 
 export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
   // `/comparar` passa a home na lista e o componente a prepende de novo; sem

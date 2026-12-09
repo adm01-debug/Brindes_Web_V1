@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,7 +7,6 @@ import { SiteFooter } from "@/components/site-footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Sparkles, ArrowRight } from "lucide-react";
 
-const SITE_URL = "https://brinde-gallery.lovable.app";
 const KITS_URL = `${SITE_URL}/kits`;
 
 export const Route = createFileRoute("/kits/")({

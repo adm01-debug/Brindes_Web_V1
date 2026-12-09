@@ -156,6 +156,31 @@ describe.skipIf(!backendAlcancavel)("RLS — catálogo público continua legíve
  * batem na API de storage com a mesma chave do navegador.
  */
 describe.skipIf(!backendAlcancavel)("contrato de RLS — storage", () => {
+  /**
+   * Percorre a listagem recursivamente: o anon vê pastas e, dentro delas, os
+   * arquivos que a policy por objeto permite. Devolve os caminhos completos.
+   */
+  async function arquivosListaveis(bucket: string, prefixo: string): Promise<string[]> {
+    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/list/${bucket}`, {
+      method: "POST",
+      headers: {
+        apikey: ANON_KEY,
+        Authorization: `Bearer ${ANON_KEY}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ prefix: prefixo, limit: 100 }),
+    });
+    if (res.status !== 200) return [];
+    const itens = (await res.json().catch(() => [])) as { id: string | null; name: string }[];
+    const caminhos: string[] = [];
+    for (const item of itens) {
+      const caminho = prefixo ? `${prefixo}/${item.name}` : item.name;
+      if (item.id) caminhos.push(caminho);
+      else caminhos.push(...(await arquivosListaveis(bucket, caminho)));
+    }
+    return caminhos;
+  }
+
   async function storageList(bucket: string) {
     const res = await fetch(`${SUPABASE_URL}/storage/v1/object/list/${bucket}`, {
       method: "POST",
@@ -169,18 +194,40 @@ describe.skipIf(!backendAlcancavel)("contrato de RLS — storage", () => {
     return { status: res.status, body: (await res.json().catch(() => null)) as unknown };
   }
 
-  it("anônimo não enumera objetos não públicos dos buckets de mídia", async () => {
+  it("anônimo só enumera objetos cujo conteúdo é público", async () => {
     for (const bucket of ["product-images", "company-assets"]) {
       const { status, body } = await storageList(bucket);
-      // Pode responder 200 com lista vazia (RLS filtrou) ou 4xx. O que NÃO
-      // pode é devolver objeto cujo conteúdo não seja público.
-      if (status === 200 && Array.isArray(body)) {
-        expect(
-          body.length,
-          `${bucket}: anon enumerou ${body.length} objeto(s) — a policy voltou a ser por bucket?`,
-        ).toBe(0);
-      } else {
+      // Pode responder 200 (RLS filtrou) ou 4xx. A policy é por OBJETO, então
+      // listar aqui devolve apenas o que `storage_object_is_public()` libera —
+      // objeto público é enumerável por definição, já que o `/i/` o serve a
+      // qualquer visitante. A invariante a travar é essa: tudo que o anon
+      // enxerga precisa assinar pelo proxy, e nada além disso.
+      if (status !== 200 || !Array.isArray(body)) {
         expect(status, `${bucket}: resposta inesperada`).toBeGreaterThanOrEqual(400);
+        continue;
+      }
+      for (const arquivo of await arquivosListaveis(bucket, "")) {
+        // Assinar é o mesmo que o proxy `/i/` faz com a chave publicável: se a
+        // assinatura passa, o conteúdo é público; se não, a listagem vazou.
+        const res = await fetch(
+          `${SUPABASE_URL}/storage/v1/object/sign/${bucket}/${arquivo
+            .split("/")
+            .map(encodeURIComponent)
+            .join("/")}`,
+          {
+            method: "POST",
+            headers: {
+              apikey: ANON_KEY,
+              Authorization: `Bearer ${ANON_KEY}`,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({ expiresIn: 60 }),
+          },
+        );
+        expect(
+          res.status,
+          `${bucket}: anon listou ${arquivo}, que não é público (assinatura recusada)`,
+        ).toBeLessThan(400);
       }
     }
   });

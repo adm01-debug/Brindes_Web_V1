@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,7 +8,6 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ShowcaseGrid, type ShowcaseProduct } from "@/components/showcase-grid";
 import { Tag } from "lucide-react";
 
-const SITE_URL = "https://brinde-gallery.lovable.app";
 const TITLE = "Ofertas e ponta de estoque | Brindes com desconto";
 const DESCRIPTION =
   "Brindes corporativos com preço promocional e ponta de estoque de fornecedores verificados. Aproveite condições especiais e peça seu orçamento.";

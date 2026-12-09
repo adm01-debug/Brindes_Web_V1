@@ -1,8 +1,9 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
-const URL = "https://brinde-gallery.lovable.app/termos";
+const URL = `${SITE_URL}/termos`;
 const TITLE = "Termos de Uso — BrindesHub";
 const DESC =
   "Termos de Uso do BrindesHub: regras para uso do marketplace, direitos e responsabilidades de usuários, fornecedores e visitantes.";

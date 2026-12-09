@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState, useEffect, useMemo, useCallback } from "react";
@@ -161,7 +162,7 @@ type RpcRow = SearchRpcRow;
 const RECENT_KEY = "brindeshub:recent-searches";
 const MAX_RECENT = 8;
 
-const BUSCAR_URL = "https://brinde-gallery.lovable.app/buscar";
+const BUSCAR_URL = `${SITE_URL}/buscar`;
 
 export const Route = createFileRoute("/buscar")({
   // Validação direta com o zod do projeto. `@tanstack/zod-adapter` está
@@ -209,7 +210,7 @@ export const Route = createFileRoute("/buscar")({
           "@type": "SearchResultsPage",
           name: "Buscar brindes personalizados",
           url: BUSCAR_URL,
-          isPartOf: { "@id": "https://brinde-gallery.lovable.app/#website" },
+          isPartOf: { "@id": `${SITE_URL}/#website` },
         }),
       },
       {
@@ -222,7 +223,7 @@ export const Route = createFileRoute("/buscar")({
               "@type": "ListItem",
               position: 1,
               name: "Início",
-              item: "https://brinde-gallery.lovable.app/",
+              item: `${SITE_URL}/`,
             },
             { "@type": "ListItem", position: 2, name: "Buscar", item: BUSCAR_URL },
           ],
@@ -232,7 +233,6 @@ export const Route = createFileRoute("/buscar")({
   }),
   component: SearchPage,
 });
-
 
 function SearchPage() {
   const rawSearch = Route.useSearch();

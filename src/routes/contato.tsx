@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "@/lib/zod";
@@ -11,7 +12,7 @@ import { Mail, MessageCircle, ShieldCheck } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
-const URL_CANONICAL = "https://brinde-gallery.lovable.app/contato";
+const URL_CANONICAL = `${SITE_URL}/contato`;
 const TITLE = "Contato — BrindesHub";
 const DESC =
   "Fale com o time do BrindesHub: dúvidas comerciais, parcerias, imprensa e suporte a fornecedores cadastrados.";
@@ -50,7 +51,7 @@ export const Route = createFileRoute("/contato")({
           publisher: {
             "@type": "Organization",
             name: "BrindesHub",
-            url: "https://brinde-gallery.lovable.app",
+            url: SITE_URL,
             email: "contato@brindeshub.com.br",
           },
         }),
