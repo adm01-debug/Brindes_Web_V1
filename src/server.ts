@@ -1,6 +1,7 @@
 import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
+import { respostaDoSecurityTxt } from "./lib/security-txt";
 import { errorResponse, isUpstreamUnavailable } from "./lib/error-page";
 
 type ServerEntry = {
@@ -65,6 +66,14 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      // `/.well-known/security.txt` é o caminho canônico do RFC 9116, mas o
+      // gerador de rotas ignora diretório com ponto no nome — este é o único
+      // jeito de servir o arquivo pela origem real em vez de um estático com
+      // host fixo.
+      if (new URL(request.url).pathname === "/.well-known/security.txt") {
+        return respostaDoSecurityTxt();
+      }
+
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

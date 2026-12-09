@@ -23,9 +23,12 @@ import { Route as FaqRouteImport } from './routes/faq'
 import { Route as FavoritosRouteImport } from './routes/favoritos'
 import { Route as InusitadosRouteImport } from './routes/inusitados'
 import { Route as OfertasRouteImport } from './routes/ofertas'
+import { Route as OpensearchDotxmlRouteImport } from './routes/opensearch[.]xml'
 import { Route as OrcamentoRouteImport } from './routes/orcamento'
 import { Route as PlanosRouteImport } from './routes/planos'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SecurityDottxtRouteImport } from './routes/security[.]txt'
 import { Route as SitemapConteudoDotxmlRouteImport } from './routes/sitemap-conteudo[.]xml'
 import { Route as SitemapEmpresasDotxmlRouteImport } from './routes/sitemap-empresas[.]xml'
 import { Route as SitemapPaginasDotxmlRouteImport } from './routes/sitemap-paginas[.]xml'
@@ -154,6 +157,11 @@ const OfertasRoute = OfertasRouteImport.update({
   path: '/ofertas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OpensearchDotxmlRoute = OpensearchDotxmlRouteImport.update({
+  id: '/opensearch.xml',
+  path: '/opensearch.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrcamentoRoute = OrcamentoRouteImport.update({
   id: '/orcamento',
   path: '/orcamento',
@@ -167,6 +175,16 @@ const PlanosRoute = PlanosRouteImport.update({
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
   id: '/privacidade',
   path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SecurityDottxtRoute = SecurityDottxtRouteImport.update({
+  id: '/security.txt',
+  path: '/security.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapConteudoDotxmlRoute = SitemapConteudoDotxmlRouteImport.update({
@@ -494,9 +512,12 @@ export interface FileRoutesByFullPath {
   '/favoritos': typeof FavoritosRoute
   '/inusitados': typeof InusitadosRoute
   '/ofertas': typeof OfertasRoute
+  '/opensearch.xml': typeof OpensearchDotxmlRoute
   '/orcamento': typeof OrcamentoRouteWithChildren
   '/planos': typeof PlanosRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/security.txt': typeof SecurityDottxtRoute
   '/sitemap-conteudo.xml': typeof SitemapConteudoDotxmlRoute
   '/sitemap-empresas.xml': typeof SitemapEmpresasDotxmlRoute
   '/sitemap-paginas.xml': typeof SitemapPaginasDotxmlRoute
@@ -570,8 +591,11 @@ export interface FileRoutesByTo {
   '/favoritos': typeof FavoritosRoute
   '/inusitados': typeof InusitadosRoute
   '/ofertas': typeof OfertasRoute
+  '/opensearch.xml': typeof OpensearchDotxmlRoute
   '/planos': typeof PlanosRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/security.txt': typeof SecurityDottxtRoute
   '/sitemap-conteudo.xml': typeof SitemapConteudoDotxmlRoute
   '/sitemap-empresas.xml': typeof SitemapEmpresasDotxmlRoute
   '/sitemap-paginas.xml': typeof SitemapPaginasDotxmlRoute
@@ -646,9 +670,12 @@ export interface FileRoutesById {
   '/favoritos': typeof FavoritosRoute
   '/inusitados': typeof InusitadosRoute
   '/ofertas': typeof OfertasRoute
+  '/opensearch.xml': typeof OpensearchDotxmlRoute
   '/orcamento': typeof OrcamentoRouteWithChildren
   '/planos': typeof PlanosRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/security.txt': typeof SecurityDottxtRoute
   '/sitemap-conteudo.xml': typeof SitemapConteudoDotxmlRoute
   '/sitemap-empresas.xml': typeof SitemapEmpresasDotxmlRoute
   '/sitemap-paginas.xml': typeof SitemapPaginasDotxmlRoute
@@ -724,9 +751,12 @@ export interface FileRouteTypes {
     | '/favoritos'
     | '/inusitados'
     | '/ofertas'
+    | '/opensearch.xml'
     | '/orcamento'
     | '/planos'
     | '/privacidade'
+    | '/robots.txt'
+    | '/security.txt'
     | '/sitemap-conteudo.xml'
     | '/sitemap-empresas.xml'
     | '/sitemap-paginas.xml'
@@ -800,8 +830,11 @@ export interface FileRouteTypes {
     | '/favoritos'
     | '/inusitados'
     | '/ofertas'
+    | '/opensearch.xml'
     | '/planos'
     | '/privacidade'
+    | '/robots.txt'
+    | '/security.txt'
     | '/sitemap-conteudo.xml'
     | '/sitemap-empresas.xml'
     | '/sitemap-paginas.xml'
@@ -875,9 +908,12 @@ export interface FileRouteTypes {
     | '/favoritos'
     | '/inusitados'
     | '/ofertas'
+    | '/opensearch.xml'
     | '/orcamento'
     | '/planos'
     | '/privacidade'
+    | '/robots.txt'
+    | '/security.txt'
     | '/sitemap-conteudo.xml'
     | '/sitemap-empresas.xml'
     | '/sitemap-paginas.xml'
@@ -953,9 +989,12 @@ export interface RootRouteChildren {
   FavoritosRoute: typeof FavoritosRoute
   InusitadosRoute: typeof InusitadosRoute
   OfertasRoute: typeof OfertasRoute
+  OpensearchDotxmlRoute: typeof OpensearchDotxmlRoute
   OrcamentoRoute: typeof OrcamentoRouteWithChildren
   PlanosRoute: typeof PlanosRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SecurityDottxtRoute: typeof SecurityDottxtRoute
   SitemapConteudoDotxmlRoute: typeof SitemapConteudoDotxmlRoute
   SitemapEmpresasDotxmlRoute: typeof SitemapEmpresasDotxmlRoute
   SitemapPaginasDotxmlRoute: typeof SitemapPaginasDotxmlRoute
@@ -1097,6 +1136,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OfertasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/opensearch.xml': {
+      id: '/opensearch.xml'
+      path: '/opensearch.xml'
+      fullPath: '/opensearch.xml'
+      preLoaderRoute: typeof OpensearchDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/orcamento': {
       id: '/orcamento'
       path: '/orcamento'
@@ -1116,6 +1162,20 @@ declare module '@tanstack/react-router' {
       path: '/privacidade'
       fullPath: '/privacidade'
       preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/security.txt': {
+      id: '/security.txt'
+      path: '/security.txt'
+      fullPath: '/security.txt'
+      preLoaderRoute: typeof SecurityDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap-conteudo.xml': {
@@ -1613,9 +1673,12 @@ const rootRouteChildren: RootRouteChildren = {
   FavoritosRoute: FavoritosRoute,
   InusitadosRoute: InusitadosRoute,
   OfertasRoute: OfertasRoute,
+  OpensearchDotxmlRoute: OpensearchDotxmlRoute,
   OrcamentoRoute: OrcamentoRouteWithChildren,
   PlanosRoute: PlanosRoute,
   PrivacidadeRoute: PrivacidadeRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SecurityDottxtRoute: SecurityDottxtRoute,
   SitemapConteudoDotxmlRoute: SitemapConteudoDotxmlRoute,
   SitemapEmpresasDotxmlRoute: SitemapEmpresasDotxmlRoute,
   SitemapPaginasDotxmlRoute: SitemapPaginasDotxmlRoute,
