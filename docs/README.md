@@ -39,14 +39,17 @@ produtos e avaliações.
 | ----------------------------- | ------------------- |
 | Migrations                    | 129                 |
 | Hooks                         | 10                  |
-| Módulos de lógica (`src/lib`) | 37                  |
-| Testes automatizados          | 484, em 36 arquivos |
+| Módulos de lógica (`src/lib`) | 42                  |
+| Testes automatizados          | 489, em 37 arquivos |
 
 ## Estado em uma linha
 
-O sistema está funcional e validado: `tsc` limpo, ESLint sem erros, 484 testes
-passando contra o banco real (suíte completa, com o dev server de pé — o mesmo
-que o CI exige). O que falta está em [`ROADMAP.md`](./ROADMAP.md) — a esta
-data, só a rotação de credencial (ação do dono, ver
-[`SEGURANCA.md`](./SEGURANCA.md)) e o que estiver em PR aberto aguardando
-CI/revisão (seção 5 do `ROADMAP.md`).
+O sistema está funcional e validado: `tsc` limpo, ESLint sem erros em código
+próprio (0 avisos; restam 6 avisos de `react-refresh` nos arquivos
+vendorizados do shadcn/ui, que ficam como estão — ver `ROADMAP.md` §4), 489
+testes passando contra o banco real (suíte completa, com o dev server de pé —
+o mesmo que o CI exige). O que falta está em [`ROADMAP.md`](./ROADMAP.md) — a
+esta data: a rotação de credencial e o habilitar do provider Google no
+Supabase (ambos ação do dono, ver [`SEGURANCA.md`](./SEGURANCA.md) e
+`ROADMAP.md` 2.7), e o que estiver em PR aberto aguardando CI/revisão (seção 5
+do `ROADMAP.md`).
