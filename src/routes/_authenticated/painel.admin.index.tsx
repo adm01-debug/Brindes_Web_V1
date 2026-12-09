@@ -423,12 +423,15 @@ function AdminDashboard() {
               Ações rápidas
             </CardTitle>
           </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <CardContent className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             <Button variant="outline" asChild>
               <Link to="/painel/admin/empresas">Empresas</Link>
             </Button>
             <Button variant="outline" asChild>
               <Link to="/painel/admin/produtos">Produtos</Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link to="/painel/admin/kits">Kits</Link>
             </Button>
             <Button variant="outline" asChild>
               <Link to="/painel/admin/categorias">Categorias</Link>
