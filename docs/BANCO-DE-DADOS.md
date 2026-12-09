@@ -2,7 +2,7 @@
 
 Projeto Supabase: **`styrwgbaiexckidrmnha`** (organização `Promo | TI02`,
 região `us-east-2`). O schema inteiro é reproduzível a partir de
-`supabase/migrations/` — 113 migrations, todas aplicadas e registradas em
+`supabase/migrations/` — 129 migrations, todas aplicadas e registradas em
 `supabase_migrations.schema_migrations`.
 
 ## Tabelas (33)
@@ -27,7 +27,9 @@ região `us-east-2`). O schema inteiro é reproduzível a partir de
 `audit_log`, `security_events`, `storage_cleanup_queue`, `user_roles`,
 `product_embeddings`
 
-Uma materialized view: `mv_company_stats` (atualizada por cron a cada 30 min).
+Duas materialized views: `mv_company_stats` (cron a cada 30 min) e
+`mv_facet_term_counts` (cron `refresh-facet-term-counts`, a cada 2 min — alimenta
+os selos "N produtos" dos hubs de faceta).
 
 ## O modelo de autorização, em três camadas
 
