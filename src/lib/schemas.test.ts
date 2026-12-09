@@ -38,6 +38,7 @@ describe("leadSchema — telefone", () => {
 describe("productSchema — limites de dinheiro", () => {
   const base = {
     name: "Caneca de porcelana",
+    sku: null,
     category_id: null,
     short_description: null,
     description: null,
@@ -78,6 +79,16 @@ describe("productSchema — limites de dinheiro", () => {
     expect(productSchema.safeParse({ ...base, price: 100, promo_price: 99.999 }).success).toBe(
       true,
     );
+  });
+
+  it("sku é opcional, mas recusa referência longa demais", () => {
+    // A coluna `products.sku` alimenta o `sku` do JSON-LD do produto. Antes
+    // existia no banco e nenhum formulário a preenchia.
+    expect(productSchema.safeParse({ ...base, price: 10 }).success).toBe(true);
+    expect(productSchema.safeParse({ ...base, price: 10, sku: "PR-1234" }).success).toBe(true);
+    expect(productSchema.safeParse({ ...base, price: 10, sku: "" }).success).toBe(true);
+    const r = productSchema.safeParse({ ...base, price: 10, sku: "x".repeat(61) });
+    expect(r.success).toBe(false);
   });
 });
 
