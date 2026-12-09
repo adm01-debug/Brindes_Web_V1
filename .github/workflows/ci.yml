@@ -24,12 +24,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      # `npm ci` falha: o package-lock.json versionado está dessincronizado do
-      # package.json. Até o lock ser regerado, o install é tolerante (e sem
-      # `cache: npm`, porque não há lock confiável para servir de chave).
+      # Lock regerado (#50): `npm ci` instala exatamente o que o lock diz, sem
+      # resolver versão na hora — build determinístico.
       - name: Instalar dependências
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Typecheck
         run: npx tsc --noEmit
