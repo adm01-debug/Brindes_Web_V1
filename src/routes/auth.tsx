@@ -4,7 +4,7 @@ import { z } from "@/lib/zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { safeInternalPath } from "@/lib/safe-redirect";
-import { lovable } from "@/integrations/lovable";
+import { signInWithGoogle } from "@/lib/google-oauth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -150,9 +150,7 @@ function AuthPage() {
 
   const handleGoogle = async () => {
     setGoogleLoading(true);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
+    const result = await signInWithGoogle(window.location.origin);
     if (result.error) {
       setGoogleLoading(false);
       toast.error("Falha no login com Google");
