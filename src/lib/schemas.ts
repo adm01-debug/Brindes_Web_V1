@@ -47,6 +47,11 @@ export type LeadInput = zt.infer<typeof leadSchema>;
 export const productSchema = z
   .object({
     name: trimmedString(2, 200, "Nome"),
+    // Referência do fornecedor. A coluna `products.sku` já existia e a página
+    // pública já a lia para o JSON-LD, mas nenhum formulário a preenchia — então
+    // o structured data nunca teve `sku`. Sem teto, um valor gigante entraria
+    // numa coluna `text` sem limite e iria inteiro para o `application/ld+json`.
+    sku: z.string().trim().max(60, "SKU muito longo (máximo 60 caracteres).").nullable(),
     category_id: z.string().uuid().nullable(),
     short_description: z.string().trim().max(300).nullable(),
     description: z.string().trim().max(10000).nullable(),

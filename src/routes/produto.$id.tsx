@@ -139,7 +139,7 @@ export const Route = createFileRoute("/produto/$id")({
       priceOnRequest: product.price_on_request ?? false,
       videoUrl: product.video_url ?? null,
       uploadDate: product.created_at ?? null,
-      sku: (product as { sku?: string | null }).sku ?? null,
+      sku: product.sku ?? null,
       images,
       tierLow,
       tierHigh,

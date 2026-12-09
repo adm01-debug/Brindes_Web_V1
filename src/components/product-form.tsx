@@ -76,6 +76,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 type FormValues = {
   name: string;
+  sku: string;
   category_id: string | null;
   short_description: string;
   description: string;
@@ -97,6 +98,7 @@ type FormValues = {
 function toFormValues(initial?: Partial<ProductInput>): FormValues {
   return {
     name: initial?.name ?? "",
+    sku: initial?.sku ?? "",
     category_id: initial?.category_id ?? null,
     short_description: initial?.short_description ?? "",
     description: initial?.description ?? "",
@@ -298,6 +300,7 @@ export function ProductForm({
 
     const parsed = productSchema.safeParse({
       name: values.name,
+      sku: values.sku.trim() || null,
       category_id: values.category_id || null,
       short_description: values.short_description.trim() || null,
       description: values.description.trim() || null,
@@ -743,6 +746,10 @@ export function ProductForm({
           <CardTitle className="text-base">Especificações</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="sku">SKU (referência do fornecedor)</Label>
+            <Input id="sku" placeholder="Ex: PR-1234" {...register("sku")} />
+          </div>
           <div className="space-y-1.5">
             <Label htmlFor="material">Material</Label>
             <Input id="material" placeholder="Ex: Plástico ABS" {...register("material")} />
