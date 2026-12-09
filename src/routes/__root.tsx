@@ -75,12 +75,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         property: "og:image",
         content:
-          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/28147bad-94e1-4cf8-b27f-0b5fefac88ec/id-preview-dbf30b23--78b7e667-bcd8-4577-837a-7c7fb6d1b006.lovable.app-1784219040237.png",
+          `${SITE_URL}/og-default.png`,
       },
       {
         name: "twitter:image",
         content:
-          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/28147bad-94e1-4cf8-b27f-0b5fefac88ec/id-preview-dbf30b23--78b7e667-bcd8-4577-837a-7c7fb6d1b006.lovable.app-1784219040237.png",
+          `${SITE_URL}/og-default.png`,
       },
     ],
     links: [
@@ -137,7 +137,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
               "@id": `${SITE_URL}/#organization`,
               name: "BrindesHub",
               url: SITE_URL,
-              logo: `${SITE_URL}/favicon.ico`,
+              logo: `${SITE_URL}/icon-512.png`,
               sameAs: [],
             },
             {
