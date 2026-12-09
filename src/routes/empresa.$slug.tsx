@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -92,7 +93,7 @@ export const Route = createFileRoute("/empresa/$slug")({
     };
   },
   head: ({ params, loaderData }) => {
-    const base = `https://brinde-gallery.lovable.app/empresa/${params.slug}`;
+    const base = `${SITE_URL}/empresa/${params.slug}`;
     // Cada página do catálogo é seu próprio canonical, e prev/next descrevem a
     // série — mesma convenção das vitrines de faceta. Sem isso, /empresa/x e
     // /empresa/x?page=2 competem pelo mesmo canonical e o buscador escolhe uma.
@@ -103,7 +104,7 @@ export const Route = createFileRoute("/empresa/$slug")({
       ? `${loaderData.title}${pagina > 1 ? ` — página ${pagina}` : ""} — BrindesHub`
       : "Empresa — BrindesHub";
     const description = loaderData?.description ?? "Empresa não encontrada no BrindesHub.";
-    const SITE = "https://brinde-gallery.lovable.app";
+    const SITE = SITE_URL;
     const abs = (p: string | null | undefined) => {
       const rel = mediaUrl("company-assets", p);
       if (!rel) return null;
@@ -153,13 +154,13 @@ export const Route = createFileRoute("/empresa/$slug")({
                   "@type": "ListItem",
                   position: 1,
                   name: "Início",
-                  item: "https://brinde-gallery.lovable.app/",
+                  item: `${SITE_URL}/`,
                 },
                 {
                   "@type": "ListItem",
                   position: 2,
                   name: "Empresas",
-                  item: "https://brinde-gallery.lovable.app/empresas",
+                  item: `${SITE_URL}/empresas`,
                 },
                 { "@type": "ListItem", position: 3, name: loaderData.title, item: url },
               ],
@@ -167,7 +168,7 @@ export const Route = createFileRoute("/empresa/$slug")({
           },
         ]
       : [];
-    const ogImage = `https://brinde-gallery.lovable.app/api/public/og/empresa/${params.slug}`;
+    const ogImage = `${SITE_URL}/api/public/og/empresa/${params.slug}`;
     return {
       meta: [
         { title },

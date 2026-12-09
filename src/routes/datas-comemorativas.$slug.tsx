@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,8 +9,6 @@ import { ProductCard } from "@/components/product-card";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { formatDateLabel, type CommemorativeDate } from "./datas-comemorativas.index";
-
-const SITE_URL = "https://brinde-gallery.lovable.app";
 
 type ListedProduct = {
   id: string;

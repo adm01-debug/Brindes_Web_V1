@@ -18,6 +18,22 @@ import { SITE_URL, escapeXml, sitemapSupabase, urlEntry, urlset } from "@/lib/si
 
 /** URLs por fatia. Bem abaixo do teto de 50k para folga de tamanho em bytes. */
 export const PRODUCTS_CHUNK_SIZE = 5000;
+
+/**
+ * `<image:loc>` exige URL absoluta. `product_images.url` guarda o caminho puro
+ * dentro do bucket (`promo-brindes/<arquivo>`), então o sitemap emitia
+ * `promo-brindes/x.png` — entrada inválida, que o Google descarta. Aqui o
+ * caminho vira a URL do proxy de mídia, único endereço estável: os buckets são
+ * privados e a assinatura expira em 24h.
+ */
+function urlAbsolutaDaImagem(url: string): string {
+  if (url.startsWith("http")) return url;
+  const caminho = url
+    .split("/")
+    .map((segmento) => encodeURIComponent(segmento))
+    .join("/");
+  return `${SITE_URL}/i/product-images/${caminho}`;
+}
 /** Teto defensivo de fatias (250k produtos). Evita índice infinito. */
 export const MAX_PRODUCT_CHUNKS = 50;
 
@@ -73,7 +89,7 @@ export async function buildProductsSitemap(page: number): Promise<string> {
     const imageXml = images
       .map(
         (img) =>
-          `    <image:image><image:loc>${escapeXml(img.url)}</image:loc>${
+          `    <image:image><image:loc>${escapeXml(urlAbsolutaDaImagem(img.url))}</image:loc>${
             p.name ? `<image:title>${escapeXml(p.name)}</image:title>` : ""
           }</image:image>`,
       )

@@ -1,8 +1,8 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute } from "@tanstack/react-router";
 import { FacetHubPage } from "@/components/facet-hub-page";
 import { facetAxisQO } from "@/lib/facet-queries";
 
-const SITE_URL = "https://brinde-gallery.lovable.app";
 const TITLE = "Tipos de Brindes Personalizados — Canecas, Camisetas, Canetas | BrindesHub";
 const DESCRIPTION =
   "Navegue por tipo de brinde personalizado: canecas, camisetas, canetas, garrafas, mochilas, cadernos e muito mais, com fornecedores de todo o Brasil.";

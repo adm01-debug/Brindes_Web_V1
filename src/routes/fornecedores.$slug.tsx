@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,8 +9,6 @@ import { PlanBadge } from "@/components/plan-badge";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Star, MapPin, Package, ArrowRight, Trophy } from "lucide-react";
-
-const BASE = "https://brinde-gallery.lovable.app";
 
 const categoryQO = (slug: string) =>
   queryOptions({
@@ -63,7 +62,7 @@ export const Route = createFileRoute("/fornecedores/$slug")({
     return { name: cat.name, description: cat.description };
   },
   head: ({ params, loaderData }) => {
-    const url = `${BASE}/fornecedores/${params.slug}`;
+    const url = `${SITE_URL}/fornecedores/${params.slug}`;
     const title = loaderData
       ? `Melhores fornecedores de ${loaderData.name} — Comparativo | BrindesHub`
       : "Fornecedores — BrindesHub";

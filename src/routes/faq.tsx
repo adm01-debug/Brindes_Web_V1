@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
@@ -5,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
-const URL_CANONICAL = "https://brinde-gallery.lovable.app/faq";
+const URL_CANONICAL = `${SITE_URL}/faq`;
 const TITLE = "Perguntas Frequentes — BrindesHub";
 const DESC =
   "Tudo o que você precisa saber para comprar brindes corporativos no BrindesHub ou cadastrar sua empresa fornecedora.";

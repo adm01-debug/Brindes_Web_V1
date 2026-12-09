@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,7 +7,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { Tag } from "lucide-react";
 
-const CATEGORIAS_URL = "https://brinde-gallery.lovable.app/categorias";
+const CATEGORIAS_URL = `${SITE_URL}/categorias`;
 
 const categoriasQueryOptions = () =>
   queryOptions({
@@ -53,7 +54,7 @@ export const Route = createFileRoute("/categorias")({
           "@type": "CollectionPage",
           name: "Categorias de brindes personalizados",
           url: CATEGORIAS_URL,
-          isPartOf: { "@id": "https://brinde-gallery.lovable.app/#website" },
+          isPartOf: { "@id": `${SITE_URL}/#website` },
         }),
       },
       {
@@ -66,7 +67,7 @@ export const Route = createFileRoute("/categorias")({
               "@type": "ListItem",
               position: 1,
               name: "Início",
-              item: "https://brinde-gallery.lovable.app/",
+              item: `${SITE_URL}/`,
             },
             { "@type": "ListItem", position: 2, name: "Categorias", item: CATEGORIAS_URL },
           ],
@@ -77,7 +78,9 @@ export const Route = createFileRoute("/categorias")({
   component: CategoriasHub,
   errorComponent: ({ error }) => (
     <div className="flex min-h-screen items-center justify-center p-8">
-      <p className="text-destructive">Erro: {error instanceof Error ? error.message : String(error)}</p>
+      <p className="text-destructive">
+        Erro: {error instanceof Error ? error.message : String(error)}
+      </p>
     </div>
   ),
   notFoundComponent: () => (

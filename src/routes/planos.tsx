@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,7 +8,7 @@ import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
-const URL_CANONICAL = "https://brinde-gallery.lovable.app/planos";
+const URL_CANONICAL = `${SITE_URL}/planos`;
 const TITLE = "Planos e destaques — BrindesHub";
 const DESC =
   "Ganhe visibilidade no BrindesHub: planos Free, Pro e Premium com destaque na home, ordenação prioritária e badges nas vitrines de produtos.";

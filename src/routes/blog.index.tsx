@@ -1,11 +1,10 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { ARTICLES } from "@/lib/articles";
 import { Clock, ArrowRight } from "lucide-react";
-
-const SITE_URL = "https://brinde-gallery.lovable.app";
 
 export const Route = createFileRoute("/blog/")({
   head: () => {

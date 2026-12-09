@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -5,7 +6,7 @@ import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { Lightbulb } from "lucide-react";
 import { INTENTS } from "@/lib/intents";
 
-const HUB_URL = "https://brinde-gallery.lovable.app/ideias";
+const HUB_URL = `${SITE_URL}/ideias`;
 
 export const Route = createFileRoute("/ideias/")({
   head: () => ({

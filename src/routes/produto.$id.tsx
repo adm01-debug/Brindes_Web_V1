@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { variantLabel } from "@/lib/product-variants";
 import { queryOptions, useQuery } from "@tanstack/react-query";
@@ -10,7 +11,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { mediaUrl, formatBRL } from "@/lib/portal";
 
-const SITE_ORIGIN = "https://brinde-gallery.lovable.app";
 import {
   MessageCircle,
   Building2,
@@ -111,7 +111,7 @@ export const Route = createFileRoute("/produto/$id")({
       // original quando o registro já guarda uma URL completa (formato legado),
       // e concatenar o host nela gerava
       // "https://site.comhttps://xxx.supabase.co/..." no JSON-LD.
-      .map((u) => (u.startsWith("http") ? u : `${SITE_ORIGIN}${u}`));
+      .map((u) => (u.startsWith("http") ? u : `${SITE_URL}${u}`));
     // Preload do LCP derivado do PATH, não da URL já prefixada: assim o href do
     // preload é igual por construção ao `src` que a galeria renderiza, em vez
     // de depender de um replace de string.
@@ -147,7 +147,7 @@ export const Route = createFileRoute("/produto/$id")({
     };
   },
   head: ({ params, loaderData }) => {
-    const url = `https://brinde-gallery.lovable.app/produto/${params.id}`;
+    const url = `${SITE_URL}/produto/${params.id}`;
     const title = loaderData
       ? `${loaderData.title} — ${loaderData.companyName}`
       : "Produto — BrindesHub";
@@ -167,7 +167,7 @@ export const Route = createFileRoute("/produto/$id")({
               image:
                 loaderData.images.length > 0
                   ? loaderData.images
-                  : [`https://brinde-gallery.lovable.app/api/public/og/produto/${params.id}`],
+                  : [`${SITE_URL}/api/public/og/produto/${params.id}`],
               ...(loaderData.sku ? { sku: loaderData.sku } : {}),
               brand: { "@type": "Brand", name: loaderData.companyName },
               // Com faixas de preço, o schema correto é AggregateOffer
@@ -206,9 +206,7 @@ export const Route = createFileRoute("/produto/$id")({
                     name: `Vídeo — ${loaderData.title}`,
                     description,
                     contentUrl: loaderData.videoUrl,
-                    thumbnailUrl: [
-                      `https://brinde-gallery.lovable.app/api/public/og/produto/${params.id}`,
-                    ],
+                    thumbnailUrl: [`${SITE_URL}/api/public/og/produto/${params.id}`],
                     uploadDate: loaderData.uploadDate ?? undefined,
                   }),
                 },
@@ -224,13 +222,13 @@ export const Route = createFileRoute("/produto/$id")({
                   "@type": "ListItem",
                   position: 1,
                   name: "Início",
-                  item: "https://brinde-gallery.lovable.app/",
+                  item: `${SITE_URL}/`,
                 },
                 {
                   "@type": "ListItem",
                   position: 2,
                   name: loaderData.companyName,
-                  item: `https://brinde-gallery.lovable.app/empresa/${loaderData.companySlug}`,
+                  item: `${SITE_URL}/empresa/${loaderData.companySlug}`,
                 },
                 { "@type": "ListItem", position: 3, name: loaderData.title, item: url },
               ],
@@ -238,7 +236,7 @@ export const Route = createFileRoute("/produto/$id")({
           },
         ]
       : [];
-    const ogImage = `https://brinde-gallery.lovable.app/api/public/og/produto/${params.id}`;
+    const ogImage = `${SITE_URL}/api/public/og/produto/${params.id}`;
     return {
       meta: [
         // Produto não publicado só é visível ao dono e ao admin (a RLS garante

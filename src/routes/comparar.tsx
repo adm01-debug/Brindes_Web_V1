@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -45,7 +46,7 @@ export const Route = createFileRoute("/comparar")({
       },
       { property: "og:type", content: "website" },
     ],
-    links: [{ rel: "canonical", href: "https://brinde-gallery.lovable.app/comparar" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/comparar` }],
   }),
   component: ComparePage,
 });

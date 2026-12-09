@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { describe, expect, it } from "vitest";
 import { facetHubHead, facetTermHead } from "@/lib/facet-seo";
 import type { FacetTerm } from "@/lib/facets";
@@ -133,8 +134,6 @@ describe("facetHubHead", () => {
       terms: [{ slug: "feiras", name: "Feiras" }],
     });
     const itemList = JSON.parse((h.scripts![1] as { children: string }).children);
-    expect(itemList.itemListElement[0].url).toBe(
-      "https://brinde-gallery.lovable.app/brindes-por-evento/feiras",
-    );
+    expect(itemList.itemListElement[0].url).toBe(`${SITE_URL}/brindes-por-evento/feiras`);
   });
 });

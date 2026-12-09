@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Heart } from "lucide-react";
@@ -20,10 +21,10 @@ export const Route = createFileRoute("/favoritos")({
       { name: "robots", content: "noindex, follow" },
       { property: "og:title", content: "Meus favoritos — BrindesHub" },
       { property: "og:description", content: "Seus produtos favoritos do BrindesHub." },
-      { property: "og:url", content: "https://brinde-gallery.lovable.app/favoritos" },
+      { property: "og:url", content: `${SITE_URL}/favoritos` },
       { property: "og:type", content: "website" },
     ],
-    links: [{ rel: "canonical", href: "https://brinde-gallery.lovable.app/favoritos" }],
+    links: [{ rel: "canonical", href: `${SITE_URL}/favoritos` }],
   }),
   component: FavoritesPage,
 });

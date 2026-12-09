@@ -14,7 +14,9 @@ import type { Database } from "@/integrations/supabase/types";
 import { serverSupabaseKey, serverSupabaseUrl } from "@/integrations/supabase/env.server";
 import { FACET_AXIS_HUB } from "@/lib/facets";
 
-export const SITE_URL = "https://brinde-gallery.lovable.app";
+import { SITE_URL } from "@/lib/site-url";
+
+export { SITE_URL };
 
 /** Limite do protocolo sitemaps.org. Mantido como guarda-corpo explícito. */
 export const SITEMAP_MAX_URLS = 50000;

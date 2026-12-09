@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -67,7 +68,7 @@ export const Route = createFileRoute("/categoria/$slug")({
     };
   },
   head: ({ params, loaderData }) => {
-    const url = `https://brinde-gallery.lovable.app/categoria/${params.slug}`;
+    const url = `${SITE_URL}/categoria/${params.slug}`;
     const title = loaderData
       ? `${loaderData.name} — Brindes personalizados | BrindesHub`
       : "Categoria — BrindesHub";
@@ -98,7 +99,7 @@ export const Route = createFileRoute("/categoria/$slug")({
                 name: loaderData.name,
                 description,
                 url,
-                isPartOf: { "@id": "https://brinde-gallery.lovable.app/#website" },
+                isPartOf: { "@id": `${SITE_URL}/#website` },
               }),
             },
             {
@@ -111,13 +112,13 @@ export const Route = createFileRoute("/categoria/$slug")({
                     "@type": "ListItem",
                     position: 1,
                     name: "Início",
-                    item: "https://brinde-gallery.lovable.app/",
+                    item: `${SITE_URL}/`,
                   },
                   {
                     "@type": "ListItem",
                     position: 2,
                     name: "Buscar",
-                    item: "https://brinde-gallery.lovable.app/buscar",
+                    item: `${SITE_URL}/buscar`,
                   },
                   { "@type": "ListItem", position: 3, name: loaderData.name, item: url },
                 ],
@@ -130,7 +131,9 @@ export const Route = createFileRoute("/categoria/$slug")({
   component: CategoryPage,
   errorComponent: ({ error }) => (
     <div className="flex min-h-screen items-center justify-center p-8">
-      <p className="text-destructive">Erro ao carregar categoria: {error instanceof Error ? error.message : String(error)}</p>
+      <p className="text-destructive">
+        Erro ao carregar categoria: {error instanceof Error ? error.message : String(error)}
+      </p>
     </div>
   ),
   notFoundComponent: () => (

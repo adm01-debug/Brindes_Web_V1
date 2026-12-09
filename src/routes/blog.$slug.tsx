@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -6,8 +7,6 @@ import { Button } from "@/components/ui/button";
 import { ARTICLES, findArticle, type Article, type ArticleSection } from "@/lib/articles";
 import { INTENTS, type Intent } from "@/lib/intents";
 import { Clock, Calendar } from "lucide-react";
-
-const SITE_URL = "https://brinde-gallery.lovable.app";
 
 export const Route = createFileRoute("/blog/$slug")({
   loader: ({ params }) => {
@@ -86,7 +85,9 @@ export const Route = createFileRoute("/blog/$slug")({
   component: ArticlePage,
   errorComponent: ({ error }) => (
     <div className="flex min-h-screen items-center justify-center p-8">
-      <p className="text-destructive">Erro: {error instanceof Error ? error.message : String(error)}</p>
+      <p className="text-destructive">
+        Erro: {error instanceof Error ? error.message : String(error)}
+      </p>
     </div>
   ),
   notFoundComponent: () => (

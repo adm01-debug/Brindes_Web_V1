@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,8 +10,6 @@ import { Sparkles, ShoppingCart, ArrowLeft, Package } from "lucide-react";
 import { useQuoteCart } from "@/hooks/use-quote-cart";
 import { toast } from "sonner";
 import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
-
-const SITE_URL = "https://brinde-gallery.lovable.app";
 
 /**
  * Dados do kit para o loader. Serve a dois propósitos que faltavam:

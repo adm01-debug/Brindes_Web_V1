@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,7 +8,6 @@ import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { Card, CardContent } from "@/components/ui/card";
 import { CalendarDays, ArrowRight } from "lucide-react";
 
-const SITE_URL = "https://brinde-gallery.lovable.app";
 const TITLE = "Brindes por Data Comemorativa | BrindesHub";
 const DESCRIPTION =
   "Natal, Dia das Mães, Dia do Cliente, Black Friday e mais: encontre brindes corporativos ideais para cada data comemorativa do calendário.";

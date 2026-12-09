@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import {
   BarChart3,
 } from "lucide-react";
 
-const URL_CANONICAL = "https://brinde-gallery.lovable.app/como-funciona";
+const URL_CANONICAL = `${SITE_URL}/como-funciona`;
 const TITLE = "Como funciona — BrindesHub";
 const DESC =
   "Passo a passo do BrindesHub: como compradores encontram fornecedores e como empresas cadastram seus catálogos e recebem contatos.";
