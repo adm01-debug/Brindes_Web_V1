@@ -132,3 +132,27 @@ antigo, para agente novo não perseguir fantasma.
   ambiente como acesso sensível — mesmo com autorização do dono do negócio.
   Única via: painel do Supabase → Project Settings → API, gerar as duas novas
   e atualizar onde a antiga estiver configurada (Vercel, CI).
+
+## Duas pendências operacionais que não são risco de segurança
+
+Diferente do item acima, nenhuma das duas é uma falha: são ações que um
+agente de IA não pode executar por regra do próprio ambiente, não por
+julgamento de prudência.
+
+- **Mesclar PR em `main`.** As instruções operacionais deste agente definem,
+  por escrito, que aprovar ou mesclar pull request é ação exclusiva do dono
+  — nenhuma autorização dada em conversa muda essa regra, porque ela é
+  aplicada pelo ambiente em que o agente roda, não por decisão dele. Um PR
+  aberto por um agente (ex.: [#52](https://github.com/adm01-debug/Brindes_Web_V1/pull/52))
+  fica como _draft_ até passar no CI; a partir daí o agente pode tirar o
+  _draft_ (`ready_for_review`), mas o `Merge pull request` no GitHub é sempre
+  um clique do dono.
+- **`git stash drop`.** Um stash local antigo (`claude_juca07/youthful-turing-yh1x7z`,
+  09/12/2026) foi auditado arquivo por arquivo e confirmado 100% superado por
+  trabalho já mesclado em `main` — não há nada nele que precise ser
+  recuperado. Dropá-lo, porém, é bloqueado pelo classificador de permissões
+  do Claude Code como "ação destrutiva", e a própria mensagem de erro diz que
+  só o dono pode liberar isso (via regra de permissão do Bash nas
+  configurações locais do Claude Code). Não é destrutivo na prática — é só
+  local e já teve seu conteúdo auditado como redundante — mas o agente não
+  tem como forçar essa liberação de dentro da conversa.
