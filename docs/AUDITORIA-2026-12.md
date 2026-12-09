@@ -230,5 +230,9 @@ necessidade); fica registrada aqui.
 
 Moderação **resolvida em 08/12/2026**: os 12 produtos passaram a `approved` e o
 catálogo anônimo voltou a responder (`RLS` exige `moderation_status = approved`).
-O que falta é **foto**: `product_images` segue com 0 linhas, então a vitrine mostra
-placeholder em todos os cards. Sem imagem a conversão cai; não é bug de código.
+Fotos **resolvidas em 09/12/2026**: `product_images` passou de 0 para 12 linhas
+(12 produtos distintos), arquivos 1200×1200 PNG no bucket `product-images` e SSR
+entregando `<img srcset>`; `/i/product-images/...` devolve 302 assinado e
+`/api/public/og/produto/<id>` usa a imagem. São **ilustrações**, não foto do
+produto real: quando houver foto, subir pelo formulário do painel, que substitui
+a imagem e apaga o arquivo antigo pela trigger.
