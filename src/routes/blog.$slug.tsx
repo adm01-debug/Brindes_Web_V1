@@ -2,7 +2,7 @@ import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { ARTICLES, findArticle, type Article, type ArticleSection } from "@/lib/articles";
 import { INTENTS, type Intent } from "@/lib/intents";
@@ -57,15 +57,12 @@ export const Route = createFileRoute("/blog/$slug")({
         },
         {
           type: "application/ld+json",
-          children: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              { "@type": "ListItem", position: 1, name: "Início", item: `${SITE_URL}/` },
-              { "@type": "ListItem", position: 2, name: "Blog", item: `${SITE_URL}/blog` },
-              { "@type": "ListItem", position: 3, name: article.h1, item: url },
-            ],
-          }),
+          children: JSON.stringify(
+            breadcrumbJsonLd([
+              { label: "Blog", href: "/blog" },
+              { label: article.h1, href: `/blog/${params.slug}` },
+            ]),
+          ),
         },
         {
           type: "application/ld+json",

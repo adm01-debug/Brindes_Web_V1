@@ -13,7 +13,6 @@ import { PaginationNav } from "@/components/pagination-nav";
 
 export type FacetTermPageProps = {
   term: FacetTerm;
-  axisName: string;
   /** Rota do hub do eixo, usada no breadcrumb. */
   hubPath: string;
   hubLabel: string;

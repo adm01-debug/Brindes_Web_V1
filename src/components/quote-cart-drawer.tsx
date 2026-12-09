@@ -88,8 +88,16 @@ export function QuoteCartDrawer({ open, onOpenChange }: Props) {
                         placeholder="—"
                       />
                     </div>
+                    {/*
+                      Nota automática (preço de tabela) em leitura: sem isso o
+                      comprador não vê o que vai junto do pedido antes de
+                      escrever a própria observação por cima.
+                    */}
+                    {item.notes && (
+                      <p className="mt-1 text-xs text-muted-foreground/80">{item.notes}</p>
+                    )}
                     <Input
-                      value={item.notes ?? ""}
+                      value={item.customer_notes ?? ""}
                       onChange={(e) => updateNotes(item.product_id, e.target.value || null)}
                       maxLength={500}
                       className="mt-1 h-8 text-xs"

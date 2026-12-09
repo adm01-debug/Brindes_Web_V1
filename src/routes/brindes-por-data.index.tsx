@@ -22,7 +22,6 @@ export const Route = createFileRoute("/brindes-por-data/")({
   component: () => (
     <FacetHubPage
       axisSlug="data"
-      basePath={HUB_PATH}
       termLinkTo="/brindes-por-data/$slug"
       heading={HEADING}
       intro="Antecipe-se ao calendário. Veja as datas que movimentam o mercado de brindes e os produtos indicados para cada uma."

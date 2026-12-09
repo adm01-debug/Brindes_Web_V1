@@ -4,7 +4,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { ProductCard } from "@/components/product-card";
 import { Button } from "@/components/ui/button";
 import { findIntent, INTENTS, type Intent } from "@/lib/intents";
@@ -95,15 +95,12 @@ export const Route = createFileRoute("/ideias/$slug")({
         },
         {
           type: "application/ld+json",
-          children: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              { "@type": "ListItem", position: 1, name: "Início", item: `${SITE_URL}/` },
-              { "@type": "ListItem", position: 2, name: "Ideias", item: `${SITE_URL}/ideias` },
-              { "@type": "ListItem", position: 3, name: intent.h1, item: url },
-            ],
-          }),
+          children: JSON.stringify(
+            breadcrumbJsonLd([
+              { label: "Ideias", href: "/ideias" },
+              { label: intent.h1, href: `/ideias/${params.slug}` },
+            ]),
+          ),
         },
       ],
     };

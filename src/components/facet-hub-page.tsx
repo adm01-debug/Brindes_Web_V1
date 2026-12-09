@@ -11,8 +11,6 @@ import { cn } from "@/lib/utils";
 
 export type FacetHubPageProps = {
   axisSlug: FacetAxisSlug;
-  /** Caminho base das páginas de termo, ex.: "/brindes-por-evento". */
-  basePath: string;
   heading: string;
   intro: string;
   /** Rota tipada usada pelos links de termo. */

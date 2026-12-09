@@ -51,13 +51,5 @@ export const Route = createFileRoute("/brindes-por-publico-alvo/$slug")({
 
 function AudienceFacetPage() {
   const { axis, term, products } = Route.useLoaderData();
-  return (
-    <FacetTermPage
-      term={term}
-      axisName={axis.name}
-      hubPath={HUB_PATH}
-      hubLabel={HUB_LABEL}
-      page={products.page}
-    />
-  );
+  return <FacetTermPage term={term} hubPath={HUB_PATH} hubLabel={HUB_LABEL} page={products.page} />;
 }
