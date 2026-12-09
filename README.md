@@ -101,7 +101,7 @@ O portal deve se inspirar na estrutura e funcionalidades do site: [https://www.f
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://brinde-gallery.lovable.app
+**Live app**: https://brindes-web-v1.vercel.app
 
 ## Build with Lovable
 

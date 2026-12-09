@@ -11,7 +11,7 @@
 | Estado de servidor | TanStack Query                                                                |
 | Validação          | Zod (`src/lib/schemas.ts`)                                                    |
 | Testes             | Vitest                                                                        |
-| Hospedagem         | Lovable (`brinde-gallery.lovable.app`)                                        |
+| Hospedagem         | Vercel (`brindes-web-v1.vercel.app`)                                          |
 
 O projeto é conectado ao **Lovable**: commits na branch conectada sincronizam
 com o editor. Por isso não se reescreve histórico já publicado (ver `AGENTS.md`).

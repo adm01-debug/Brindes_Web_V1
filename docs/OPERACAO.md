@@ -60,7 +60,7 @@ repo não é mudança no banco.
 | `.env` (versionado) | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e equivalentes `VITE_`. Só chave pública         |
 | Variáveis do host   | `SUPABASE_SERVICE_ROLE_KEY` (ignora RLS — nunca no repo), `INDEXNOW_HOOK_SECRET` (opcional) |
 | Supabase            | Projeto `styrwgbaiexckidrmnha`, organização `Promo \| TI02`, região `us-east-2`             |
-| Produção            | `brinde-gallery.lovable.app` (Lovable)                                                      |
+| Produção            | `brindes-web-v1.vercel.app` (Vercel — deploy automático na `main`)                          |
 
 ## O incidente do backend — 02/12/2026
 
