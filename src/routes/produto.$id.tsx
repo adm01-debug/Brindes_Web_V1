@@ -317,14 +317,11 @@ function ProductPage() {
   )
     .slice()
     .sort((a, b) => a.sort_order - b.sort_order);
-  const imagePaths = sortedImages
-    .map((i) => i.url)
-    .filter((u): u is string => !!u);
+  const imagePaths = sortedImages.map((i) => i.url).filter((u): u is string => !!u);
 
   // Descrição por foto quando cadastrada ("caneca azul com gravação a laser");
   // sem ela, o nome do produto — que é o alt correto, só menos específico.
-  const altFor = (idx: number) =>
-    sortedImages[idx]?.alt_text?.trim() || product?.name || "";
+  const altFor = (idx: number) => sortedImages[idx]?.alt_text?.trim() || product?.name || "";
 
   // Lightbox usa o original (zoom); a galeria usa variantes dimensionadas.
   const imageUrls = imagePaths

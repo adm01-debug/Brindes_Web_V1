@@ -174,7 +174,10 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
    * recusado (WCAG 3.3.1). `campo` separa o erro de nota do erro de comentário
    * para marcar o `aria-invalid` no campo certo.
    */
-  const [reviewError, setReviewError] = useState<{ campo: "rating" | "comment"; mensagem: string } | null>(null);
+  const [reviewError, setReviewError] = useState<{
+    campo: "rating" | "comment";
+    mensagem: string;
+  } | null>(null);
 
   const createMutation = useMutation({
     mutationFn: async () => {
@@ -313,10 +316,16 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
                   onChange={setRating}
                   size="lg"
                   aria-invalid={reviewError?.campo === "rating"}
-                  aria-describedby={reviewError?.campo === "rating" ? "review-rating-error" : undefined}
+                  aria-describedby={
+                    reviewError?.campo === "rating" ? "review-rating-error" : undefined
+                  }
                 />
                 {reviewError?.campo === "rating" && (
-                  <p id="review-rating-error" role="alert" className="mt-1 text-sm text-destructive">
+                  <p
+                    id="review-rating-error"
+                    role="alert"
+                    className="mt-1 text-sm text-destructive"
+                  >
                     {reviewError.mensagem}
                   </p>
                 )}
@@ -345,10 +354,16 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
                   placeholder="Compartilhe sua experiência com esta empresa..."
                   required
                   aria-invalid={reviewError?.campo === "comment"}
-                  aria-describedby={reviewError?.campo === "comment" ? "review-comment-error" : undefined}
+                  aria-describedby={
+                    reviewError?.campo === "comment" ? "review-comment-error" : undefined
+                  }
                 />
                 {reviewError?.campo === "comment" && (
-                  <p id="review-comment-error" role="alert" className="mt-1 text-sm text-destructive">
+                  <p
+                    id="review-comment-error"
+                    role="alert"
+                    className="mt-1 text-sm text-destructive"
+                  >
                     {reviewError.mensagem}
                   </p>
                 )}
