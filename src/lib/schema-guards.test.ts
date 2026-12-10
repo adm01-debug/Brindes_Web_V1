@@ -149,6 +149,44 @@ describe("admin_storage_cleanup_queue_stats / admin_facet_counts_state — visib
   });
 });
 
+describe("get_admin_metrics_range / metrics_daily_snapshot — código morto removido", () => {
+  it("get_admin_metrics_range: o DROP vem depois da última CREATE OR REPLACE", () => {
+    const criado = SQL.lastIndexOf("CREATE OR REPLACE FUNCTION public.get_admin_metrics_range");
+    const apagado = SQL.lastIndexOf(
+      "DROP FUNCTION IF EXISTS public.get_admin_metrics_range(date, date)",
+    );
+    expect(criado, "função não foi criada em nenhuma migration").toBeGreaterThan(-1);
+    expect(
+      apagado,
+      "DROP FUNCTION não encontrado — remova a função órfã numa migration",
+    ).toBeGreaterThan(-1);
+    expect(apagado).toBeGreaterThan(criado);
+  });
+
+  it("metrics_daily_snapshot(date): o DROP vem depois da última CREATE OR REPLACE", () => {
+    const criado = SQL.lastIndexOf(
+      "CREATE OR REPLACE FUNCTION public.metrics_daily_snapshot(_day DATE",
+    );
+    const apagado = SQL.lastIndexOf("DROP FUNCTION IF EXISTS public.metrics_daily_snapshot(date)");
+    expect(criado, "função não foi criada em nenhuma migration").toBeGreaterThan(-1);
+    expect(
+      apagado,
+      "DROP FUNCTION não encontrado — remova a função órfã numa migration",
+    ).toBeGreaterThan(-1);
+    expect(apagado).toBeGreaterThan(criado);
+  });
+
+  it("job metrics-daily-snapshot: o unschedule vem depois do último schedule", () => {
+    const agendado = SQL.lastIndexOf("'metrics-daily-snapshot',");
+    const desagendado = SQL.lastIndexOf(
+      "WHERE jobname = 'metrics-daily-snapshot';\n  IF v_jobid IS NOT NULL THEN PERFORM cron.unschedule(v_jobid); END IF;",
+    );
+    expect(agendado, "job não foi agendado em nenhuma migration").toBeGreaterThan(-1);
+    expect(desagendado, "unschedule condicional não encontrado").toBeGreaterThan(-1);
+    expect(desagendado).toBeGreaterThan(agendado);
+  });
+});
+
 describe("handle_new_user — geração do slug da empresa", () => {
   const corpo = corpoDaUltimaDefinicao(SQL, "handle_new_user");
 
