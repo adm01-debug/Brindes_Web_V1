@@ -293,9 +293,25 @@ dropa a coluna.
 
 ## 5. PRs abertos aguardando CI/revisão
 
-| PR                                                           | O que resolve                                                                                                                                                                                                 |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [#52](https://github.com/adm01-debug/Brindes_Web_V1/pull/52) | Bug de perda de dado no carrinho (`customer_notes` vs `notes`, acima); 6 itens de a11y/dedupe que sobraram depois de reconciliar contra os 51 PRs já mesclados (ver corpo do PR para a lista e a verificação) |
+Nenhuma. As três que estavam nesta lista fecharam: #52 e #56 foram mescladas;
+#57 foi substituída pela #58 (mesmo conteúdo, mesclada). A lista ficou aqui
+para não se perderem os motivos.
+
+| PR                                                           | O que resolve                                                                                                                                                                                                 | Estado |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| [#52](https://github.com/adm01-debug/Brindes_Web_V1/pull/52) | Bug de perda de dado no carrinho (`customer_notes` vs `notes`, acima); 6 itens de a11y/dedupe que sobraram depois de reconciliar contra os 51 PRs já mesclados | MESCLADA |
+| [#56](https://github.com/adm01-debug/Brindes_Web_V1/pull/56) | Banco criado só com migrations quebrava `/kits` e o chat | MESCLADA |
+| [#62](https://github.com/adm01-debug/Brindes_Web_V1/pull/62) | Revoga escrita anônima nas tabelas de `public` (DDL — **aguarda autorização do dono**) | ABERTA |
+
+## 5b. Autorizações pendentes do dono
+
+- **#62 — revogação da escrita anônima.** Hoje `anon` tem **124 grants** de
+  `INSERT`/`UPDATE`/`DELETE`/`TRUNCATE` em `public`; o que barra a escrita é
+  só a ausência de policy. Validado em banco montado do zero (135 migrations,
+  `DELETE` anônimo 401, `SELECT` anônimo 200 preservado, 506/506 testes).
+- **Rotacionar `service_role` e a senha do banco** (item 0.2).
+- **Credencial do Google Cloud** para o provider OAuth nativo (item 2.7).
+
 
 ## 4. Dívida menor
 
@@ -326,6 +342,22 @@ dropa a coluna.
   (PR #12): pergunta de produto e avaliação passaram a marcar `aria-invalid` +
   `aria-describedby` com o erro inline (`role="alert"`). Lead e amostra já
   faziam; produto foi feito antes. Nos quatro, o erro deixa de ser só `toast`.
+- **4 pares de índices idênticos** — medido em 11/12/2026 com
+  `pg_get_indexdef`: `companies_owner_id_key` (UNIQUE, `owner_id`) ×
+  `idx_companies_owner` (`owner_id`); `categories_slug_lower_uniq` ×
+  `uq_categories_slug_lower` (ambos UNIQUE em `lower(slug)`);
+  `idx_product_facets_term` × `idx_product_facets_term_product` (ambos
+  `(term_id, product_id)`); `uq_product_price_tiers_product_min` (UNIQUE) ×
+  `idx_product_price_tiers_product_qty` (ambos `(product_id, min_qty)`).
+  Cada par custa escrita a mais em toda linha inserida e mais um plano no
+  planejador. Corrigir exige `DROP INDEX` em produção (DDL) — vai junto de
+  uma migration quando houver outra DDL autorizada.
+- **`metrics_daily` congelada** — 135 linhas de 2026 paradas em 11/12/2026.
+  O cron `metrics-daily-snapshot` foi desagendado e
+  `metrics_daily_snapshot`/`get_admin_metrics_range` foram apagados na
+  `20261210120000`; nenhum arquivo de `src/` lê a tabela (a série do painel
+  vem de `get_admin_daily_series`). É dado histórico, não lixo: só o dono
+  decide apagar (`DROP TABLE`) — por isso não entrou em nenhuma migration.
 
 ## 6. Fechamento de 10/12/2026 — nada de outro agente ficou pendente
 

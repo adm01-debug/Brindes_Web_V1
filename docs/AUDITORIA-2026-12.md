@@ -276,7 +276,7 @@ via Management API, cruzado com `grep` em `src/` e `supabase/`.
   por `grep -r '\.rpc('` em `src/` —, (b) executada por trigger (nome termina
   em `_sanitize`, `_guard_`, `_normalize`, `_cleanup`, `update_updated_at_column`
   etc., todas com trigger associado conferido em `information_schema.triggers`),
-  (c) agendada via `cron.job` (15 jobs ativos, todos com `active = true`,
+  (c) agendada via `cron.job` (14 jobs ativos, todos com `active = true`,
   cobrindo cada função com prefixo `cron_`/sufixo `_purge`/`_rollup`/`_snapshot`/
   `refresh_`/`storage_cleanup_worker`/`storage_purge_orphans`), ou (d) helper
   interno chamado só por outra função (`extract_storage_path`,
@@ -317,18 +317,14 @@ via Management API, cruzado com `grep` em `src/` e `supabase/`.
   `20261210090000_indices_fk_sem_cobertura.sql` criada com os 8 índices
   (parciais onde a coluna é opcional, `IF NOT EXISTS`, idempotente — mesmo
   padrão já usado em `favorites_user_product_uniq`/`idx_messages_unread`).
-  **Pendente de aplicação em produção**: o Management API do Supabase
-  (`api.supabase.com`, usado por `dbq.sh` e por todos os conectores MCP do
-  Supabase disponíveis nesta sessão) respondeu `"Invalid access token"` em
-  10/12/2026 durante esta auditoria — testado em 2 tentativas diretas e em 3
-  conectores MCP distintos, mesmo erro nos 3, nenhum dos 8 conectores Supabase
-  desta conta correspondendo a este projeto (`styrwgbaiexckidrmnha`) para
-  tentar um caminho alternativo de escrita. Token/credencial fora do meu
-  alcance para renovar — fica para o dono conferir a conexão do Supabase
-  (Management API) desta sessão, ou aplicar a migration manualmente
-  (`supabase db push` ou SQL Editor do dashboard) quando a credencial voltar.
-  A migration, por ser só `CREATE INDEX IF NOT EXISTS`, é 100% aditiva: pode
-  ser aplicada em qualquer momento sem risco de regressão.
+  **APLICADA em produção.** Na hora da auditoria o Management API do Supabase
+  respondia `"Invalid access token"` (token de outro projeto); quando a
+  credencial correta entrou, a migration foi aplicada e conferida ao vivo
+  (ver a atualização de 10/12/2026 mais abaixo). Revalidado em 11/12/2026:
+  a versão `20261210090000` consta em
+  `supabase_migrations.schema_migrations` e os 8 índices existem em
+  `pg_indexes`. O que continua quebrado é só o Management API; a leitura pelo
+  pooler (`aws-0-us-east-2.pooler.supabase.com`) funciona.
 
 ## Atualização de 10/12/2026 (tarde): token corrigido, 4 migrations aplicadas e verificadas ao vivo
 
