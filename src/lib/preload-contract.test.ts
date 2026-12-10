@@ -14,6 +14,21 @@ import { describe, expect, it } from "vitest";
 
 const BASE = process.env.TEST_BASE_URL ?? "http://localhost:8080";
 
+/**
+ * Host de onde o storage serve as imagens. Vinha escrito como ".supabase.co"
+ * no teste: com Supabase local (ou projeto espelhado em outro domínio) o
+ * preconnect existe e aponta para o host certo, mas a asserção reprovava
+ * por causa do domínio — vermelho que não descreve defeito nenhum.
+ */
+const STORAGE_HOST = (() => {
+  const url = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL ?? "";
+  try {
+    return new URL(url).host;
+  } catch {
+    return "";
+  }
+})();
+
 const LINK_TAG = /<link\b[^>]*>/gi;
 const IMG_TAG = /<img\b[^>]*>/gi;
 
@@ -101,12 +116,12 @@ describe("Contrato de preload de imagem (LCP)", () => {
     }
   });
 
-  it("abre conexão antecipada com o host de storage", async () => {
+  it.skipIf(!STORAGE_HOST)("abre conexão antecipada com o host de storage", async () => {
     const html = await fetchHtml("/");
     const preconnects = (html.match(LINK_TAG) ?? []).filter(
       (tag) => attr(tag, "rel") === "preconnect",
     );
     const hosts = preconnects.map((tag) => attr(tag, "href") ?? "");
-    expect(hosts.some((h) => h.includes(".supabase.co"))).toBe(true);
+    expect(hosts.some((h) => h.includes(STORAGE_HOST))).toBe(true);
   });
 });

@@ -1,8 +1,20 @@
 -- 1) Desduplicação de jobs de manutenção (mesma função agendada 2x)
-SELECT cron.unschedule('audit-log-weekly-purge');
-SELECT cron.unschedule('cron-history-purge-weekly');
-SELECT cron.unschedule('security-events-purge-weekly');
-SELECT cron.unschedule('product-views-purge-weekly');
+-- Tolerante a agendamento ausente: em banco novo (local, staging,
+-- recuperação) o job ainda não existe e cron.unschedule levanta XX000,
+-- abortando a migration inteira.
+DO $$ BEGIN PERFORM cron.unschedule('audit-log-weekly-purge'); EXCEPTION WHEN OTHERS THEN NULL; END $$;
+-- Tolerante a agendamento ausente: em banco novo (local, staging,
+-- recuperação) o job ainda não existe e cron.unschedule levanta XX000,
+-- abortando a migration inteira.
+DO $$ BEGIN PERFORM cron.unschedule('cron-history-purge-weekly'); EXCEPTION WHEN OTHERS THEN NULL; END $$;
+-- Tolerante a agendamento ausente: em banco novo (local, staging,
+-- recuperação) o job ainda não existe e cron.unschedule levanta XX000,
+-- abortando a migration inteira.
+DO $$ BEGIN PERFORM cron.unschedule('security-events-purge-weekly'); EXCEPTION WHEN OTHERS THEN NULL; END $$;
+-- Tolerante a agendamento ausente: em banco novo (local, staging,
+-- recuperação) o job ainda não existe e cron.unschedule levanta XX000,
+-- abortando a migration inteira.
+DO $$ BEGIN PERFORM cron.unschedule('product-views-purge-weekly'); EXCEPTION WHEN OTHERS THEN NULL; END $$;
 
 -- 2) Rollup de web vitals resiliente a falhas: reprocessa janela de N dias.
 --    Antes: apenas D-1. Se o job falhasse uma noite, o dia ficava sem p75 para sempre.

@@ -140,6 +140,16 @@ describe.skipIf(!backendAlcancavel)("RLS — catálogo público continua legíve
     expect(res.status).toBe(200);
   }, 20_000);
 
+  it("avalia policies públicas que chamam helper sem estourar 42501", async () => {
+    // `kits` e `kit_items` filtram por `has_role(auth.uid(), 'admin')` numa policy
+    // TO public. Sem EXECUTE do helper para anon, o Postgres não devolve "nenhuma
+    // linha": devolve permission denied e a rota /kits cai com 500.
+    for (const table of ["kits", "kit_items"]) {
+      const res = await anonSelect(table, "select=id&limit=1");
+      expect(res.status, `${table} deveria ser legível por anon`).toBe(200);
+    }
+  }, 20_000);
+
   it("expõe a taxonomia de facetas usada nas vitrines", async () => {
     for (const table of ["facet_axes", "facet_terms", "categories", "commemorative_dates"]) {
       const res = await anonSelect(table, "select=id&limit=1");
