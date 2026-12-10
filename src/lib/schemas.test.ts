@@ -182,3 +182,63 @@ describe("leadSchema — departamento", () => {
     if (r.success) expect(r.data.department).toBe("Marketing");
   });
 });
+
+describe("schemas — espelham os CHECKs do banco", () => {
+  it("leadSchema recusa email acima de 254, como leads_email_format_chk", () => {
+    const logo = `${"a".repeat(243)}@exemplo.com`; // 255 caracteres
+    expect(logo.length).toBe(255);
+    expect(leadSchema.safeParse({ ...leadBase, email: logo }).success).toBe(false);
+  });
+
+  it("leadSchema recusa telefone acima de 20, como leads_phone_format_chk", () => {
+    const longo = "+55 (11) 99999-9999 ramal";
+    expect(longo.length).toBeGreaterThan(20);
+    expect(leadSchema.safeParse({ ...leadBase, phone: longo }).success).toBe(false);
+    expect(leadSchema.safeParse({ ...leadBase, phone: "+55 (11) 99999-999" }).success).toBe(true);
+  });
+
+  it("leadSchema recusa quantidade acima de 1 milhão, como leads_quantity_range_chk", () => {
+    expect(leadSchema.safeParse({ ...leadBase, quantity: 1_000_001 }).success).toBe(false);
+    expect(leadSchema.safeParse({ ...leadBase, quantity: 1_000_000 }).success).toBe(true);
+  });
+
+  it("productSchema aceita prazo de produção 0, como products_prodtime_nonneg", () => {
+    // Produto de pronta entrega tem 0 no banco; exigir > 0 impedia até de
+    // reeditar o cadastro sem alterar o prazo.
+    const base = {
+      name: "Caneca de porcelana",
+      sku: null,
+      category_id: null,
+      short_description: null,
+      description: null,
+      price: 19.9,
+      price_on_request: false,
+      material: null,
+      dimensions: null,
+      colors: null,
+      min_order_quantity: 10,
+      production_time_days: 0,
+      customization_options: null,
+      is_active: true,
+      promo_price: null,
+      is_clearance: false,
+      is_unusual: false,
+      video_url: null,
+    };
+    expect(productSchema.safeParse(base).success).toBe(true);
+    expect(productSchema.safeParse({ ...base, production_time_days: -1 }).success).toBe(false);
+  });
+
+  it("sampleRequestSchema entrega endereço já normalizado ao banco", () => {
+    const r = sampleRequestSchema.safeParse({
+      ...leadBase,
+      shipping_address: "  Av.  Paulista,  1000  ",
+      shipping_city: "  São Paulo  ",
+    });
+    expect(r.success).toBe(true);
+    if (r.success) {
+      expect(r.data.shipping_address).toBe("Av.  Paulista,  1000");
+      expect(r.data.shipping_city).toBe("São Paulo");
+    }
+  });
+});

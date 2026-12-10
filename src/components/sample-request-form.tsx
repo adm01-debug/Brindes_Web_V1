@@ -69,8 +69,11 @@ export function SampleRequestForm({ companyId, productId, productName }: Props) 
         message: parsed.data.message,
         kind: "sample",
         department: parsed.data.department || null,
-        shipping_address: form.shipping_address.trim(),
-        shipping_city: form.shipping_city.trim(),
+        // Do `parsed.data`, não do formulário: o schema já normalizou o valor,
+        // e usar `form.*` aqui salvava o texto cru — o mesmo campo validado
+        // entrava no banco diferente do que passou na validação.
+        shipping_address: parsed.data.shipping_address,
+        shipping_city: parsed.data.shipping_city,
       });
       if (error) throw error;
     },
