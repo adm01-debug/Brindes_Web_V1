@@ -10,7 +10,10 @@ const trimmedString = (min: number, max: number, label: string) =>
 
 export const leadSchema = z.object({
   name: trimmedString(2, 120, "Nome"),
-  email: z.string().trim().email("Email inválido.").max(255, "Email muito longo."),
+  // `leads_email_format_chk` recusa acima de 254. Com 255 aqui, um endereço de
+  // exatamente 255 caracteres passava na tela e o banco devolvia só "Valor não
+  // atende às regras de validação." — o visitante não sabia qual campo corrigir.
+  email: z.string().trim().email("Email inválido.").max(254, "Email muito longo."),
   /**
    * Espelha o CHECK de `leads.phone` no banco, INCLUINDO o colapso de espaços
    * que o trigger `leads_sanitize()` faz antes da validação. Sem espelhar, o
@@ -28,13 +31,17 @@ export const leadSchema = z.object({
           "Telefone: use apenas números, espaços e os sinais + - ( ).",
         )
         .refine((v) => v.length >= 8, "Telefone muito curto (mínimo 8 caracteres).")
-        .refine((v) => v.length <= 30, "Telefone muito longo."),
+        .refine((v) => v.length <= 20, "Telefone muito longo (máximo 20 caracteres)."),
     ])
     .optional(),
   quantity: z
     .number()
     .int("Quantidade deve ser um número inteiro.")
     .positive("Quantidade deve ser maior que zero.")
+    // Espelha `leads_quantity_range_chk` (1..1.000.000). Sem o teto, uma
+    // quantidade acima de 1 milhão passava na tela e o banco recusava com
+    // mensagem genérica.
+    .max(1_000_000, "Quantidade acima do limite (máximo 1.000.000).")
     .optional()
     .nullable(),
   message: trimmedString(10, 2000, "Mensagem"),
@@ -69,7 +76,14 @@ export const productSchema = z
     dimensions: z.string().trim().max(200).nullable(),
     colors: z.array(z.string().trim().min(1).max(50)).max(30).nullable(),
     min_order_quantity: z.number().int().positive().max(1_000_000).nullable(),
-    production_time_days: z.number().int().positive().max(365).nullable(),
+    // `products_prodtime_nonneg` aceita 0 (pronta entrega). Exigir > 0 aqui
+    // tornava impossível salvar a edição de qualquer produto cadastrado com 0.
+    production_time_days: z
+      .number()
+      .int()
+      .min(0, "Prazo não pode ser negativo.")
+      .max(365)
+      .nullable(),
     customization_options: z.string().trim().max(2000).nullable(),
     is_active: z.boolean(),
     // Sem `multipleOf` aqui de propósito: a coluna é `numeric` sem precisão, e
