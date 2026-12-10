@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createClient } from "@supabase/supabase-js";
 import { z } from "@/lib/zod";
+import { supabasePublicEnv } from "@/lib/supabase-env";
 import { withRetry } from "@/lib/fetch-retry";
 import { getClientIp } from "@/lib/client-ip";
 
@@ -76,15 +78,27 @@ export const Route = createFileRoute("/api/public/hooks/web-vitals")({
               headers: { "Content-Type": "application/json", ...CORS },
             });
           }
-          // Escrita com service_role, não com a chave publicável. Com a
-          // publicável o rate limit acima era dispensável: qualquer um podia
-          // chamar o PostgREST direto e inserir sem limite nenhum em
-          // `web_vitals_events`. Agora o INSERT do anon está revogado no banco
-          // e este endpoint é a única porta — logo o limite por IP vale.
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          // Prefere service_role (que ignora RLS e não depende de policy),
+          // mas cai para a chave publicável quando a de serviço não está
+          // configurada — que é o caso do runtime de produção. Sem esse
+          // fallback, a ingestão simplesmente para: medido no site publicado.
+          // O teto global por minuto no banco é a proteção de volume.
+          const escrever = async () => {
+            try {
+              const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+              return supabaseAdmin.from("web_vitals_events").insert(parsed.data);
+            } catch {
+              const env = supabasePublicEnv();
+              if (!env) throw new Error("credenciais do Supabase ausentes");
+              const supabase = createClient(env.url, env.key, {
+                auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
+              });
+              return supabase.from("web_vitals_events").insert(parsed.data);
+            }
+          };
           await withRetry(
             async () => {
-              const { error } = await supabaseAdmin.from("web_vitals_events").insert(parsed.data);
+              const { error } = await escrever();
               if (error) throw error;
             },
             { retries: 1, timeoutMs: 2_500, totalBudgetMs: 5_000, label: "web-vitals.insert" },

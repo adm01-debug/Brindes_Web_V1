@@ -7,8 +7,12 @@ import { formatBRL } from "@/lib/portal";
 import { normalizeTiers, tierForQuantity } from "@/lib/price-tiers";
 
 type Props = {
-  item: Omit<QuoteCartItem, "added_at" | "quantity" | "notes"> & {
+  item: Omit<QuoteCartItem, "added_at" | "quantity" | "notes" | "customer_notes"> & {
     quantity?: number | null;
+    /**
+     * Prefixo da observação automática. `customer_notes` NÃO entra aqui: é
+     * preenchido pelo comprador na página de orçamento.
+     */
     notes?: string | null;
   };
   /** Faixas do produto: com quantidade informada, sugerimos o unitário da faixa. */
@@ -57,6 +61,9 @@ export function AddToQuoteCartButton({
     const notes = [item.notes?.trim() || null, tierNote].filter(Boolean).join(" · ") || null;
 
     add({
+      // `customer_notes` nasce vazio: é o comprador que preenche na página de
+      // orçamento, e `notes` carrega a referência de preço montada acima.
+      customer_notes: null,
       product_id: item.product_id,
       product_name: item.product_name,
       company_id: item.company_id,

@@ -22,7 +22,6 @@ export const Route = createFileRoute("/brindes-por-publico-alvo/")({
   component: () => (
     <FacetHubPage
       axisSlug="publico"
-      basePath={HUB_PATH}
       termLinkTo="/brindes-por-publico-alvo/$slug"
       heading={HEADING}
       intro="O mesmo produto não agrada a todos. Selecione quem vai receber e encontre opções pensadas para esse perfil."

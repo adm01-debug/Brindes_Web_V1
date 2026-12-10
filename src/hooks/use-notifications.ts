@@ -3,7 +3,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 
-export type NotificationKind = "lead" | "question" | "answer" | "review" | "system";
+/**
+ * Mantido idêntico ao CHECK de `notifications.kind` no banco.
+ *
+ * `message` faltava aqui: o trigger `on_message_insert` já emitia esse kind
+ * desde que o chat interno existe, e o front não o conhecia — a notificação
+ * chegava com o ícone genérico de sino. O `Record<NotificationKind, ...>` do
+ * mapa de ícones agora cobra qualquer kind novo em tempo de compilação.
+ */
+export type NotificationKind = "lead" | "question" | "answer" | "review" | "system" | "message";
 
 export interface AppNotification {
   id: string;

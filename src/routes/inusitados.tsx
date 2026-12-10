@@ -3,7 +3,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { ShowcaseGrid, type ShowcaseProduct } from "@/components/showcase-grid";
 import { Sparkles } from "lucide-react";
 
@@ -61,19 +61,9 @@ export const Route = createFileRoute("/inusitados")({
     scripts: [
       {
         type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Início", item: SITE_URL },
-            {
-              "@type": "ListItem",
-              position: 2,
-              name: "Brindes inusitados",
-              item: `${SITE_URL}/inusitados`,
-            },
-          ],
-        }),
+        children: JSON.stringify(
+          breadcrumbJsonLd([{ label: "Brindes inusitados", href: "/inusitados" }]),
+        ),
       },
     ],
   }),

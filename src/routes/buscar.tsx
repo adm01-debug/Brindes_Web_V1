@@ -1,3 +1,4 @@
+import { breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useState, useEffect, useMemo, useCallback } from "react";
@@ -181,19 +182,7 @@ export const Route = createFileRoute("/buscar")({
       },
       {
         type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            {
-              "@type": "ListItem",
-              position: 1,
-              name: "Início",
-              item: "https://brinde-gallery.lovable.app/",
-            },
-            { "@type": "ListItem", position: 2, name: "Buscar", item: BUSCAR_URL },
-          ],
-        }),
+        children: JSON.stringify(breadcrumbJsonLd([{ label: "Buscar", item: BUSCAR_URL }])),
       },
     ],
   }),
@@ -712,12 +701,21 @@ function SearchPage() {
               </Select>
             </div>
 
-            <p className="text-sm text-muted-foreground">
+            {/*
+              Região viva: sem ela, quem usa leitor de tela aplica um filtro e
+              NADA é anunciado — a contagem muda em silêncio e a pessoa não
+              sabe se a busca respondeu. O texto de falha fica de fora de
+              propósito: já existe um `role="alert"` abaixo para isso, e os
+              dois juntos anunciariam o erro duas vezes.
+            */}
+            <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
               {isError
-                ? "Não foi possível buscar agora"
+                ? ""
                 : isLoading
                   ? "Buscando..."
-                  : `${total} resultado(s)`}
+                  : `${total} ${total === 1 ? "produto encontrado" : "produtos encontrados"}${
+                      search.q ? ` para "${search.q}"` : ""
+                    }`}
             </p>
           </div>
 

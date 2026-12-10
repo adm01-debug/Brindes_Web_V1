@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Search } from "lucide-react";
@@ -104,19 +104,9 @@ export const Route = createFileRoute("/brindes-a-z")({
     scripts: [
       {
         type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Início", item: SITE_URL },
-            {
-              "@type": "ListItem",
-              position: 2,
-              name: "Brindes de A a Z",
-              item: `${SITE_URL}/brindes-a-z`,
-            },
-          ],
-        }),
+        children: JSON.stringify(
+          breadcrumbJsonLd([{ label: "Brindes de A a Z", href: "/brindes-a-z" }]),
+        ),
       },
     ],
   }),

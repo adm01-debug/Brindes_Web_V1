@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
+import { supabasePublicEnv } from "@/lib/supabase-env";
 import { withRetry } from "@/lib/fetch-retry";
 
 const CORS = {
@@ -26,11 +27,19 @@ export const Route = createFileRoute("/api/public/health")({
         };
 
         try {
-          const supabase = createClient(
-            process.env.SUPABASE_URL!,
-            process.env.SUPABASE_PUBLISHABLE_KEY!,
-            { auth: { persistSession: false, autoRefreshToken: false, storage: undefined } },
-          );
+          // `supabasePublicEnv()`: com `process.env` direto, este endpoint
+          // reportava "db: down" para sempre em produção, porque aquelas
+          // variáveis não existem no runtime de lá.
+          const env = supabasePublicEnv();
+          if (!env) {
+            return Response.json(
+              { ...result, status: "degraded", db: "unconfigured" },
+              { status: 503, headers: { "cache-control": "no-store" } },
+            );
+          }
+          const supabase = createClient(env.url, env.key, {
+            auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
+          });
           await withRetry(
             async () => {
               const { error } = await supabase

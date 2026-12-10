@@ -26,7 +26,6 @@ export const Route = createFileRoute("/tipos-de-brinde/")({
   component: () => (
     <FacetHubPage
       axisSlug="tipo"
-      basePath="/tipos-de-brinde"
       termLinkTo="/tipos-de-brinde/$slug"
       heading="Tipos de brinde"
       intro="Já sabe o que quer? Vá direto ao tipo de produto e compare fornecedores, faixas de preço por quantidade e prazos de produção."

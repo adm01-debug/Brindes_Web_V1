@@ -107,6 +107,10 @@ export function SearchAutocomplete({
     }
   };
 
+  // Uma condição só para abrir o popover e para o estado ARIA: antes o
+  // `aria-expanded` e o render usavam expressões diferentes, então o campo
+  // podia anunciar "expandido" sem lista na tela.
+  const aberto = open && enabled && suggestions.length > 0;
   return (
     <div ref={containerRef} className={cn("relative", className)}>
       <Search
@@ -126,7 +130,13 @@ export function SearchAutocomplete({
         onKeyDown={onKeyDown}
         aria-label="Termo de busca"
         aria-autocomplete="list"
-        aria-expanded={open && suggestions.length > 0}
+        aria-expanded={aberto}
+        // `aria-controls` + `aria-activedescendant`: sem os dois, o leitor de
+        // tela não relaciona o campo à lista e não anuncia a sugestão
+        // destacada pelas setas — a navegação por teclado funcionava
+        // visualmente e era muda.
+        aria-controls="search-suggestions"
+        aria-activedescendant={aberto && highlight >= 0 ? `sugg-${highlight}` : undefined}
         role="combobox"
         autoComplete="off"
       />
@@ -137,23 +147,29 @@ export function SearchAutocomplete({
         />
       )}
 
-      {open && enabled && suggestions.length > 0 && (
-        <ul
-          role="listbox"
-          className="absolute z-50 mt-1 max-h-80 w-full overflow-auto rounded-md border bg-popover p-1 shadow-md"
-        >
-          {suggestions.map((s, i) => {
-            const Icon = KIND_ICON[s.kind] ?? Package;
-            return (
-              <li key={`${s.kind}-${s.slug}`}>
-                <button
-                  type="button"
+      {aberto && (
+        <div className="absolute z-50 mt-1 w-full rounded-md border bg-popover p-1 shadow-md">
+          {/*
+            `role="listbox"` só pode conter `role="option"` (ARIA exige
+            aria-required-children). Antes havia <li> envolvendo <button
+            role="option">, e o atalho "Buscar por ..." era um <li> sem role
+            dentro do listbox: estrutura inválida, que leitor de tela trata de
+            forma imprevisível. Agora as opções são filhas diretas e o atalho
+            vive fora da lista, no mesmo popover.
+          */}
+          <ul id="search-suggestions" role="listbox" className="max-h-80 overflow-auto">
+            {suggestions.map((s, i) => {
+              const Icon = KIND_ICON[s.kind] ?? Package;
+              return (
+                <div
+                  key={`${s.kind}-${s.slug}`}
+                  id={`sugg-${i}`}
                   role="option"
                   aria-selected={i === highlight}
                   onMouseEnter={() => setHighlight(i)}
                   onClick={() => go(s)}
                   className={cn(
-                    "flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-sm",
+                    "flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-2 text-left text-sm",
                     i === highlight
                       ? "bg-accent text-accent-foreground"
                       : "hover:bg-accent hover:text-accent-foreground",
@@ -164,26 +180,24 @@ export function SearchAutocomplete({
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {s.extra ? `${KIND_LABEL[s.kind] ?? ""} · ${s.extra}` : KIND_LABEL[s.kind]}
                   </span>
-                </button>
-              </li>
-            );
-          })}
+                </div>
+              );
+            })}
+          </ul>
           {onSubmitTerm && (
-            <li>
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  onSubmitTerm(value.trim());
-                }}
-                className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-              >
-                <Search className="h-4 w-4" aria-hidden="true" />
-                Buscar por &quot;{value.trim()}&quot;
-              </button>
-            </li>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onSubmitTerm(value.trim());
+              }}
+              className="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+              Buscar por &quot;{value.trim()}&quot;
+            </button>
           )}
-        </ul>
+        </div>
       )}
     </div>
   );

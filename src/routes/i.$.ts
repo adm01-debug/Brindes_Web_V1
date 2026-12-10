@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { isSafeObjectPath } from "@/lib/media-path";
+import { supabasePublicEnv } from "@/lib/supabase-env";
 
 /**
  * Proxy de mídia com URL estável: `/i/<bucket>/<path>`.
@@ -82,9 +83,9 @@ export const Route = createFileRoute("/i/$")({
         const widthParam = Number(requestUrl.searchParams.get("w"));
         const width = ALLOWED_WIDTHS.has(widthParam) ? widthParam : undefined;
 
-        const url = process.env.SUPABASE_URL;
-        const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-        if (!url || !key) return badRequest("Storage indisponível", 503);
+        const env = supabasePublicEnv();
+        if (!env) return badRequest("Storage indisponível", 503);
+        const { url, key } = env;
 
         const supabase = createClient(url, key, {
           auth: { persistSession: false, autoRefreshToken: false },

@@ -48,9 +48,25 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
   );
 }
 
-/** Gera o JSON-LD BreadcrumbList para uso em `head().scripts`. */
-export function breadcrumbJsonLd(items: BreadcrumbItem[]) {
-  const all = [{ label: "Início", href: "/" }, ...items];
+/**
+ * Item do JSON-LD de breadcrumb.
+ *
+ * `href` é um caminho do site (o helper prefixa a origem). `item` é uma URL
+ * absoluta já montada — serve para a página corrente, cujo canonical a rota já
+ * calculou, e evita que o helper remonte (e divirja de) essa URL.
+ */
+export type BreadcrumbJsonLdItem = { label: string; href?: string; item?: string };
+
+/**
+ * JSON-LD BreadcrumbList para `head().scripts`.
+ *
+ * O helper existia e nenhuma rota usava: 14 rotas escreviam o objeto inteiro à
+ * mão, cada uma com sua forma de montar a URL da home — umas com barra final,
+ * outras sem. Breadcrumb é contrato lido por buscador; divergir entre páginas
+ * é o tipo de erro que ninguém vê no navegador.
+ */
+export function breadcrumbJsonLd(items: BreadcrumbJsonLdItem[]) {
+  const all: BreadcrumbJsonLdItem[] = [{ label: "Início", href: "/" }, ...items];
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -58,7 +74,7 @@ export function breadcrumbJsonLd(items: BreadcrumbItem[]) {
       "@type": "ListItem",
       position: i + 1,
       name: it.label,
-      ...(it.href ? { item: `${SITE_URL}${it.href}` } : {}),
+      ...(it.item ? { item: it.item } : it.href ? { item: `${SITE_URL}${it.href}` } : {}),
     })),
   };
 }

@@ -22,7 +22,10 @@ export type QuoteCartItem = {
   company_name: string | null;
   image_url: string | null;
   quantity: number | null;
+  /** Automático: referência de preço de tabela (ver add-to-quote-cart-button). */
   notes: string | null;
+  /** Texto livre do comprador para este item. */
+  customer_notes: string | null;
   added_at: number;
 };
 
@@ -33,15 +36,23 @@ function readLocal(): QuoteCartItem[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter(
-        (x): x is QuoteCartItem =>
-          !!x &&
-          typeof x.product_id === "string" &&
-          typeof x.product_name === "string" &&
-          typeof x.company_id === "string",
-      )
-      .slice(0, MAX_ITEMS);
+    return (
+      parsed
+        .filter(
+          (x) =>
+            !!x &&
+            typeof x.product_id === "string" &&
+            typeof x.product_name === "string" &&
+            typeof x.company_id === "string",
+        )
+        // Carrinho já salvo no navegador não tem `customer_notes`: normaliza na
+        // leitura, senão o campo chega `undefined` e vaza para o JSON da RPC.
+        .map((x): QuoteCartItem => ({
+          ...(x as QuoteCartItem),
+          customer_notes: (x as QuoteCartItem).customer_notes ?? null,
+        }))
+        .slice(0, MAX_ITEMS)
+    );
   } catch {
     return [];
   }
@@ -134,6 +145,7 @@ export function useQuoteCart() {
                 company_name: prod.company?.name ?? null,
                 image_url: imagens[0]?.url ?? null,
                 quantity: remoto.quantity,
+                customer_notes: null,
                 notes: remoto.notes,
                 added_at: Date.parse(remoto.added_at) || Date.now(),
               } satisfies QuoteCartItem;
@@ -186,12 +198,19 @@ export function useQuoteCart() {
   );
 
   const add = useCallback(
-    async (item: Omit<QuoteCartItem, "added_at">) => {
+    async (
+      item: Omit<QuoteCartItem, "added_at" | "customer_notes"> & {
+        customer_notes?: string | null;
+      },
+    ) => {
       const current = readLocal();
       if (current.some((i) => i.product_id === item.product_id)) return current;
       if (current.length >= MAX_ITEMS) return current;
 
-      const next = [...current, { ...item, added_at: Date.now() }];
+      const next = [
+        ...current,
+        { ...item, customer_notes: item.customer_notes ?? null, added_at: Date.now() },
+      ];
       writeLocal(next);
       setItems(next);
 
@@ -259,11 +278,18 @@ export function useQuoteCart() {
     [user, syncQuoteCart],
   );
 
+  /**
+   * Observação do COMPRADOR, em `customer_notes`.
+   *
+   * Não escreve em `notes`: lá vive a referência automática de preço de tabela
+   * que o vendedor recebe. Esta função existia no hook e no servidor e nenhuma
+   * UI a chamava — agora a página de orçamento tem o campo.
+   */
   const updateNotes = useCallback(
     async (productId: string, notes: string | null) => {
       const clean = notes && notes.trim().length > 0 ? notes.trim().slice(0, 500) : null;
       const next = readLocal().map((i) =>
-        i.product_id === productId ? { ...i, notes: clean } : i,
+        i.product_id === productId ? { ...i, customer_notes: clean } : i,
       );
       writeLocal(next);
       setItems(next);
@@ -275,7 +301,8 @@ export function useQuoteCart() {
               {
                 product_id: productId,
                 quantity: next.find((i) => i.product_id === productId)?.quantity || null,
-                notes: clean,
+                notes: next.find((i) => i.product_id === productId)?.notes ?? null,
+                customer_notes: clean,
               },
             ],
           });

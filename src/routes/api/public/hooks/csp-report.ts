@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { withRetry } from "@/lib/fetch-retry";
 import { getClientIp } from "@/lib/client-ip";
+import { supabasePublicEnv } from "@/lib/supabase-env";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -154,15 +155,20 @@ export const Route = createFileRoute("/api/public/hooks/csp-report")({
             );
           } catch {
             // Fallback silencioso: sem service role, tenta client publishable.
+            // Fallback sem service_role. Duas correções aqui: as variáveis
+            // são resolvidas por `supabase-env` (as de `process.env` não
+            // existem em produção), e a falha deixa rastro — antes o
+            // `catch {}` vazio escondia que NENHUM relatório era gravado.
             try {
-              const supabase = createClient(
-                process.env.SUPABASE_URL!,
-                process.env.SUPABASE_PUBLISHABLE_KEY!,
-                { auth: { persistSession: false, autoRefreshToken: false, storage: undefined } },
-              );
-              await supabase.from("security_events").insert(rows);
-            } catch {
-              /* best-effort */
+              const env = supabasePublicEnv();
+              if (!env) throw new Error("credenciais públicas do Supabase ausentes");
+              const supabase = createClient(env.url, env.key, {
+                auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
+              });
+              const { error } = await supabase.from("security_events").insert(rows);
+              if (error) throw error;
+            } catch (erro) {
+              console.error("[csp-report] não foi possível gravar o relatório:", erro);
             }
           }
 

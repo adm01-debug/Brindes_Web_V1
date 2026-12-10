@@ -15,6 +15,49 @@ import { useQuoteCart, type QuoteCartItem } from "@/hooks/use-quote-cart";
 import { supabase } from "@/integrations/supabase/client";
 import { pgErrorMessage } from "@/lib/pg-errors";
 
+/**
+ * Observação do comprador para um item.
+ *
+ * Estado LOCAL com gravação no `onBlur`, não um input controlado por `items`:
+ * `updateNotes` chama `setItems`, e um campo ligado direto nessa lista brigaria
+ * com a digitação (cada tecla remonta a lista e o cursor salta).
+ */
+function ObservacaoDoItem({
+  productId,
+  productName,
+  value,
+  onSave,
+}: {
+  productId: string;
+  productName: string;
+  value: string | null;
+  onSave: (productId: string, notes: string | null) => void | Promise<unknown>;
+}) {
+  const [texto, setTexto] = useState(value ?? "");
+
+  return (
+    <div className="mt-2">
+      <label htmlFor={`obs-${productId}`} className="sr-only">
+        Observação para {productName}
+      </label>
+      <Textarea
+        id={`obs-${productId}`}
+        rows={2}
+        maxLength={500}
+        value={texto}
+        placeholder="Observação para este item (cor, gravação, prazo...)"
+        onChange={(e) => setTexto(e.target.value)}
+        onBlur={() => {
+          const limpo = texto.trim();
+          if (limpo === (value ?? "")) return;
+          void onSave(productId, limpo || null);
+        }}
+        className="min-h-0 resize-none text-xs"
+      />
+    </div>
+  );
+}
+
 export const Route = createFileRoute("/orcamento/")({
   component: OrcamentoPage,
   head: () => ({
@@ -62,7 +105,7 @@ function groupByCompany(items: QuoteCartItem[]) {
 }
 
 function OrcamentoPage() {
-  const { items, remove, clear, hydrated } = useQuoteCart();
+  const { items, remove, clear, hydrated, updateNotes } = useQuoteCart();
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState<CustomerInput>({
@@ -119,6 +162,7 @@ function OrcamentoPage() {
           product_id: i.product_id,
           quantity: i.quantity ?? null,
           notes: i.notes ?? null,
+          customer_notes: i.customer_notes ?? null,
         })),
       });
       if (error) throw error;
@@ -214,9 +258,9 @@ function OrcamentoPage() {
                     {g.items.map((it) => (
                       <div
                         key={it.product_id}
-                        className="flex items-center justify-between gap-3 rounded-md border bg-background p-3"
+                        className="flex items-start justify-between gap-3 rounded-md border bg-background p-3"
                       >
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <Link
                             to="/produto/$id"
                             params={{ id: it.product_id }}
@@ -227,12 +271,23 @@ function OrcamentoPage() {
                           <p className="text-xs text-muted-foreground">
                             {it.quantity ? `Qtd: ${it.quantity}` : "Sem quantidade definida"}
                           </p>
+                          {/* Nota automática (preço de tabela) em leitura: o
+                              comprador precisa ver o que vai junto do pedido. */}
+                          {it.notes && (
+                            <p className="mt-1 text-xs text-muted-foreground/80">{it.notes}</p>
+                          )}
+                          <ObservacaoDoItem
+                            productId={it.product_id}
+                            productName={it.product_name}
+                            value={it.customer_notes}
+                            onSave={updateNotes}
+                          />
                         </div>
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
                           onClick={() => remove(it.product_id)}
                           aria-label={`Remover ${it.product_name}`}
                         >

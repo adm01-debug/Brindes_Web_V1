@@ -27,7 +27,7 @@ import { SampleRequestForm } from "@/components/sample-request-form";
 import { AddToQuoteCartButton } from "@/components/add-to-quote-cart-button";
 import { ShareButton } from "@/components/share-button";
 import { FavoriteButton } from "@/components/favorite-button";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { useRecentlyViewed } from "@/hooks/use-recently-viewed";
 import { RecentlyViewed } from "@/components/recently-viewed";
 import { ImageLightbox } from "@/components/image-lightbox";
@@ -216,25 +216,15 @@ export const Route = createFileRoute("/produto/$id")({
             : []),
           {
             type: "application/ld+json",
-            children: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "BreadcrumbList",
-              itemListElement: [
+            children: JSON.stringify(
+              breadcrumbJsonLd([
                 {
-                  "@type": "ListItem",
-                  position: 1,
-                  name: "Início",
-                  item: "https://brinde-gallery.lovable.app/",
+                  label: loaderData.companyName,
+                  href: `/empresa/${loaderData.companySlug}`,
                 },
-                {
-                  "@type": "ListItem",
-                  position: 2,
-                  name: loaderData.companyName,
-                  item: `https://brinde-gallery.lovable.app/empresa/${loaderData.companySlug}`,
-                },
-                { "@type": "ListItem", position: 3, name: loaderData.title, item: url },
-              ],
-            }),
+                { label: loaderData.title, item: url },
+              ]),
+            ),
           },
         ]
       : [];

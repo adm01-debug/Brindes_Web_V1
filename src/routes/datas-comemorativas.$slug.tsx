@@ -3,7 +3,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { ProductCard } from "@/components/product-card";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
@@ -157,20 +157,12 @@ export const Route = createFileRoute("/datas-comemorativas/$slug")({
       scripts: [
         {
           type: "application/ld+json",
-          children: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              { "@type": "ListItem", position: 1, name: "Início", item: `${SITE_URL}/` },
-              {
-                "@type": "ListItem",
-                position: 2,
-                name: "Datas comemorativas",
-                item: `${SITE_URL}/datas-comemorativas`,
-              },
-              { "@type": "ListItem", position: 3, name: date.name, item: url },
-            ],
-          }),
+          children: JSON.stringify(
+            breadcrumbJsonLd([
+              { label: "Datas comemorativas", href: "/datas-comemorativas" },
+              { label: date.name, item: url },
+            ]),
+          ),
         },
         {
           type: "application/ld+json",

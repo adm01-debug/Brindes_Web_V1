@@ -1,3 +1,5 @@
+import { breadcrumbJsonLd } from "@/components/breadcrumbs";
+import { CompanyCardSkeleton } from "@/components/product-card-skeleton";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "@/lib/zod";
 import { Button } from "@/components/ui/button";
@@ -98,19 +100,7 @@ export const Route = createFileRoute("/empresas/")({
       },
       {
         type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            {
-              "@type": "ListItem",
-              position: 1,
-              name: "Início",
-              item: "https://brinde-gallery.lovable.app/",
-            },
-            { "@type": "ListItem", position: 2, name: "Empresas", item: EMPRESAS_URL },
-          ],
-        }),
+        children: JSON.stringify(breadcrumbJsonLd([{ label: "Empresas", item: EMPRESAS_URL }])),
       },
     ],
   }),
@@ -178,10 +168,7 @@ function CompaniesPage() {
             aria-busy={isFetching}
             style={{ opacity: isFetching ? 0.6 : 1, transition: "opacity 150ms" }}
           >
-            {companies === undefined &&
-              Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="h-32 animate-pulse rounded-lg bg-card" />
-              ))}
+            {companies === undefined && <CompanyCardSkeleton count={6} />}
             {companies?.map((c) => (
               <Link key={c.id} to="/empresa/$slug" params={{ slug: c.slug }}>
                 <Card className="h-full transition-all hover:border-primary/50 hover:shadow-md">

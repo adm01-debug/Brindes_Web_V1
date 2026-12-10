@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ProductCard } from "@/components/product-card";
 import { Button } from "@/components/ui/button";
-import { Breadcrumbs } from "@/components/breadcrumbs";
+import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { Tag, ArrowRight } from "lucide-react";
 
 const categoryQueryOptions = (slug: string) =>
@@ -103,25 +103,12 @@ export const Route = createFileRoute("/categoria/$slug")({
             },
             {
               type: "application/ld+json",
-              children: JSON.stringify({
-                "@context": "https://schema.org",
-                "@type": "BreadcrumbList",
-                itemListElement: [
-                  {
-                    "@type": "ListItem",
-                    position: 1,
-                    name: "Início",
-                    item: "https://brinde-gallery.lovable.app/",
-                  },
-                  {
-                    "@type": "ListItem",
-                    position: 2,
-                    name: "Buscar",
-                    item: "https://brinde-gallery.lovable.app/buscar",
-                  },
-                  { "@type": "ListItem", position: 3, name: loaderData.name, item: url },
-                ],
-              }),
+              children: JSON.stringify(
+                breadcrumbJsonLd([
+                  { label: "Buscar", href: "/buscar" },
+                  { label: loaderData.name, item: url },
+                ]),
+              ),
             },
           ]
         : [],

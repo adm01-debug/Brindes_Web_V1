@@ -1,3 +1,4 @@
+import { breadcrumbJsonLd } from "@/components/breadcrumbs";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -53,19 +54,7 @@ export const Route = createFileRoute("/vender")({
       },
       {
         type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            {
-              "@type": "ListItem",
-              position: 1,
-              name: "Início",
-              item: "https://brinde-gallery.lovable.app/",
-            },
-            { "@type": "ListItem", position: 2, name: "Vender", item: URL },
-          ],
-        }),
+        children: JSON.stringify(breadcrumbJsonLd([{ label: "Vender", item: URL }])),
       },
     ],
   }),

@@ -11,6 +11,7 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { requireSupabasePublicEnv } from "@/lib/supabase-env";
 import { FACET_AXIS_HUB } from "@/lib/facets";
 
 export const SITE_URL = "https://brinde-gallery.lovable.app";
@@ -60,7 +61,10 @@ export function urlset(entries: string[], withImages = false): string {
 
 /** Cliente publishable server-side: leituras públicas, sem sessão. */
 export function sitemapSupabase() {
-  return createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+  // Resolvido por `supabase-env`: com `process.env` direto, TODO sitemap saía
+  // vazio em produção, porque aquelas variáveis não existem no runtime.
+  const { url, key } = requireSupabasePublicEnv();
+  return createClient<Database>(url, key, {
     auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
   });
 }
