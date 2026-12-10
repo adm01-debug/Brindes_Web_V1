@@ -33,28 +33,25 @@ jobs:
       - name: Instalar CLI da Vercel
         run: npm install --global vercel@59.5.0
 
-      # `pull` traz as variáveis do projeto (as `VITE_*` públicas do build);
-      # sem ele o build sairia sem URL nem chave do Supabase.
-      - name: Baixar configuração do projeto
+      # `link` grava `.vercel/project.json`, e é dele que o build local tira o
+      # preset do projeto (`tanstack-start-lovable`, saída em `.vercel/output`).
+      # Sem o link explícito o CLI assume preset padrão, procura `dist/` e o
+      # build falha — foi o erro da primeira versão deste workflow.
+      - name: Vincular o projeto
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-        run: vercel pull --yes --environment=production --token "$VERCEL_TOKEN"
+        run: vercel link --yes --project brindes-web-v1 --scope promo-brindes-2027 --token "$VERCEL_TOKEN"
 
-      - name: Build de produção
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-        run: vercel build --prod --token "$VERCEL_TOKEN"
-
+      # Mesmo comando verificado à mão em 10/12/2026: build local (~45 s) e
+      # alias automático em `brindes-web-v1.vercel.app`.
       - name: Publicar
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-        run: vercel deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
+        run: vercel deploy --prod --yes --token "$VERCEL_TOKEN"
 
       - name: Confirmar que a produção está no ar
         run: |

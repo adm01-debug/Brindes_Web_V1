@@ -78,7 +78,7 @@ vercel deploy --prod --yes      # build remoto, ~45 s
 ```
 
 **Automático desde 10/12/2026.** O workflow [`Deploy de produção`](../.github/workflows/deploy-producao.yml)
-roda a cada push na `main` (`pull` → `build` → `deploy --prebuilt`) e termina com um
+roda a cada push na `main` (`link` → `deploy --prod`) e termina com um
 smoke em `/api/public/health`: se o site não estiver servindo com banco ok, o job fica
 vermelho. Congelamento deixa de ser silencioso. Credenciais: segredo `VERCEL_TOKEN` e
 variáveis `VERCEL_ORG_ID`/`VERCEL_PROJECT_ID`. O caminho manual abaixo continua válido
