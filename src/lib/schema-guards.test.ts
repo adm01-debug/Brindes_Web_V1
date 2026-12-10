@@ -96,6 +96,97 @@ describe("guardas de UPDATE nas migrations", () => {
   }
 });
 
+describe("admin_set_user_role / admin_list_user_roles — gestão de papéis", () => {
+  const corpoLista = corpoDaUltimaDefinicao(SQL, "admin_list_user_roles");
+  const corpoSet = corpoDaUltimaDefinicao(SQL, "admin_set_user_role");
+
+  it("admin_list_user_roles só libera quem é admin", () => {
+    expect(corpoLista).toMatch(/has_role\(\s*auth\.uid\(\)\s*,\s*'admin'\s*\)/);
+  });
+
+  it("admin_set_user_role só libera quem é admin", () => {
+    expect(corpoSet).toMatch(/has_role\(\s*auth\.uid\(\)\s*,\s*'admin'\s*\)/);
+  });
+
+  it("admin_set_user_role impede o admin de remover o próprio papel de admin (trava contra lockout)", () => {
+    expect(corpoSet).toMatch(/_role\s*=\s*'admin'\s+AND\s+v_target\s*=\s*auth\.uid\(\)/);
+  });
+
+  it("admin_set_user_role grava em audit_log", () => {
+    expect(corpoSet).toMatch(/INSERT\s+INTO\s+public\.audit_log/i);
+  });
+
+  it("as duas rodam como SECURITY DEFINER com search_path fixo", () => {
+    for (const corpo of [corpoLista, corpoSet]) {
+      expect(corpo).toMatch(/SECURITY\s+DEFINER/i);
+      expect(corpo).toMatch(/SET\s+search_path\s*=\s*public/i);
+    }
+  });
+});
+
+describe("admin_storage_cleanup_queue_stats / admin_facet_counts_state — visibilidade de filas internas", () => {
+  const corpoStorage = corpoDaUltimaDefinicao(SQL, "admin_storage_cleanup_queue_stats");
+  const corpoFacets = corpoDaUltimaDefinicao(SQL, "admin_facet_counts_state");
+
+  it("storage_cleanup_queue e facet_counts_state continuam sem policy para authenticated", () => {
+    expect(SQL).toMatch(
+      /CREATE POLICY "no direct access" ON public\.storage_cleanup_queue\s+FOR ALL TO authenticated USING \(false\)/,
+    );
+    expect(SQL).toMatch(/REVOKE ALL ON public\.facet_counts_state FROM anon, authenticated/);
+  });
+
+  it("as duas RPCs só liberam quem é admin", () => {
+    for (const corpo of [corpoStorage, corpoFacets]) {
+      expect(corpo).toMatch(/has_role\(\s*auth\.uid\(\)\s*,\s*'admin'\s*\)/);
+    }
+  });
+
+  it("as duas rodam como SECURITY DEFINER com search_path fixo", () => {
+    for (const corpo of [corpoStorage, corpoFacets]) {
+      expect(corpo).toMatch(/SECURITY\s+DEFINER/i);
+      expect(corpo).toMatch(/SET\s+search_path\s*=\s*public/i);
+    }
+  });
+});
+
+describe("get_admin_metrics_range / metrics_daily_snapshot — código morto removido", () => {
+  it("get_admin_metrics_range: o DROP vem depois da última CREATE OR REPLACE", () => {
+    const criado = SQL.lastIndexOf("CREATE OR REPLACE FUNCTION public.get_admin_metrics_range");
+    const apagado = SQL.lastIndexOf(
+      "DROP FUNCTION IF EXISTS public.get_admin_metrics_range(date, date)",
+    );
+    expect(criado, "função não foi criada em nenhuma migration").toBeGreaterThan(-1);
+    expect(
+      apagado,
+      "DROP FUNCTION não encontrado — remova a função órfã numa migration",
+    ).toBeGreaterThan(-1);
+    expect(apagado).toBeGreaterThan(criado);
+  });
+
+  it("metrics_daily_snapshot(date): o DROP vem depois da última CREATE OR REPLACE", () => {
+    const criado = SQL.lastIndexOf(
+      "CREATE OR REPLACE FUNCTION public.metrics_daily_snapshot(_day DATE",
+    );
+    const apagado = SQL.lastIndexOf("DROP FUNCTION IF EXISTS public.metrics_daily_snapshot(date)");
+    expect(criado, "função não foi criada em nenhuma migration").toBeGreaterThan(-1);
+    expect(
+      apagado,
+      "DROP FUNCTION não encontrado — remova a função órfã numa migration",
+    ).toBeGreaterThan(-1);
+    expect(apagado).toBeGreaterThan(criado);
+  });
+
+  it("job metrics-daily-snapshot: o unschedule vem depois do último schedule", () => {
+    const agendado = SQL.lastIndexOf("'metrics-daily-snapshot',");
+    const desagendado = SQL.lastIndexOf(
+      "WHERE jobname = 'metrics-daily-snapshot';\n  IF v_jobid IS NOT NULL THEN PERFORM cron.unschedule(v_jobid); END IF;",
+    );
+    expect(agendado, "job não foi agendado em nenhuma migration").toBeGreaterThan(-1);
+    expect(desagendado, "unschedule condicional não encontrado").toBeGreaterThan(-1);
+    expect(desagendado).toBeGreaterThan(agendado);
+  });
+});
+
 describe("handle_new_user — geração do slug da empresa", () => {
   const corpo = corpoDaUltimaDefinicao(SQL, "handle_new_user");
 

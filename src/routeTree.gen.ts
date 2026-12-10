@@ -76,6 +76,7 @@ import { Route as AuthenticatedPainelAdminEmpresasRouteImport } from './routes/_
 import { Route as AuthenticatedPainelAdminKitsRouteImport } from './routes/_authenticated/painel.admin.kits'
 import { Route as AuthenticatedPainelAdminObservabilidadeRouteImport } from './routes/_authenticated/painel.admin.observabilidade'
 import { Route as AuthenticatedPainelAdminProdutosRouteImport } from './routes/_authenticated/painel.admin.produtos'
+import { Route as AuthenticatedPainelAdminUsuariosRouteImport } from './routes/_authenticated/painel.admin.usuarios'
 import { Route as AuthenticatedPainelMensagensIndexRouteImport } from './routes/_authenticated/painel.mensagens.index'
 import { Route as AuthenticatedPainelMensagensIdRouteImport } from './routes/_authenticated/painel.mensagens.$id'
 import { Route as AuthenticatedPainelProdutosIndexRouteImport } from './routes/_authenticated/painel.produtos.index'
@@ -436,6 +437,12 @@ const AuthenticatedPainelAdminProdutosRoute =
     path: '/admin/produtos',
     getParentRoute: () => AuthenticatedPainelRoute,
   } as any)
+const AuthenticatedPainelAdminUsuariosRoute =
+  AuthenticatedPainelAdminUsuariosRouteImport.update({
+    id: '/admin/usuarios',
+    path: '/admin/usuarios',
+    getParentRoute: () => AuthenticatedPainelRoute,
+  } as any)
 const AuthenticatedPainelMensagensIndexRoute =
   AuthenticatedPainelMensagensIndexRouteImport.update({
     id: '/mensagens/',
@@ -564,6 +571,7 @@ export interface FileRoutesByFullPath {
   '/painel/admin/kits': typeof AuthenticatedPainelAdminKitsRoute
   '/painel/admin/observabilidade': typeof AuthenticatedPainelAdminObservabilidadeRoute
   '/painel/admin/produtos': typeof AuthenticatedPainelAdminProdutosRoute
+  '/painel/admin/usuarios': typeof AuthenticatedPainelAdminUsuariosRoute
   '/painel/mensagens/$id': typeof AuthenticatedPainelMensagensIdRoute
   '/painel/produtos/novo': typeof AuthenticatedPainelProdutosNovoRoute
   '/api/public/hooks/csp-report': typeof ApiPublicHooksCspReportRoute
@@ -641,6 +649,7 @@ export interface FileRoutesByTo {
   '/painel/admin/kits': typeof AuthenticatedPainelAdminKitsRoute
   '/painel/admin/observabilidade': typeof AuthenticatedPainelAdminObservabilidadeRoute
   '/painel/admin/produtos': typeof AuthenticatedPainelAdminProdutosRoute
+  '/painel/admin/usuarios': typeof AuthenticatedPainelAdminUsuariosRoute
   '/painel/mensagens/$id': typeof AuthenticatedPainelMensagensIdRoute
   '/painel/produtos/novo': typeof AuthenticatedPainelProdutosNovoRoute
   '/api/public/hooks/csp-report': typeof ApiPublicHooksCspReportRoute
@@ -722,6 +731,7 @@ export interface FileRoutesById {
   '/_authenticated/painel/admin/kits': typeof AuthenticatedPainelAdminKitsRoute
   '/_authenticated/painel/admin/observabilidade': typeof AuthenticatedPainelAdminObservabilidadeRoute
   '/_authenticated/painel/admin/produtos': typeof AuthenticatedPainelAdminProdutosRoute
+  '/_authenticated/painel/admin/usuarios': typeof AuthenticatedPainelAdminUsuariosRoute
   '/_authenticated/painel/mensagens/$id': typeof AuthenticatedPainelMensagensIdRoute
   '/_authenticated/painel/produtos/novo': typeof AuthenticatedPainelProdutosNovoRoute
   '/api/public/hooks/csp-report': typeof ApiPublicHooksCspReportRoute
@@ -803,6 +813,7 @@ export interface FileRouteTypes {
     | '/painel/admin/kits'
     | '/painel/admin/observabilidade'
     | '/painel/admin/produtos'
+    | '/painel/admin/usuarios'
     | '/painel/mensagens/$id'
     | '/painel/produtos/novo'
     | '/api/public/hooks/csp-report'
@@ -880,6 +891,7 @@ export interface FileRouteTypes {
     | '/painel/admin/kits'
     | '/painel/admin/observabilidade'
     | '/painel/admin/produtos'
+    | '/painel/admin/usuarios'
     | '/painel/mensagens/$id'
     | '/painel/produtos/novo'
     | '/api/public/hooks/csp-report'
@@ -960,6 +972,7 @@ export interface FileRouteTypes {
     | '/_authenticated/painel/admin/kits'
     | '/_authenticated/painel/admin/observabilidade'
     | '/_authenticated/painel/admin/produtos'
+    | '/_authenticated/painel/admin/usuarios'
     | '/_authenticated/painel/mensagens/$id'
     | '/_authenticated/painel/produtos/novo'
     | '/api/public/hooks/csp-report'
@@ -1507,6 +1520,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelAdminProdutosRouteImport
       parentRoute: typeof AuthenticatedPainelRoute
     }
+    '/_authenticated/painel/admin/usuarios': {
+      id: '/_authenticated/painel/admin/usuarios'
+      path: '/admin/usuarios'
+      fullPath: '/painel/admin/usuarios'
+      preLoaderRoute: typeof AuthenticatedPainelAdminUsuariosRouteImport
+      parentRoute: typeof AuthenticatedPainelRoute
+    }
     '/_authenticated/painel/mensagens/': {
       id: '/_authenticated/painel/mensagens/'
       path: '/mensagens'
@@ -1598,6 +1618,7 @@ interface AuthenticatedPainelRouteChildren {
   AuthenticatedPainelAdminKitsRoute: typeof AuthenticatedPainelAdminKitsRoute
   AuthenticatedPainelAdminObservabilidadeRoute: typeof AuthenticatedPainelAdminObservabilidadeRoute
   AuthenticatedPainelAdminProdutosRoute: typeof AuthenticatedPainelAdminProdutosRoute
+  AuthenticatedPainelAdminUsuariosRoute: typeof AuthenticatedPainelAdminUsuariosRoute
   AuthenticatedPainelMensagensIdRoute: typeof AuthenticatedPainelMensagensIdRoute
   AuthenticatedPainelProdutosNovoRoute: typeof AuthenticatedPainelProdutosNovoRoute
   AuthenticatedPainelAdminIndexRoute: typeof AuthenticatedPainelAdminIndexRoute
@@ -1620,6 +1641,7 @@ const AuthenticatedPainelRouteChildren: AuthenticatedPainelRouteChildren = {
   AuthenticatedPainelAdminObservabilidadeRoute:
     AuthenticatedPainelAdminObservabilidadeRoute,
   AuthenticatedPainelAdminProdutosRoute: AuthenticatedPainelAdminProdutosRoute,
+  AuthenticatedPainelAdminUsuariosRoute: AuthenticatedPainelAdminUsuariosRoute,
   AuthenticatedPainelMensagensIdRoute: AuthenticatedPainelMensagensIdRoute,
   AuthenticatedPainelProdutosNovoRoute: AuthenticatedPainelProdutosNovoRoute,
   AuthenticatedPainelAdminIndexRoute: AuthenticatedPainelAdminIndexRoute,

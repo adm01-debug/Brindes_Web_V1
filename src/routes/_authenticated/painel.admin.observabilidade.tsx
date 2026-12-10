@@ -38,6 +38,7 @@ import {
   Clock,
   Gauge,
   AlertTriangle,
+  ListTree,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -178,6 +179,9 @@ function ObservabilidadePage() {
           <TabsTrigger value="security">
             <ShieldAlert className="mr-2 h-4 w-4" /> Eventos de segurança
           </TabsTrigger>
+          <TabsTrigger value="filas">
+            <ListTree className="mr-2 h-4 w-4" /> Filas internas
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="queries" className="mt-4">
           <SlowQueriesPanel />
@@ -190,6 +194,9 @@ function ObservabilidadePage() {
         </TabsContent>
         <TabsContent value="security" className="mt-4">
           <SecurityEventsPanel />
+        </TabsContent>
+        <TabsContent value="filas" className="mt-4">
+          <FilasInternasPanel />
         </TabsContent>
       </Tabs>
     </div>
@@ -712,5 +719,123 @@ function WebVitalsPanel() {
         )}
       </CardContent>
     </Card>
+  );
+}
+
+type StorageCleanupStats = {
+  pending: number;
+  stuck: number;
+  oldest_next_attempt: string | null;
+};
+
+type FacetCountsState = {
+  dirty: boolean;
+  last_refreshed_at: string | null;
+  updated_at: string;
+};
+
+/**
+ * `storage_cleanup_queue` e `facet_counts_state` não têm nenhuma policy que
+ * libere `authenticated` — nem o admin lê a tabela direto. Essas duas RPCs
+ * (`admin_storage_cleanup_queue_stats`, `admin_facet_counts_state`) são o
+ * único jeito de ver o estado dessas duas filas internas, mesmo padrão de
+ * `get_slow_queries`/`get_cron_problems`.
+ */
+function FilasInternasPanel() {
+  const { data: storage, isLoading: storageLoading } = useQuery({
+    queryKey: ["admin-storage-cleanup-stats"],
+    queryFn: async (): Promise<StorageCleanupStats | null> => {
+      const { data, error } = await supabase.rpc("admin_storage_cleanup_queue_stats");
+      if (error) throw error;
+      return (data?.[0] ?? null) as StorageCleanupStats | null;
+    },
+    refetchInterval: 60_000,
+  });
+
+  const { data: facets, isLoading: facetsLoading } = useQuery({
+    queryKey: ["admin-facet-counts-state"],
+    queryFn: async (): Promise<FacetCountsState | null> => {
+      const { data, error } = await supabase.rpc("admin_facet_counts_state");
+      if (error) throw error;
+      return (data?.[0] ?? null) as FacetCountsState | null;
+    },
+    refetchInterval: 60_000,
+  });
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Fila de limpeza do Storage</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {storageLoading ? (
+            <p className="text-sm text-muted-foreground">Carregando…</p>
+          ) : !storage ? (
+            <p className="text-sm text-muted-foreground">Sem dados.</p>
+          ) : (
+            <>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Arquivos aguardando remoção</span>
+                <span className="font-medium tabular-nums">{storage.pending}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Travados (10+ tentativas)</span>
+                <Badge variant={storage.stuck > 0 ? "destructive" : "secondary"}>
+                  {storage.stuck}
+                </Badge>
+              </div>
+              {storage.oldest_next_attempt && (
+                <p className="text-xs text-muted-foreground">
+                  Mais antigo aguarda desde{" "}
+                  {formatDistanceToNow(new Date(storage.oldest_next_attempt), {
+                    addSuffix: true,
+                    locale: ptBR,
+                  })}
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Processada pelo job <code>storage-cleanup-worker</code> a cada 5 min.
+              </p>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Cache de contagem de facetas</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {facetsLoading ? (
+            <p className="text-sm text-muted-foreground">Carregando…</p>
+          ) : !facets ? (
+            <p className="text-sm text-muted-foreground">Sem dados.</p>
+          ) : (
+            <>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Estado</span>
+                <Badge variant={facets.dirty ? "secondary" : "default"}>
+                  {facets.dirty ? "Pendente de atualização" : "Atualizado"}
+                </Badge>
+              </div>
+              {facets.last_refreshed_at && (
+                <p className="text-xs text-muted-foreground">
+                  Última atualização{" "}
+                  {formatDistanceToNow(new Date(facets.last_refreshed_at), {
+                    addSuffix: true,
+                    locale: ptBR,
+                  })}
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Recalculada pelo job <code>refresh-facet-term-counts</code> a cada 2 min, só quando
+                "Pendente".
+              </p>
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 }
