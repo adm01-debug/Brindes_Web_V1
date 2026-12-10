@@ -329,3 +329,46 @@ via Management API, cruzado com `grep` em `src/` e `supabase/`.
   (`supabase db push` ou SQL Editor do dashboard) quando a credencial voltar.
   A migration, por ser só `CREATE INDEX IF NOT EXISTS`, é 100% aditiva: pode
   ser aplicada em qualquer momento sem risco de regressão.
+
+## Atualização de 10/12/2026 (tarde): token corrigido, 4 migrations aplicadas e verificadas ao vivo
+
+- **Causa raiz do `Invalid access token`**: não era um token quebrado — era um
+  token de outro projeto. O segredo salvo no ambiente desta sessão para
+  `api.supabase.com` chamava-se "Supabase Management API (VISÃO)": emitido
+  para o projeto VISÃO, sem acesso ao projeto real deste repositório
+  (`styrwgbaiexckidrmnha`, confirmado em `supabase/config.toml` e
+  `VITE_SUPABASE_URL`). Confirmado comparando `get_environment` (segredo
+  "VISÃO" no ambiente "Default") contra o ambiente dedicado
+  `brindes-web-v1` (salvo para este repositório, mas sem nenhum segredo
+  configurado). Corrigido pedindo, via `request_credential`, um token com
+  acesso ao projeto correto — dono forneceu, `dbq.sh "select 1"` passou a
+  responder `ok`.
+- **As 4 migrations pendentes foram aplicadas em produção e verificadas ao
+  vivo** (15 checagens, todas `True`): os 8 índices de FK
+  (`20261210090000`), as RPCs `admin_list_user_roles`/`admin_set_user_role`
+  (`20261210100000`, UI em `painel.admin.usuarios.tsx` no PR #53), as RPCs
+  `admin_storage_cleanup_queue_stats`/`admin_facet_counts_state`
+  (`20261210110000`, UI em `painel.admin.observabilidade.tsx` no PR #53), e a
+  remoção de `get_admin_metrics_range`/`metrics_daily_snapshot` + desagenda
+  do cron `metrics-daily-snapshot` (`20261210120000`) — essa última migration
+  revisa a decisão anterior ("mantido como está") registrada acima: a sessão
+  que criou o PR #53 decidiu apagar o código morto por ser zero-risco
+  (`REVOKE`d de `anon`, confirmado sem chamador), decisão que prevalece sobre
+  a anotação antiga.
+- **Nova varredura de órfãos, agora 100% ao vivo** (não mais só grep
+  estático): 83 funções próprias, 33 tabelas, todas as 33 com RLS habilitado
+  e pelo menos 1 policy. Cruzando contra `.rpc()` em `src/`, gatilhos
+  (`pg_trigger`) e `cron.job`, só 5 ficaram sem caminho nesta branch —
+  `admin_facet_counts_state`, `admin_list_user_roles`, `admin_set_user_role`,
+  `admin_storage_cleanup_queue_stats` e a tabela `facet_counts_state`: todas
+  explicadas pela UI que as consome existir no PR #53
+  (`claude/admin-gestao-papeis-261210`), ainda não mesclado nesta branch.
+  `plan_rank` também apareceu sem chamador direto em `src/`: é helper interno
+  chamado de dentro do corpo SQL de `search_companies` (ORDER BY), confirmado
+  em `20261206120100_featured_until_ordenacao.sql`. **Nenhuma função ou
+  tabela órfã de fato** — zero gaps reais.
+- **Merge dos PR #52 e #53 permanece bloqueado** pelo classificador de
+  segurança do próprio Claude Code (ação destrutiva/não solicitada via
+  `gh api .../merge`), não por falta de autorização do dono nem por CI: os
+  dois estão `mergeable:true`, CI verde. Requer clique manual do dono no
+  GitHub.
