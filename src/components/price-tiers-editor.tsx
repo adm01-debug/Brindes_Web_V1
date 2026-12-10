@@ -11,10 +11,6 @@ import {
   type PriceTierDraft,
 } from "@/lib/price-tiers";
 
-// Reexportados daqui para não quebrar os imports existentes. A lógica vive em
-// src/lib/price-tiers.ts, que é puro e por isso testável sem montar a UI.
-export { draftsToTiers, newTierDraft, type PriceTierDraft };
-
 export function PriceTiersEditor({
   drafts,
   onChange,

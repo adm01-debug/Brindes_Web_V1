@@ -1,4 +1,3 @@
-import { SITE_URL } from "@/lib/site-url";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Home } from "lucide-react";
 import { Fragment } from "react";
@@ -48,19 +47,4 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
       </ol>
     </nav>
   );
-}
-
-/** Gera o JSON-LD BreadcrumbList para uso em `head().scripts`. */
-export function breadcrumbJsonLd(items: BreadcrumbItem[]) {
-  const all = [{ label: "Início", href: "/" }, ...items];
-  return {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: all.map((it, i) => ({
-      "@type": "ListItem",
-      position: i + 1,
-      name: it.label,
-      ...(it.href ? { item: `${SITE_URL}${it.href}` } : {}),
-    })),
-  };
 }

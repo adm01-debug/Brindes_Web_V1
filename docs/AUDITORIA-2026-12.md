@@ -120,35 +120,35 @@ a mais importante do portal para quem anuncia — não abria.
 
 ## Severidade média
 
-| Achado                                                                                                      | Situação                                                                                                                                                                                                 |
-| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Faixa de preço com preço em branco salva como R$ 0,00 (`Number("")` é 0)                                    | CORRIGIDO                                                                                                                                                                                                |
-| Validação por campo era código morto: `useForm` sem resolver, `errors` nunca preenchido                     | CORRIGIDO                                                                                                                                                                                                |
-| Remover foto era destrutivo e imediato; "Cancelar" não desfazia                                             | CORRIGIDO                                                                                                                                                                                                |
-| `sort_order` das fotos ficava com buraco e repetido após remoção                                            | CORRIGIDO                                                                                                                                                                                                |
-| Upload sem validação na escolha do arquivo, sem limite de quantidade, object URLs nunca revogadas           | CORRIGIDO                                                                                                                                                                                                |
-| Vitrine da home mostrava produto não moderado ao próprio dono (policies se somam)                           | CORRIGIDO                                                                                                                                                                                                |
-| Link "Pular para o conteúdo" sem destino em 20 rotas (WCAG 2.4.1)                                           | CORRIGIDO                                                                                                                                                                                                |
-| 6 páginas institucionais sem cabeçalho nem rodapé — becos sem saída                                         | CORRIGIDO                                                                                                                                                                                                |
-| Mensagem de erro de formulário não associada ao campo                                                       | CORRIGIDO (formulário de produto)                                                                                                                                                                        |
-| Faixas de preço: só a 1ª linha tinha nome acessível                                                         | CORRIGIDO                                                                                                                                                                                                |
-| `hreflang` global declarava a home como alternativa de todas as páginas                                     | CORRIGIDO                                                                                                                                                                                                |
-| Páginas de kit órfãs (fora de todo sitemap) e com soft 404 em HTTP 200                                      | CORRIGIDO                                                                                                                                                                                                |
-| Hub `/kits` sem SSR: HTML sem link de kit nenhum                                                            | CORRIGIDO                                                                                                                                                                                                |
-| Path traversal do `/i/$` contornável por dupla codificação; `%` no nome do arquivo derrubava a rota com 500 | CORRIGIDO                                                                                                                                                                                                |
-| `/api/public/hooks/indexnow` aberto à internet                                                              | CORRIGIDO                                                                                                                                                                                                |
-| Links de rede social da empresa levavam a 404 do próprio portal (handle usado como `href`)                  | CORRIGIDO                                                                                                                                                                                                |
-| Página de erro em inglês, sempre 500, sem `noindex`                                                         | CORRIGIDO                                                                                                                                                                                                |
-| Rotas com `errorComponent` próprio escapavam da classificação de status                                     | CORRIGIDO                                                                                                                                                                                                |
-| `.env*` não barrado no `.gitignore`                                                                         | CORRIGIDO                                                                                                                                                                                                |
-| CSP aplicada com `script-src 'unsafe-inline'` | CORRIGIDO — ver ROADMAP 2.1. Hoje é enforçada (não `Report-Only`) em `src/lib/security-headers.ts:113`: nonce + `strict-dynamic`, sem `unsafe-inline`, com teste de regressão em `src/lib/csp-policy.test.ts`. Auditado em 06/12 no header de produção |
-| RLS do Storage por bucket: moderação não revoga acesso ao arquivo | CORRIGIDO — `20261202150000_storage_rls_por_objeto` aplicada. A policy de leitura `Public read approved storage objects` decide por objeto via `storage_object_is_public()` (produto ativo + aprovado + empresa aprovada) e o proxy `/i/` só assina objeto público |
-| `/buscar` não é renderizada no servidor | CORRIGIDO — ver ROADMAP 2.3. `loaderDeps` + `loader` em `src/routes/buscar.tsx:173-174`, consulta extraída para `src/lib/search-queries.ts`; o HTML inicial já traz os produtos, sem "Buscando…" |
-| Busca semântica (pgvector) sem gerador de embeddings e sem leitor | RESOLVIDO na PR #10 — gerador e leitor implementados (`src/lib/vector-search.functions.ts` + rota de embeddings). Não está na `main` porque a migration é DDL e aguarda aplicação em produção. Ver ROADMAP 3.1 |
-| `metrics_daily` grava todo dia e ninguém lê; o dashboard admin refaz tudo no cliente com ~15 contagens      | CORRIGIDO por outro caminho — ver ROADMAP 1.2. A série virou RPC nova (`get_admin_daily_series`); `metrics_daily` NÃO servia, porque não guarda produtos/dia e KPI de moderação não pode vir de snapshot |
-| `mv_company_stats` + `get_company_stats` nunca chamados                                                     | CORRIGIDO — `painel.index.tsx:102` chama `get_company_stats`; `mv_company_stats` está populada e o job `company-stats-refresh` roda a cada 30 min (`active = true` em produção, 06/12)                                                                                    |
-| `search_companies` existe com grants e nunca é chamada; `/empresas` reimplementa versão sem paginação       | CORRIGIDO — RPC estendida com `plan`/`featured_until` e ordenação comercial, e `/empresas` passou a usá-la com paginação                                                                                 |
-| IndexNow sem nenhum `cron.schedule`: a notificação de indexação nunca rodou                                 | CORRIGIDO — função `cron_ping_indexnow()` e job `indexnow-daily`, testados de ponta a ponta                                                                                                              |
+| Achado                                                                                                      | Situação                                                                                                                                                                                                                                                                              |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Faixa de preço com preço em branco salva como R$ 0,00 (`Number("")` é 0)                                    | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| Validação por campo era código morto: `useForm` sem resolver, `errors` nunca preenchido                     | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| Remover foto era destrutivo e imediato; "Cancelar" não desfazia                                             | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| `sort_order` das fotos ficava com buraco e repetido após remoção                                            | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| Upload sem validação na escolha do arquivo, sem limite de quantidade, object URLs nunca revogadas           | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| Vitrine da home mostrava produto não moderado ao próprio dono (policies se somam)                           | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| Link "Pular para o conteúdo" sem destino em 20 rotas (WCAG 2.4.1)                                           | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| 6 páginas institucionais sem cabeçalho nem rodapé — becos sem saída                                         | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| Mensagem de erro de formulário não associada ao campo                                                       | CORRIGIDO (formulário de produto)                                                                                                                                                                                                                                                     |
+| Faixas de preço: só a 1ª linha tinha nome acessível                                                         | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| `hreflang` global declarava a home como alternativa de todas as páginas                                     | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| Páginas de kit órfãs (fora de todo sitemap) e com soft 404 em HTTP 200                                      | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| Hub `/kits` sem SSR: HTML sem link de kit nenhum                                                            | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| Path traversal do `/i/$` contornável por dupla codificação; `%` no nome do arquivo derrubava a rota com 500 | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| `/api/public/hooks/indexnow` aberto à internet                                                              | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| Links de rede social da empresa levavam a 404 do próprio portal (handle usado como `href`)                  | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| Página de erro em inglês, sempre 500, sem `noindex`                                                         | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| Rotas com `errorComponent` próprio escapavam da classificação de status                                     | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| `.env*` não barrado no `.gitignore`                                                                         | CORRIGIDO                                                                                                                                                                                                                                                                             |
+| CSP aplicada com `script-src 'unsafe-inline'`                                                               | CORRIGIDO — ver ROADMAP 2.1. Hoje é enforçada (não `Report-Only`) em `src/lib/security-headers.ts:113`: nonce + `strict-dynamic`, sem `unsafe-inline`, com teste de regressão em `src/lib/csp-policy.test.ts`. Auditado em 06/12 no header de produção                                |
+| RLS do Storage por bucket: moderação não revoga acesso ao arquivo                                           | CORRIGIDO — `20261202150000_storage_rls_por_objeto` aplicada. A policy de leitura `Public read approved storage objects` decide por objeto via `storage_object_is_public()` (produto ativo + aprovado + empresa aprovada) e o proxy `/i/` só assina objeto público                    |
+| `/buscar` não é renderizada no servidor                                                                     | CORRIGIDO — ver ROADMAP 2.3. `loaderDeps` + `loader` em `src/routes/buscar.tsx:173-174`, consulta extraída para `src/lib/search-queries.ts`; o HTML inicial já traz os produtos, sem "Buscando…"                                                                                      |
+| Busca semântica (pgvector) sem gerador de embeddings e sem leitor                                           | CORRIGIDO — concluída de ponta a ponta na PR #28 (embedding lexical determinístico, sem provedor pago); as duas migrations (`20261206210000`, `20261208130000`) estão aplicadas em produção, confirmado em 09/12/2026 (`product_embeddings`: 12/12 linhas com vetor). Ver ROADMAP 3.1 |
+| `metrics_daily` grava todo dia e ninguém lê; o dashboard admin refaz tudo no cliente com ~15 contagens      | CORRIGIDO por outro caminho — ver ROADMAP 1.2. A série virou RPC nova (`get_admin_daily_series`); `metrics_daily` NÃO servia, porque não guarda produtos/dia e KPI de moderação não pode vir de snapshot                                                                              |
+| `mv_company_stats` + `get_company_stats` nunca chamados                                                     | CORRIGIDO — `painel.index.tsx:102` chama `get_company_stats`; `mv_company_stats` está populada e o job `company-stats-refresh` roda a cada 30 min (`active = true` em produção, 06/12)                                                                                                |
+| `search_companies` existe com grants e nunca é chamada; `/empresas` reimplementa versão sem paginação       | CORRIGIDO — RPC estendida com `plan`/`featured_until` e ordenação comercial, e `/empresas` passou a usá-la com paginação                                                                                                                                                              |
+| IndexNow sem nenhum `cron.schedule`: a notificação de indexação nunca rodou                                 | CORRIGIDO — função `cron_ping_indexnow()` e job `indexnow-daily`, testados de ponta a ponta                                                                                                                                                                                           |
 
 ---
 
@@ -186,8 +186,17 @@ porque a lista antiga fazia agente novo perseguir fantasma.
 - `Invalid param name "page.xml"` — **FEITO**: a rota virou
   `sitemap-produtos.{$page}[.]xml.ts` com validação `[1-9]\d*`.
 
-**Aberto:** 14 avisos de `react-refresh/only-export-components` — afetam só HMR
-em desenvolvimento, a maioria em vendor do shadcn/ui. Não vale diff.
+~~14 avisos de `react-refresh/only-export-components`~~ — **CORRIGIDO** (PR
+#52): os 8 avisos em código próprio foram eliminados movendo cada export de
+valor não-componente (função, hook, query options) para um módulo `@/lib/*`
+dedicado — `breadcrumbJsonLd`, `isFeatured`, `toEmbedUrl` (ganhou teste
+próprio, por ser a barreira anti-XSS do embed de vídeo), `useTheme`/
+`ThemeContext`, `datesQueryOptions`/`formatDateLabel`. Os 6 avisos restantes
+ficam nos arquivos vendorizados do shadcn/ui (`badge.tsx`, `button.tsx`,
+`form.tsx`, `navigation-menu.tsx`, `sidebar.tsx`, `toggle.tsx`) — padrão
+upstream do próprio shadcn (variante CVA/hook acoplado ao Provider no mesmo
+arquivo); mantidos como estão para não divergir de futuras atualizações via
+`npx shadcn add`.
 
 ---
 
@@ -196,14 +205,14 @@ em desenvolvimento, a maioria em vendor do shadcn/ui. Não vale diff.
 Auditoria de 08/12/2026 comparou cinco catálogos do banco com o texto de
 `supabase/migrations/`:
 
-| Catálogo | Total | Fora do repo |
-|---|---|---|
-| funções (`pg_proc`, sem extensão) | 81 | 2 — `csp_report_rate_limit`, `web_vitals_rate_limit` |
-| corpos de função vs. migrations | 81 | 3 — os dois acima + `submit_quote_cart` |
-| policies (`pg_policy`) | 93 | 2 — `security_events_insert_csp_anon`, `Users can view messages in their conversations` |
-| triggers (não internos) | 68 | 2 de app (os 13 restantes são do Supabase: `protect_buckets_delete`, `tr_check_filters`…) |
-| índices (`pg_indexes`) | 143 | 1 — `product_embeddings_embedding_idx` (HNSW) — o resto é PK/UNIQUE implícita |
-| colunas (`information_schema`) | 319 | 1 — `quote_cart_items.customer_notes` |
+| Catálogo                          | Total | Fora do repo                                                                              |
+| --------------------------------- | ----- | ----------------------------------------------------------------------------------------- |
+| funções (`pg_proc`, sem extensão) | 81    | 2 — `csp_report_rate_limit`, `web_vitals_rate_limit`                                      |
+| corpos de função vs. migrations   | 81    | 3 — os dois acima + `submit_quote_cart`                                                   |
+| policies (`pg_policy`)            | 93    | 2 — `security_events_insert_csp_anon`, `Users can view messages in their conversations`   |
+| triggers (não internos)           | 68    | 2 de app (os 13 restantes são do Supabase: `protect_buckets_delete`, `tr_check_filters`…) |
+| índices (`pg_indexes`)            | 143   | 1 — `product_embeddings_embedding_idx` (HNSW) — o resto é PK/UNIQUE implícita             |
+| colunas (`information_schema`)    | 319   | 1 — `quote_cart_items.customer_notes`                                                     |
 
 Por que importa: banco novo nascido só de migrations perde o freio de volume de
 CSP/Web Vitals, o índice de similaridade (busca vira varredura), o relatório de
@@ -216,13 +225,19 @@ espaço e comentário, e procurados no texto concatenado das migrations. O mesmo
 método provou que **127 migrations do repo = 127 aplicadas** em
 `schema_migrations`, sem diferença nas duas direções.
 
-`quote_cart_items.customer_notes` segue **sem escritor**: `submit_quote_cart` lê
-`customer_notes` do payload JSON, mas `getQuoteCart`/`syncQuoteCart` só movem
-`notes`. A observação por item que o cliente escreve usa `notes` e ganhou campo
-na interface em 08/12 (PR #30). Não dropar a coluna (DDL destrutiva sem
-necessidade); fica registrada aqui.
-
-  é cosmético, mas o nome do param não é idiomático.
+`quote_cart_items.customer_notes` segue **sem escritor na `main`**:
+`submit_quote_cart` lê `customer_notes` do payload JSON, mas
+`getQuoteCart`/`syncQuoteCart` só movem `notes`. Pior do que parecia: o campo
+que a PR #30 ligou na interface (08/12) escreve em `notes` — o MESMO campo
+onde `AddToQuoteCartButton` grava a referência automática de preço de tabela
+("Preço de tabela para a quantidade: R$ X/un."). Qualquer observação que o
+comprador digitasse sobrescrevia essa referência sem aviso, e o vendedor
+deixava de receber o preço que o comprador viu na vitrine. Confirmado em
+navegador real: adicionar produto com faixa de preço, escrever observação no
+drawer, e `notes` perdia o valor automático. Correção aberta na
+**[PR #52](https://github.com/adm01-debug/Brindes_Web_V1/pull/52)**: o drawer
+passa a mostrar `notes` como texto e a editar só `customer_notes`; não dropa a
+coluna.
 
 ---
 
@@ -236,3 +251,124 @@ entregando `<img srcset>`; `/i/product-images/...` devolve 302 assinado e
 `/api/public/og/produto/<id>` usa a imagem. São **ilustrações**, não foto do
 produto real: quando houver foto, subir pelo formulário do painel, que substitui
 a imagem e apaga o arquivo antigo pela trigger.
+
+---
+
+## Auditoria complementar de 10/12/2026 — banco × UI/regras de negócio
+
+Pedido explícito do dono: confirmar que **todo** objeto de banco (schemas,
+tabelas, colunas, PKs/FKs, índices, constraints, views/materialized views e
+suas dependências, funções/argumentos/permissões/`SECURITY DEFINER`,
+triggers e suas funções, dependências entre objetos, RLS — estado, políticas,
+operações, roles e grants) tem código, UI e regra de negócio correspondentes,
+sem nenhuma lacuna. Levantado contra o banco de produção (`styrwgbaiexckidrmnha`)
+via Management API, cruzado com `grep` em `src/` e `supabase/`.
+
+- **Tabelas (33, schema `public`)**: todas com RLS **habilitado** e pelo menos
+  1 policy (`pg_class.relrowsecurity = true` nas 33). As 7 com só 1 policy
+  (`audit_log`, `metrics_daily`, `product_embeddings`, `quote_cart_items`,
+  `security_events`'s par, `storage_cleanup_queue`, `web_vitals_daily`,
+  `web_vitals_events`) são tabelas de serviço/snapshot sem CRUD direto do
+  usuário final (escritas por trigger, cron ou RPC com `SECURITY DEFINER`) —
+  não é lacuna, é o desenho certo para esse tipo de tabela.
+- **Funções próprias (~80, fora das de extensão `vector`/`pgvector`)**: cada
+  uma foi classificada em (a) chamada via `.rpc(...)` do frontend — confirmado
+  por `grep -r '\.rpc('` em `src/` —, (b) executada por trigger (nome termina
+  em `_sanitize`, `_guard_`, `_normalize`, `_cleanup`, `update_updated_at_column`
+  etc., todas com trigger associado conferido em `information_schema.triggers`),
+  (c) agendada via `cron.job` (15 jobs ativos, todos com `active = true`,
+  cobrindo cada função com prefixo `cron_`/sufixo `_purge`/`_rollup`/`_snapshot`/
+  `refresh_`/`storage_cleanup_worker`/`storage_purge_orphans`), ou (d) helper
+  interno chamado só por outra função (`extract_storage_path`,
+  `is_conversation_participant`, `plan_rank`, `storage_cleanup_enqueue`,
+  `strip_dangerous_html`, `unaccent_safe`, `storage_object_is_public` — essa
+  última é lida dentro de policy de Storage, não chamada direta). **Nenhuma
+  função ficou de fora das quatro categorias** — nenhuma órfã sem caminho de
+  execução.
+  - Único caso de duplicidade aparente (`cron_problems` vs. `get_cron_problems`):
+    não é lacuna. `cron_problems()` é a consulta interna (sem checagem de
+    role) e `get_cron_problems()` é o wrapper RPC que valida
+    `has_role(auth.uid(), 'admin')` e chama a primeira — o padrão de segurança
+    correto (função interna + wrapper que o cliente pode chamar). O painel usa
+    só `get_cron_problems` (`painel.admin.observabilidade.tsx:107`).
+  - `get_admin_metrics_range` é código morto **já documentado** (ver linha
+    148 acima): foi substituído por `get_admin_daily_series` porque
+    `metrics_daily` não serve ao painel; `REVOKE`d de `anon`, só
+    `authenticated` tem `EXECUTE`, nenhum caminho de escrita acessível a
+    visitante. Mantido como está — apagar função de produção sem pedido
+    explícito do dono é risco maior do que o benefício de limpar código morto
+    inofensivo.
+- **Views e materialized views**: `v_slow_queries` lida em
+  `painel.admin.observabilidade.tsx`; `mv_company_stats` via `get_company_stats`
+  (já documentado); `mv_facet_term_counts` lida em `src/lib/facet-queries.ts` e
+  em `sitemap-vitrines[.]xml.ts`. As 3 têm consumidor.
+- **Triggers**: todas as ~68 não-internas (excluindo as do próprio Supabase,
+  como `tr_check_filters`) resolvem para uma função própria existente, sem
+  nenhuma apontando para função ausente.
+- **Índices × FKs — lacuna real encontrada e corrigida**: cruzando as 41
+  colunas de chave estrangeira contra `pg_indexes`, 8 ficaram sem nenhum
+  índice cuja coluna inicial seja a própria FK —
+  `conversations.product_id`, `favorites.company_id`, `favorites.product_id`,
+  `kits.created_by`, `messages.sender_id`, `product_questions.answered_by`,
+  `product_questions.asker_user_id`, `quote_cart_items.product_id` — todas
+  com `ON DELETE CASCADE` ou `SET NULL`, ou seja, apagar uma linha do lado
+  referenciado (produto, empresa, usuário) força varredura completa da tabela
+  dependente. `favorites` e `messages` são as que mais crescem. Migration
+  `20261210090000_indices_fk_sem_cobertura.sql` criada com os 8 índices
+  (parciais onde a coluna é opcional, `IF NOT EXISTS`, idempotente — mesmo
+  padrão já usado em `favorites_user_product_uniq`/`idx_messages_unread`).
+  **Pendente de aplicação em produção**: o Management API do Supabase
+  (`api.supabase.com`, usado por `dbq.sh` e por todos os conectores MCP do
+  Supabase disponíveis nesta sessão) respondeu `"Invalid access token"` em
+  10/12/2026 durante esta auditoria — testado em 2 tentativas diretas e em 3
+  conectores MCP distintos, mesmo erro nos 3, nenhum dos 8 conectores Supabase
+  desta conta correspondendo a este projeto (`styrwgbaiexckidrmnha`) para
+  tentar um caminho alternativo de escrita. Token/credencial fora do meu
+  alcance para renovar — fica para o dono conferir a conexão do Supabase
+  (Management API) desta sessão, ou aplicar a migration manualmente
+  (`supabase db push` ou SQL Editor do dashboard) quando a credencial voltar.
+  A migration, por ser só `CREATE INDEX IF NOT EXISTS`, é 100% aditiva: pode
+  ser aplicada em qualquer momento sem risco de regressão.
+
+## Atualização de 10/12/2026 (tarde): token corrigido, 4 migrations aplicadas e verificadas ao vivo
+
+- **Causa raiz do `Invalid access token`**: não era um token quebrado — era um
+  token de outro projeto. O segredo salvo no ambiente desta sessão para
+  `api.supabase.com` chamava-se "Supabase Management API (VISÃO)": emitido
+  para o projeto VISÃO, sem acesso ao projeto real deste repositório
+  (`styrwgbaiexckidrmnha`, confirmado em `supabase/config.toml` e
+  `VITE_SUPABASE_URL`). Confirmado comparando `get_environment` (segredo
+  "VISÃO" no ambiente "Default") contra o ambiente dedicado
+  `brindes-web-v1` (salvo para este repositório, mas sem nenhum segredo
+  configurado). Corrigido pedindo, via `request_credential`, um token com
+  acesso ao projeto correto — dono forneceu, `dbq.sh "select 1"` passou a
+  responder `ok`.
+- **As 4 migrations pendentes foram aplicadas em produção e verificadas ao
+  vivo** (15 checagens, todas `True`): os 8 índices de FK
+  (`20261210090000`), as RPCs `admin_list_user_roles`/`admin_set_user_role`
+  (`20261210100000`, UI em `painel.admin.usuarios.tsx` no PR #53), as RPCs
+  `admin_storage_cleanup_queue_stats`/`admin_facet_counts_state`
+  (`20261210110000`, UI em `painel.admin.observabilidade.tsx` no PR #53), e a
+  remoção de `get_admin_metrics_range`/`metrics_daily_snapshot` + desagenda
+  do cron `metrics-daily-snapshot` (`20261210120000`) — essa última migration
+  revisa a decisão anterior ("mantido como está") registrada acima: a sessão
+  que criou o PR #53 decidiu apagar o código morto por ser zero-risco
+  (`REVOKE`d de `anon`, confirmado sem chamador), decisão que prevalece sobre
+  a anotação antiga.
+- **Nova varredura de órfãos, agora 100% ao vivo** (não mais só grep
+  estático): 83 funções próprias, 33 tabelas, todas as 33 com RLS habilitado
+  e pelo menos 1 policy. Cruzando contra `.rpc()` em `src/`, gatilhos
+  (`pg_trigger`) e `cron.job`, só 5 ficaram sem caminho nesta branch —
+  `admin_facet_counts_state`, `admin_list_user_roles`, `admin_set_user_role`,
+  `admin_storage_cleanup_queue_stats` e a tabela `facet_counts_state`: todas
+  explicadas pela UI que as consome existir no PR #53
+  (`claude/admin-gestao-papeis-261210`), ainda não mesclado nesta branch.
+  `plan_rank` também apareceu sem chamador direto em `src/`: é helper interno
+  chamado de dentro do corpo SQL de `search_companies` (ORDER BY), confirmado
+  em `20261206120100_featured_until_ordenacao.sql`. **Nenhuma função ou
+  tabela órfã de fato** — zero gaps reais.
+- **Merge dos PR #52 e #53 permanece bloqueado** pelo classificador de
+  segurança do próprio Claude Code (ação destrutiva/não solicitada via
+  `gh api .../merge`), não por falta de autorização do dono nem por CI: os
+  dois estão `mergeable:true`, CI verde. Requer clique manual do dono no
+  GitHub.

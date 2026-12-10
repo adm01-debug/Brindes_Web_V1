@@ -22,7 +22,10 @@ export type QuoteCartItem = {
   company_name: string | null;
   image_url: string | null;
   quantity: number | null;
+  /** Automático: referência de preço de tabela (ver add-to-quote-cart-button). */
   notes: string | null;
+  /** Texto livre do comprador para este item. */
+  customer_notes: string | null;
   added_at: number;
 };
 
@@ -33,15 +36,24 @@ function readLocal(): QuoteCartItem[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter(
-        (x): x is QuoteCartItem =>
-          !!x &&
-          typeof x.product_id === "string" &&
-          typeof x.product_name === "string" &&
-          typeof x.company_id === "string",
-      )
-      .slice(0, MAX_ITEMS);
+    return (
+      parsed
+        .filter(
+          (x) =>
+            !!x &&
+            typeof x.product_id === "string" &&
+            typeof x.product_name === "string" &&
+            typeof x.company_id === "string",
+        )
+        // Carrinho já salvo no navegador (de antes deste campo existir) não tem
+        // `customer_notes`: normaliza na leitura, senão o campo chega
+        // `undefined` e vaza como tal para o JSON enviado ao servidor.
+        .map((x): QuoteCartItem => ({
+          ...(x as QuoteCartItem),
+          customer_notes: (x as QuoteCartItem).customer_notes ?? null,
+        }))
+        .slice(0, MAX_ITEMS)
+    );
   } catch {
     return [];
   }
@@ -93,6 +105,7 @@ export function useQuoteCart() {
                 product_id: i.product_id,
                 quantity: i.quantity,
                 notes: i.notes,
+                customer_notes: i.customer_notes,
               })),
             });
           }
@@ -135,6 +148,7 @@ export function useQuoteCart() {
                 image_url: imagens[0]?.url ?? null,
                 quantity: remoto.quantity,
                 notes: remoto.notes,
+                customer_notes: remoto.customer_notes,
                 added_at: Date.parse(remoto.added_at) || Date.now(),
               } satisfies QuoteCartItem;
             });
@@ -151,7 +165,12 @@ export function useQuoteCart() {
           for (const r of remoteItems as RemoteQuoteCartItem[]) {
             const existente = porId.get(r.product_id);
             if (existente)
-              porId.set(r.product_id, { ...existente, quantity: r.quantity, notes: r.notes });
+              porId.set(r.product_id, {
+                ...existente,
+                quantity: r.quantity,
+                notes: r.notes,
+                customer_notes: r.customer_notes,
+              });
           }
 
           localItems = [...porId.values()]
@@ -186,12 +205,17 @@ export function useQuoteCart() {
   );
 
   const add = useCallback(
-    async (item: Omit<QuoteCartItem, "added_at">) => {
+    async (
+      item: Omit<QuoteCartItem, "added_at" | "customer_notes"> & { customer_notes?: string | null },
+    ) => {
       const current = readLocal();
       if (current.some((i) => i.product_id === item.product_id)) return current;
       if (current.length >= MAX_ITEMS) return current;
 
-      const next = [...current, { ...item, added_at: Date.now() }];
+      const next = [
+        ...current,
+        { ...item, customer_notes: item.customer_notes ?? null, added_at: Date.now() },
+      ];
       writeLocal(next);
       setItems(next);
 
@@ -203,6 +227,7 @@ export function useQuoteCart() {
                 product_id: item.product_id,
                 quantity: item.quantity,
                 notes: item.notes,
+                customer_notes: item.customer_notes ?? null,
               },
             ],
           });
@@ -241,12 +266,14 @@ export function useQuoteCart() {
 
       if (user) {
         try {
+          const atualizado = next.find((i) => i.product_id === productId);
           await syncQuoteCart({
             data: [
               {
                 product_id: productId,
                 quantity,
-                notes: next.find((i) => i.product_id === productId)?.notes || null,
+                notes: atualizado?.notes || null,
+                customer_notes: atualizado?.customer_notes || null,
               },
             ],
           });
@@ -259,23 +286,34 @@ export function useQuoteCart() {
     [user, syncQuoteCart],
   );
 
+  /**
+   * Observação do COMPRADOR, em `customer_notes` — nunca em `notes`.
+   *
+   * `notes` carrega a referência automática de preço de tabela que
+   * `AddToQuoteCartButton` monta na hora de adicionar (ver aquele arquivo).
+   * Até esta correção, `QuoteCartDrawer` ligava o campo de texto do comprador
+   * direto em `notes`: qualquer edição SOBRESCREVIA essa referência, e o
+   * vendedor perdia o preço de tabela que o comprador tinha visto na vitrine.
+   */
   const updateNotes = useCallback(
     async (productId: string, notes: string | null) => {
       const clean = notes && notes.trim().length > 0 ? notes.trim().slice(0, 500) : null;
       const next = readLocal().map((i) =>
-        i.product_id === productId ? { ...i, notes: clean } : i,
+        i.product_id === productId ? { ...i, customer_notes: clean } : i,
       );
       writeLocal(next);
       setItems(next);
 
       if (user) {
         try {
+          const atualizado = next.find((i) => i.product_id === productId);
           await syncQuoteCart({
             data: [
               {
                 product_id: productId,
-                quantity: next.find((i) => i.product_id === productId)?.quantity || null,
-                notes: clean,
+                quantity: atualizado?.quantity || null,
+                notes: atualizado?.notes || null,
+                customer_notes: clean,
               },
             ],
           });

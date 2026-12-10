@@ -29,22 +29,27 @@ navega, compara, favorita, monta um carrinho de orçamento e envia o pedido para
 várias empresas de uma vez. Há um painel administrativo para moderar empresas,
 produtos e avaliações.
 
-## Tamanho do sistema (02/12/2026)
+## Tamanho do sistema (09/12/2026)
 
-|                                    |                          |
-| ---------------------------------- | ------------------------ |
-| Rotas públicas                     | 42                       |
-| Rotas do painel (vendedor + admin) | 18                       |
-| Endpoints de API e sitemaps        | 6 + 7                    |
-| Componentes próprios               | 41 (+46 de UI do shadcn) |
-| Hooks                              | 10                       |
-| Módulos de lógica (`src/lib`)      | 29                       |
-| Migrations                         | 113                      |
-| Testes automatizados               | 388, em 23 arquivos      |
+> Números de 02/12 ficam no histórico do git; esta tabela é reconferida a cada
+> rodada de auditoria, não à mão a cada PR — por isso "Módulos de lógica" e
+> "Hooks" só mudam quando alguém reconta.
+
+|                               |                     |
+| ----------------------------- | ------------------- |
+| Migrations                    | 129                 |
+| Hooks                         | 10                  |
+| Módulos de lógica (`src/lib`) | 42                  |
+| Testes automatizados          | 489, em 37 arquivos |
 
 ## Estado em uma linha
 
-O sistema está funcional e validado: `tsc` limpo, ESLint sem erros, 388 testes
-passando contra o banco real. O que falta está em [`ROADMAP.md`](./ROADMAP.md),
-e o que depende de uma ação do dono está em [`SEGURANCA.md`](./SEGURANCA.md) e
-no topo do [`ROADMAP.md`](./ROADMAP.md).
+O sistema está funcional e validado: `tsc` limpo, ESLint sem erros em código
+próprio (0 avisos; restam 6 avisos de `react-refresh` nos arquivos
+vendorizados do shadcn/ui, que ficam como estão — ver `ROADMAP.md` §4), 489
+testes passando contra o banco real (suíte completa, com o dev server de pé —
+o mesmo que o CI exige). O que falta está em [`ROADMAP.md`](./ROADMAP.md) — a
+esta data: a rotação de credencial e o habilitar do provider Google no
+Supabase (ambos ação do dono, ver [`SEGURANCA.md`](./SEGURANCA.md) e
+`ROADMAP.md` 2.7), e o que estiver em PR aberto aguardando CI/revisão (seção 5
+do `ROADMAP.md`).

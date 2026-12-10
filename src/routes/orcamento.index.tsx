@@ -120,6 +120,7 @@ function OrcamentoPage() {
           product_id: i.product_id,
           quantity: i.quantity ?? null,
           notes: i.notes ?? null,
+          customer_notes: i.customer_notes ?? null,
         })),
       });
       if (error) throw error;

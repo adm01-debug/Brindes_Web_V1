@@ -1,14 +1,9 @@
 import { Badge } from "@/components/ui/badge";
 import { Crown, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isFeatured, type CompanyPlan } from "@/lib/plan";
 
-export type CompanyPlan = "free" | "pro" | "premium";
-
-export function isFeatured(plan: CompanyPlan | null | undefined, featuredUntil?: string | null) {
-  if (!plan || plan === "free") return false;
-  if (!featuredUntil) return true;
-  return new Date(featuredUntil).getTime() > Date.now();
-}
+export type { CompanyPlan };
 
 export function PlanBadge({
   plan,

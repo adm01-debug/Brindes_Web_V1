@@ -7,8 +7,12 @@ import { formatBRL } from "@/lib/portal";
 import { normalizeTiers, tierForQuantity } from "@/lib/price-tiers";
 
 type Props = {
-  item: Omit<QuoteCartItem, "added_at" | "quantity" | "notes"> & {
+  item: Omit<QuoteCartItem, "added_at" | "quantity" | "notes" | "customer_notes"> & {
     quantity?: number | null;
+    /**
+     * Prefixo da observação automática. `customer_notes` NÃO entra aqui: é
+     * preenchido pelo comprador no carrinho, depois de adicionado.
+     */
     notes?: string | null;
   };
   /** Faixas do produto: com quantidade informada, sugerimos o unitário da faixa. */
@@ -64,6 +68,8 @@ export function AddToQuoteCartButton({
       image_url: item.image_url ?? null,
       quantity: item.quantity ?? null,
       notes,
+      // Nasce vazio: é o comprador que preenche no carrinho.
+      customer_notes: null,
     });
 
     toast.success("Adicionado ao orçamento", {

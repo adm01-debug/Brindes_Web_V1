@@ -5,13 +5,17 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 const QuoteCartItemSchema = z.object({
   product_id: z.string().uuid(),
   quantity: z.number().int().min(1).nullable(),
+  /** Automático: referência de preço de tabela montada na adição. */
   notes: z.string().max(500).nullable(),
+  /** Texto livre do comprador para este item. */
+  customer_notes: z.string().max(500).nullable().optional(),
 });
 
 export type RemoteQuoteCartItem = {
   product_id: string;
   quantity: number | null;
   notes: string | null;
+  customer_notes: string | null;
   added_at: string;
 };
 
@@ -41,7 +45,7 @@ export const getQuoteCart = createServerFn({ method: "GET" })
     // user_id seria redundante.
     const { data, error } = await supabase
       .from("quote_cart_items")
-      .select("product_id, quantity, notes, added_at")
+      .select("product_id, quantity, notes, customer_notes, added_at")
       .order("added_at", { ascending: true });
 
     if (error) throw error;

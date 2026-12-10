@@ -22,7 +22,6 @@ export const Route = createFileRoute("/brindes-por-evento/")({
   component: () => (
     <FacetHubPage
       axisSlug="evento"
-      basePath={HUB_PATH}
       termLinkTo="/brindes-por-evento/$slug"
       heading={HEADING}
       intro="Cada ocasião pede um brinde diferente. Escolha o evento e veja uma seleção curada de fornecedores prontos para orçar."

@@ -8,6 +8,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { ProductCard } from "@/components/product-card";
 import { Button } from "@/components/ui/button";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { Card, CardContent } from "@/components/ui/card";
 import { CompanyReviews, CompanyRatingSummary } from "@/components/company-reviews";
 import { mediaUrl } from "@/lib/portal";
@@ -146,25 +147,12 @@ export const Route = createFileRoute("/empresa/$slug")({
           },
           {
             type: "application/ld+json",
-            children: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "BreadcrumbList",
-              itemListElement: [
-                {
-                  "@type": "ListItem",
-                  position: 1,
-                  name: "Início",
-                  item: `${SITE_URL}/`,
-                },
-                {
-                  "@type": "ListItem",
-                  position: 2,
-                  name: "Empresas",
-                  item: `${SITE_URL}/empresas`,
-                },
-                { "@type": "ListItem", position: 3, name: loaderData.title, item: url },
-              ],
-            }),
+            children: JSON.stringify(
+              breadcrumbJsonLd([
+                { label: "Empresas", href: "/empresas" },
+                { label: loaderData.title, href: `/empresa/${params.slug}` },
+              ]),
+            ),
           },
         ]
       : [];

@@ -28,6 +28,7 @@ import { AddToQuoteCartButton } from "@/components/add-to-quote-cart-button";
 import { ShareButton } from "@/components/share-button";
 import { FavoriteButton } from "@/components/favorite-button";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { useRecentlyViewed } from "@/hooks/use-recently-viewed";
 import { RecentlyViewed } from "@/components/recently-viewed";
 import { ImageLightbox } from "@/components/image-lightbox";
@@ -214,25 +215,15 @@ export const Route = createFileRoute("/produto/$id")({
             : []),
           {
             type: "application/ld+json",
-            children: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "BreadcrumbList",
-              itemListElement: [
+            children: JSON.stringify(
+              breadcrumbJsonLd([
                 {
-                  "@type": "ListItem",
-                  position: 1,
-                  name: "Início",
-                  item: `${SITE_URL}/`,
+                  label: loaderData.companyName,
+                  href: `/empresa/${loaderData.companySlug}`,
                 },
-                {
-                  "@type": "ListItem",
-                  position: 2,
-                  name: loaderData.companyName,
-                  item: `${SITE_URL}/empresa/${loaderData.companySlug}`,
-                },
-                { "@type": "ListItem", position: 3, name: loaderData.title, item: url },
-              ],
-            }),
+                { label: loaderData.title, href: `/produto/${params.id}` },
+              ]),
+            ),
           },
         ]
       : [];

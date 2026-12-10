@@ -1,4 +1,14 @@
-import { Bell, Check, MessageSquare, Sparkles, Star, Trash2, Package, Info } from "lucide-react";
+import {
+  Bell,
+  Check,
+  MessageSquare,
+  MessageCircle,
+  Sparkles,
+  Star,
+  Trash2,
+  Package,
+  Info,
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
@@ -17,6 +27,9 @@ const ICONS: Record<NotificationKind, typeof Bell> = {
   answer: Sparkles,
   review: Star,
   system: Info,
+  // Ícone distinto do de `question`: pergunta de produto e mensagem de chat
+  // são coisas diferentes para quem recebe.
+  message: MessageCircle,
 };
 
 export function NotificationsBell() {

@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { ShowcaseGrid, type ShowcaseProduct } from "@/components/showcase-grid";
 import { Tag } from "lucide-react";
 
@@ -61,14 +62,7 @@ export const Route = createFileRoute("/ofertas")({
     scripts: [
       {
         type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Início", item: SITE_URL },
-            { "@type": "ListItem", position: 2, name: "Ofertas", item: `${SITE_URL}/ofertas` },
-          ],
-        }),
+        children: JSON.stringify(breadcrumbJsonLd([{ label: "Ofertas", href: "/ofertas" }])),
       },
     ],
   }),

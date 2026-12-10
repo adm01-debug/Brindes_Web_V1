@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Sparkles, ShoppingCart, ArrowLeft, Package } from "lucide-react";
 import { useQuoteCart } from "@/hooks/use-quote-cart";
 import { toast } from "sonner";
-import { Breadcrumbs, breadcrumbJsonLd } from "@/components/breadcrumbs";
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 
 /**
  * Dados do kit para o loader. Serve a dois propósitos que faltavam:

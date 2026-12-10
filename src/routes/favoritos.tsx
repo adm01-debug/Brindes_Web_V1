@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Heart } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/use-auth";
 import { useFavorites } from "@/hooks/use-favorites";
 import { ProductCard } from "@/components/product-card";
 import { ProductCardSkeleton } from "@/components/product-card-skeleton";
@@ -31,12 +32,11 @@ export const Route = createFileRoute("/favoritos")({
 
 function FavoritesPage() {
   const { ids, hydrated } = useFavorites();
-  const { data: userData } = useQuery({
-    queryKey: ["auth-user"],
-    queryFn: async () => (await supabase.auth.getUser()).data.user,
-    staleTime: 60_000,
-  });
-  const user = userData ?? null;
+  // `useAuth()`, não `supabase.auth.getUser()` numa query própria: o getUser
+  // faz chamada de REDE e, com o backend indisponível, a query falhava e
+  // deixava `user` nulo — a página mostrava "Faça login para sincronizar" para
+  // quem já estava logado. A sessão local já está em memória.
+  const { user } = useAuth();
 
   const { data: products, isLoading } = useQuery({
     queryKey: ["favorites", ids],

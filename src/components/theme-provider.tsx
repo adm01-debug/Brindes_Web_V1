@@ -1,16 +1,7 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-
-type Theme = "light" | "dark" | "system";
-type Resolved = "light" | "dark";
-
-interface ThemeContextValue {
-  theme: Theme;
-  resolved: Resolved;
-  setTheme: (t: Theme) => void;
-}
+import { useEffect, useState, type ReactNode } from "react";
+import { ThemeContext, type Theme, type Resolved } from "@/lib/theme-context";
 
 const STORAGE_KEY = "brindeshub-theme";
-const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 function resolve(t: Theme): Resolved {
   if (t === "system") {
@@ -61,22 +52,4 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   return (
     <ThemeContext.Provider value={{ theme, resolved, setTheme }}>{children}</ThemeContext.Provider>
   );
-}
-
-/**
- * Fallback usado quando o contexto não está disponível (ex.: durante o SSR,
- * onde o módulo do provider pode ser instanciado em outro chunk). Lançar erro
- * aqui derrubava toda a árvore no servidor e forçava client-rendering da
- * página inteira — o que zerava o HTML indexável. Degradar para tema claro é
- * seguro: o tema real é aplicado no cliente pelo ThemeProvider.
- */
-const SSR_THEME_FALLBACK: ThemeContextValue = {
-  theme: "system",
-  resolved: "light",
-  setTheme: () => {},
-};
-
-export function useTheme(): ThemeContextValue {
-  const ctx = useContext(ThemeContext);
-  return ctx ?? SSR_THEME_FALLBACK;
 }

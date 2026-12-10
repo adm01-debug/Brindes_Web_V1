@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/site-url";
+import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -54,19 +55,7 @@ export const Route = createFileRoute("/vender")({
       },
       {
         type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            {
-              "@type": "ListItem",
-              position: 1,
-              name: "Início",
-              item: `${SITE_URL}/`,
-            },
-            { "@type": "ListItem", position: 2, name: "Vender", item: URL },
-          ],
-        }),
+        children: JSON.stringify(breadcrumbJsonLd([{ label: "Vender", href: "/vender" }])),
       },
     ],
   }),
