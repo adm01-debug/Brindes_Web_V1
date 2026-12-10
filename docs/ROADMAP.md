@@ -293,24 +293,36 @@ dropa a coluna.
 
 ## 5. PRs abertos aguardando CI/revisão
 
-Nenhuma. As três que estavam nesta lista fecharam: #52 e #56 foram mescladas;
-#57 foi substituída pela #58 (mesmo conteúdo, mesclada). A lista ficou aqui
-para não se perderem os motivos.
+Uma: a **#66**, que é DDL e depende do dono (abaixo em 5b). As anteriores
+fecharam: #52, #56, #62, #64 e #65 foram mescladas; #57 foi substituída pela
+#58 (mesmo conteúdo, mesclada).
 
 | PR                                                           | O que resolve                                                                                                                                                                                                 | Estado |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
 | [#52](https://github.com/adm01-debug/Brindes_Web_V1/pull/52) | Bug de perda de dado no carrinho (`customer_notes` vs `notes`, acima); 6 itens de a11y/dedupe que sobraram depois de reconciliar contra os 51 PRs já mesclados | MESCLADA |
 | [#56](https://github.com/adm01-debug/Brindes_Web_V1/pull/56) | Banco criado só com migrations quebrava `/kits` e o chat | MESCLADA |
-| [#62](https://github.com/adm01-debug/Brindes_Web_V1/pull/62) | Revoga escrita anônima nas tabelas de `public` (DDL — **aguarda autorização do dono**) | ABERTA |
+| [#62](https://github.com/adm01-debug/Brindes_Web_V1/pull/62) | Revoga escrita anônima nas tabelas de `public` — **MESCLADA em 10/12 e aplicada em produção** | MESCLADA |
+| [#64](https://github.com/adm01-debug/Brindes_Web_V1/pull/64) | Guard de fonte única das credenciais do Supabase (teste resgatado de outra branch) | MESCLADA |
+| [#65](https://github.com/adm01-debug/Brindes_Web_V1/pull/65) | `alt_text` da foto voltava a chegar na galeria da página de produto | MESCLADA |
+| [#66](https://github.com/adm01-debug/Brindes_Web_V1/pull/66) | Derruba 4 índices redundantes (DDL — **aguarda autorização do dono**) | ABERTA |
 
 ## 5b. Autorizações pendentes do dono
 
-- **#62 — revogação da escrita anônima.** Hoje `anon` tem **124 grants** de
-  `INSERT`/`UPDATE`/`DELETE`/`TRUNCATE` em `public`; o que barra a escrita é
-  só a ausência de policy. Validado em banco montado do zero (135 migrations,
-  `DELETE` anônimo 401, `SELECT` anônimo 200 preservado, 506/506 testes).
+- **#66 — derrubar 4 índices redundantes.** Medido com `pg_get_indexdef` em
+  produção (`idx_companies_owner`, `categories_slug_lower_uniq`,
+  `idx_product_price_tiers_product_qty`, `idx_product_facets_term_product`
+  repetem outro índice da mesma tabela). Validado em banco montado do zero:
+  depois da migration restam os índices que preservam a unicidade, e `INSERT`
+  com slug repetido ainda falha em `uq_categories_slug_lower`.
 - **Rotacionar `service_role` e a senha do banco** (item 0.2).
 - **Credencial do Google Cloud** para o provider OAuth nativo (item 2.7).
+
+> **#62 — fechada.** Mesclada em 10/12/2026 e **aplicada em produção**: a
+> versão `20261210150000` está em `supabase_migrations.schema_migrations`,
+> `information_schema.role_table_grants` voltou **0** grants de escrita para
+> `anon` em `public`, `DELETE /rest/v1/favorites` e `POST /rest/v1/leads`
+> anônimos respondem **401** e `GET /rest/v1/products` e `/categories`
+> continuam **200**.
 
 
 ## 4. Dívida menor
@@ -350,8 +362,9 @@ para não se perderem os motivos.
   `(term_id, product_id)`); `uq_product_price_tiers_product_min` (UNIQUE) ×
   `idx_product_price_tiers_product_qty` (ambos `(product_id, min_qty)`).
   Cada par custa escrita a mais em toda linha inserida e mais um plano no
-  planejador. Corrigir exige `DROP INDEX` em produção (DDL) — vai junto de
-  uma migration quando houver outra DDL autorizada.
+  planejador. A migration `20261211200000_dropa_indices_redundantes.sql`
+  derruba o membro não-UNIQUE ou o duplicado posterior de cada par e **está na
+  PR #66, aguardando o dono** — é DDL.
 - **`metrics_daily` congelada** — 135 linhas de 2026 paradas em 11/12/2026.
   O cron `metrics-daily-snapshot` foi desagendado e
   `metrics_daily_snapshot`/`get_admin_metrics_range` foram apagados na
@@ -386,3 +399,24 @@ Varredura completa depois de assumir as PRs #52, #53, #54, #56, #58, #59 e #60:
   da `main` e falha o run se a produção não responder `"db":"ok"` — o site
   deixa de congelar em silêncio quando a integração Git do Vercel entra em
   rate limit.
+
+## 7. Fechamento de 11/12/2026
+
+Segunda varredura, depois de cruzar **47 branches** (locais e remotas) e as
+**63 PRs** do repositório contra a `main`:
+
+- **59 MERGED, 2 CLOSED auditadas, 0 com conteúdo exclusivo** — exceto um
+  arquivo, que era trabalho real perdido e voltou: `supabase-env.test.ts`, o
+  guard que trava a classe de defeito mais custosa do projeto (rota de servidor
+  lendo `SUPABASE_URL`/`PUBLISHABLE_KEY`, que não existem em produção). Foi
+  resgatado como `src/lib/env-single-source.test.ts` na PR #64.
+- **`alt_text` da galeria** — a página de produto pedia `product_images` sem
+  `alt_text`, então o campo era sempre `undefined` e toda imagem caía no nome
+  do produto. Corrigido na #65 e conferido no HTML de produção:
+  `alt="Agenda executiva de couro com elástico e marcador (imagem ilustrativa)"`
+  em `https://brindes-web-v1.vercel.app/produto/5bd209ee-…`.
+- **RLS da #62 no ar**: `anon` com **0** grants de escrita em `public`;
+  `DELETE /rest/v1/favorites` e `POST /rest/v1/leads` → **401**;
+  `GET /rest/v1/products` e `/categories` → **200**.
+- **Suite**: 508 testes na worktree do #64 (o guard novo soma 2), `tsc` limpo,
+  `eslint` sem erro.
