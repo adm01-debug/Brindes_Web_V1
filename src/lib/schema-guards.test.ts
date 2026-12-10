@@ -124,6 +124,31 @@ describe("admin_set_user_role / admin_list_user_roles — gestão de papéis", (
   });
 });
 
+describe("admin_storage_cleanup_queue_stats / admin_facet_counts_state — visibilidade de filas internas", () => {
+  const corpoStorage = corpoDaUltimaDefinicao(SQL, "admin_storage_cleanup_queue_stats");
+  const corpoFacets = corpoDaUltimaDefinicao(SQL, "admin_facet_counts_state");
+
+  it("storage_cleanup_queue e facet_counts_state continuam sem policy para authenticated", () => {
+    expect(SQL).toMatch(
+      /CREATE POLICY "no direct access" ON public\.storage_cleanup_queue\s+FOR ALL TO authenticated USING \(false\)/,
+    );
+    expect(SQL).toMatch(/REVOKE ALL ON public\.facet_counts_state FROM anon, authenticated/);
+  });
+
+  it("as duas RPCs só liberam quem é admin", () => {
+    for (const corpo of [corpoStorage, corpoFacets]) {
+      expect(corpo).toMatch(/has_role\(\s*auth\.uid\(\)\s*,\s*'admin'\s*\)/);
+    }
+  });
+
+  it("as duas rodam como SECURITY DEFINER com search_path fixo", () => {
+    for (const corpo of [corpoStorage, corpoFacets]) {
+      expect(corpo).toMatch(/SECURITY\s+DEFINER/i);
+      expect(corpo).toMatch(/SET\s+search_path\s*=\s*public/i);
+    }
+  });
+});
+
 describe("handle_new_user — geração do slug da empresa", () => {
   const corpo = corpoDaUltimaDefinicao(SQL, "handle_new_user");
 
