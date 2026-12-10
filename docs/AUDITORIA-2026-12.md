@@ -251,3 +251,81 @@ entregando `<img srcset>`; `/i/product-images/...` devolve 302 assinado e
 `/api/public/og/produto/<id>` usa a imagem. São **ilustrações**, não foto do
 produto real: quando houver foto, subir pelo formulário do painel, que substitui
 a imagem e apaga o arquivo antigo pela trigger.
+
+---
+
+## Auditoria complementar de 10/12/2026 — banco × UI/regras de negócio
+
+Pedido explícito do dono: confirmar que **todo** objeto de banco (schemas,
+tabelas, colunas, PKs/FKs, índices, constraints, views/materialized views e
+suas dependências, funções/argumentos/permissões/`SECURITY DEFINER`,
+triggers e suas funções, dependências entre objetos, RLS — estado, políticas,
+operações, roles e grants) tem código, UI e regra de negócio correspondentes,
+sem nenhuma lacuna. Levantado contra o banco de produção (`styrwgbaiexckidrmnha`)
+via Management API, cruzado com `grep` em `src/` e `supabase/`.
+
+- **Tabelas (33, schema `public`)**: todas com RLS **habilitado** e pelo menos
+  1 policy (`pg_class.relrowsecurity = true` nas 33). As 7 com só 1 policy
+  (`audit_log`, `metrics_daily`, `product_embeddings`, `quote_cart_items`,
+  `security_events`'s par, `storage_cleanup_queue`, `web_vitals_daily`,
+  `web_vitals_events`) são tabelas de serviço/snapshot sem CRUD direto do
+  usuário final (escritas por trigger, cron ou RPC com `SECURITY DEFINER`) —
+  não é lacuna, é o desenho certo para esse tipo de tabela.
+- **Funções próprias (~80, fora das de extensão `vector`/`pgvector`)**: cada
+  uma foi classificada em (a) chamada via `.rpc(...)` do frontend — confirmado
+  por `grep -r '\.rpc('` em `src/` —, (b) executada por trigger (nome termina
+  em `_sanitize`, `_guard_`, `_normalize`, `_cleanup`, `update_updated_at_column`
+  etc., todas com trigger associado conferido em `information_schema.triggers`),
+  (c) agendada via `cron.job` (15 jobs ativos, todos com `active = true`,
+  cobrindo cada função com prefixo `cron_`/sufixo `_purge`/`_rollup`/`_snapshot`/
+  `refresh_`/`storage_cleanup_worker`/`storage_purge_orphans`), ou (d) helper
+  interno chamado só por outra função (`extract_storage_path`,
+  `is_conversation_participant`, `plan_rank`, `storage_cleanup_enqueue`,
+  `strip_dangerous_html`, `unaccent_safe`, `storage_object_is_public` — essa
+  última é lida dentro de policy de Storage, não chamada direta). **Nenhuma
+  função ficou de fora das quatro categorias** — nenhuma órfã sem caminho de
+  execução.
+  - Único caso de duplicidade aparente (`cron_problems` vs. `get_cron_problems`):
+    não é lacuna. `cron_problems()` é a consulta interna (sem checagem de
+    role) e `get_cron_problems()` é o wrapper RPC que valida
+    `has_role(auth.uid(), 'admin')` e chama a primeira — o padrão de segurança
+    correto (função interna + wrapper que o cliente pode chamar). O painel usa
+    só `get_cron_problems` (`painel.admin.observabilidade.tsx:107`).
+  - `get_admin_metrics_range` é código morto **já documentado** (ver linha
+    148 acima): foi substituído por `get_admin_daily_series` porque
+    `metrics_daily` não serve ao painel; `REVOKE`d de `anon`, só
+    `authenticated` tem `EXECUTE`, nenhum caminho de escrita acessível a
+    visitante. Mantido como está — apagar função de produção sem pedido
+    explícito do dono é risco maior do que o benefício de limpar código morto
+    inofensivo.
+- **Views e materialized views**: `v_slow_queries` lida em
+  `painel.admin.observabilidade.tsx`; `mv_company_stats` via `get_company_stats`
+  (já documentado); `mv_facet_term_counts` lida em `src/lib/facet-queries.ts` e
+  em `sitemap-vitrines[.]xml.ts`. As 3 têm consumidor.
+- **Triggers**: todas as ~68 não-internas (excluindo as do próprio Supabase,
+  como `tr_check_filters`) resolvem para uma função própria existente, sem
+  nenhuma apontando para função ausente.
+- **Índices × FKs — lacuna real encontrada e corrigida**: cruzando as 41
+  colunas de chave estrangeira contra `pg_indexes`, 8 ficaram sem nenhum
+  índice cuja coluna inicial seja a própria FK —
+  `conversations.product_id`, `favorites.company_id`, `favorites.product_id`,
+  `kits.created_by`, `messages.sender_id`, `product_questions.answered_by`,
+  `product_questions.asker_user_id`, `quote_cart_items.product_id` — todas
+  com `ON DELETE CASCADE` ou `SET NULL`, ou seja, apagar uma linha do lado
+  referenciado (produto, empresa, usuário) força varredura completa da tabela
+  dependente. `favorites` e `messages` são as que mais crescem. Migration
+  `20261210090000_indices_fk_sem_cobertura.sql` criada com os 8 índices
+  (parciais onde a coluna é opcional, `IF NOT EXISTS`, idempotente — mesmo
+  padrão já usado em `favorites_user_product_uniq`/`idx_messages_unread`).
+  **Pendente de aplicação em produção**: o Management API do Supabase
+  (`api.supabase.com`, usado por `dbq.sh` e por todos os conectores MCP do
+  Supabase disponíveis nesta sessão) respondeu `"Invalid access token"` em
+  10/12/2026 durante esta auditoria — testado em 2 tentativas diretas e em 3
+  conectores MCP distintos, mesmo erro nos 3, nenhum dos 8 conectores Supabase
+  desta conta correspondendo a este projeto (`styrwgbaiexckidrmnha`) para
+  tentar um caminho alternativo de escrita. Token/credencial fora do meu
+  alcance para renovar — fica para o dono conferir a conexão do Supabase
+  (Management API) desta sessão, ou aplicar a migration manualmente
+  (`supabase db push` ou SQL Editor do dashboard) quando a credencial voltar.
+  A migration, por ser só `CREATE INDEX IF NOT EXISTS`, é 100% aditiva: pode
+  ser aplicada em qualquer momento sem risco de regressão.
