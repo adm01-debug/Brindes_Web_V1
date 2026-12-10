@@ -96,6 +96,34 @@ describe("guardas de UPDATE nas migrations", () => {
   }
 });
 
+describe("admin_set_user_role / admin_list_user_roles — gestão de papéis", () => {
+  const corpoLista = corpoDaUltimaDefinicao(SQL, "admin_list_user_roles");
+  const corpoSet = corpoDaUltimaDefinicao(SQL, "admin_set_user_role");
+
+  it("admin_list_user_roles só libera quem é admin", () => {
+    expect(corpoLista).toMatch(/has_role\(\s*auth\.uid\(\)\s*,\s*'admin'\s*\)/);
+  });
+
+  it("admin_set_user_role só libera quem é admin", () => {
+    expect(corpoSet).toMatch(/has_role\(\s*auth\.uid\(\)\s*,\s*'admin'\s*\)/);
+  });
+
+  it("admin_set_user_role impede o admin de remover o próprio papel de admin (trava contra lockout)", () => {
+    expect(corpoSet).toMatch(/_role\s*=\s*'admin'\s+AND\s+v_target\s*=\s*auth\.uid\(\)/);
+  });
+
+  it("admin_set_user_role grava em audit_log", () => {
+    expect(corpoSet).toMatch(/INSERT\s+INTO\s+public\.audit_log/i);
+  });
+
+  it("as duas rodam como SECURITY DEFINER com search_path fixo", () => {
+    for (const corpo of [corpoLista, corpoSet]) {
+      expect(corpo).toMatch(/SECURITY\s+DEFINER/i);
+      expect(corpo).toMatch(/SET\s+search_path\s*=\s*public/i);
+    }
+  });
+});
+
 describe("handle_new_user — geração do slug da empresa", () => {
   const corpo = corpoDaUltimaDefinicao(SQL, "handle_new_user");
 

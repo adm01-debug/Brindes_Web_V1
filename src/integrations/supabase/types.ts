@@ -1551,6 +1551,23 @@ export type Database = {
       };
     };
     Functions: {
+      admin_list_user_roles: {
+        Args: never;
+        Returns: {
+          created_at: string;
+          email: string;
+          role: Database["public"]["Enums"]["app_role"];
+          user_id: string;
+        }[];
+      };
+      admin_set_user_role: {
+        Args: {
+          _email: string;
+          _grant: boolean;
+          _role: Database["public"]["Enums"]["app_role"];
+        };
+        Returns: undefined;
+      };
       audit_log_purge: { Args: { _older_than_days?: number }; Returns: number };
       compare_suppliers_by_category: {
         Args: { _category_slug: string };

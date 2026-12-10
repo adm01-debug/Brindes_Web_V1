@@ -17,6 +17,7 @@ import {
   Star,
   Tag,
   User,
+  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsAdmin } from "@/hooks/use-is-admin";
@@ -46,6 +47,7 @@ const ADMIN_NAV: NavItem[] = [
   { to: "/painel/admin/kits", label: "Admin: kits", icon: Sparkles },
   { to: "/painel/admin/avaliacoes", label: "Admin: avaliações", icon: Star },
   { to: "/painel/admin/observabilidade", label: "Admin: observabilidade", icon: Activity },
+  { to: "/painel/admin/usuarios", label: "Admin: usuários", icon: Users },
 ];
 
 function PainelLayout() {
