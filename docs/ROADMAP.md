@@ -299,14 +299,14 @@ dropa a coluna.
 
 ## 4. Dívida menor
 
-- **8 colunas de FK sem índice de suporte** — auditoria de 10/12/2026 (ver
-  `AUDITORIA-2026-12.md`), migration `20261210090000_indices_fk_sem_cobertura.sql`
-  criada e commitada. **Pendente de aplicação em produção**: o Management API
-  do Supabase está devolvendo `"Invalid access token"` para este projeto
-  nesta sessão (testado em `dbq.sh` e em todos os conectores MCP do Supabase
-  disponíveis, nenhum deles sendo este projeto) — aplicar manualmente quando a
-  credencial for restabelecida; a migration é só `CREATE INDEX IF NOT EXISTS`,
-  sem risco.
+- ~~**8 colunas de FK sem índice de suporte**~~ — **FEITO**: auditado em
+  10/12/2026 (ver `AUDITORIA-2026-12.md`) e a migration
+  `20261210090000_indices_fk_sem_cobertura.sql` **já está aplicada em
+  produção**: a versão consta em `supabase_migrations.schema_migrations` e os
+  8 índices existem em `pg_indexes`. O que continua quebrado é só o Management
+  API (`"Invalid access token"` nos conectores MCP); a leitura direta pelo
+  pooler (`aws-0-us-east-2.pooler.supabase.com`) funciona e foi o caminho
+  usado para conferir.
 - ~~14 avisos de `react-refresh/only-export-components`~~ — **FEITO** (PR
   #52): 8 em código próprio corrigidos extraindo cada export não-componente
   para `@/lib/*`; os 6 restantes são padrão upstream do shadcn/ui
@@ -326,3 +326,31 @@ dropa a coluna.
   (PR #12): pergunta de produto e avaliação passaram a marcar `aria-invalid` +
   `aria-describedby` com o erro inline (`role="alert"`). Lead e amostra já
   faziam; produto foi feito antes. Nos quatro, o erro deixa de ser só `toast`.
+
+## 6. Fechamento de 10/12/2026 — nada de outro agente ficou pendente
+
+Varredura completa depois de assumir as PRs #52, #53, #54, #56, #58, #59 e #60:
+
+- **Nenhuma PR aberta** e nenhuma branch de outro agente com conteúdo que não
+  esteja na `main`. As 2 branches que ainda existem no GitHub foram conferidas
+  arquivo por arquivo contra a `main`:
+  `claude/infra-ci-banco-descartavel-261210-1230` só mexe em `ci.yml` e o
+  `ci.yml` da `main` já é o da PR #58 (diff vazio); a
+  `claude/resgate-stash-form-validation-261210` tem tudo reaproveitado —
+  `supabase-env.ts` virou `src/integrations/supabase/env.server.ts`, as
+  migrations de 02/12 estão em `20261206*` (a versão da `main` é a mais
+  recente), `customer_notes` e o relatório de CSP estão em
+  `20261208210000_restaura_objetos_fora_de_migration.sql`. Zero arquivo sem
+  equivalente.
+- **Banco e código em sincronia**: 134 migrations no repo = 134 registradas em
+  `schema_migrations` = 134 aplicadas; as 26 RPCs chamadas em `src/` existem
+  em `pg_proc`; todas as tabelas usadas em `.from(...)` existem; os 14 jobs de
+  `cron.job` rodam sem falha.
+- **Suíte verde num banco montado do zero** (as 134 migrations aplicadas por
+  `supabase start`): `tsc` limpo, `eslint` com 0 erros (6 avisos herdados do
+  shadcn/ui) e **506 de 506 testes** rodando contra Postgres local em vez de
+  produção.
+- **Publicação automática no ar**: o workflow `Deploy de produção` roda no push
+  da `main` e falha o run se a produção não responder `"db":"ok"` — o site
+  deixa de congelar em silêncio quando a integração Git do Vercel entra em
+  rate limit.
