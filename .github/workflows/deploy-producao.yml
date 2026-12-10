@@ -1,0 +1,71 @@
+name: Deploy de produção
+
+# A integração Git da Vercel entra em rate limit no plano e o site fica na
+# versão anterior sem nenhum sinal no PR — em 09/12/2026 três commits
+# publicados não chegaram ao ar e o GitHub não marcou nada de errado. Este job
+# publica pelo CLI a cada push na `main` e falha se a produção não responder,
+# então o congelamento aparece como CI vermelha em vez de silêncio.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Publicar na Vercel
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar CLI da Vercel
+        run: npm install --global vercel@59.5.0
+
+      # `pull` traz as variáveis do projeto (as `VITE_*` públicas do build);
+      # sem ele o build sairia sem URL nem chave do Supabase.
+      - name: Baixar configuração do projeto
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: vercel pull --yes --environment=production --token "$VERCEL_TOKEN"
+
+      - name: Build de produção
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: vercel build --prod --token "$VERCEL_TOKEN"
+
+      - name: Publicar
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: vercel deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
+
+      - name: Confirmar que a produção está no ar
+        run: |
+          for tentativa in $(seq 1 6); do
+            corpo=$(curl -fsS --max-time 30 https://brindes-web-v1.vercel.app/api/public/health || true)
+            if printf '%s' "$corpo" | grep -q '"db":"ok"'; then
+              echo "produção saudável: $corpo"
+              exit 0
+            fi
+            echo "tentativa $tentativa: $corpo"
+            sleep 10
+          done
+          echo "produção não respondeu com o banco ok" >&2
+          exit 1
