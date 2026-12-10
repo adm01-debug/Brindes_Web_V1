@@ -52,7 +52,7 @@ const productQueryOptions = (id: string) =>
           `
           *,
           company:companies!inner(id, slug, name, status, whatsapp, phone, email, logo_url),
-          images:product_images(id, url, sort_order),
+          images:product_images(id, url, sort_order, alt_text),
           variants:product_variants(id, name, attributes, price_adjustment),
           tiers:product_price_tiers(id, min_qty, max_qty, unit_price)
         `,
