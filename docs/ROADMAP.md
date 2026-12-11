@@ -308,16 +308,20 @@ fecharam: #52, #56, #62, #64 e #65 foram mescladas; #57 foi substituída pela
 | [#68](https://github.com/adm01-debug/Brindes_Web_V1/pull/68) | Banco descartável do CI em porta própria do runner (colisão com a 54322 local) | MESCLADA |
 | [#69](https://github.com/adm01-debug/Brindes_Web_V1/pull/69) | `icon-512.png` era JPEG com extensão `.png`; agora PNG real + `icon-192.png` | MESCLADA |
 | [#70](https://github.com/adm01-debug/Brindes_Web_V1/pull/70) | `og:image` de produto/empresa saía em SVG, que crawler social recusa | MESCLADA |
-| [#66](https://github.com/adm01-debug/Brindes_Web_V1/pull/66) | Derruba 4 índices redundantes (DDL — **aguarda autorização do dono**) | ABERTA |
+| [#66](https://github.com/adm01-debug/Brindes_Web_V1/pull/66) | Derruba 4 índices redundantes (DDL) | **MESCLADA em 11/12/2026** |
+| [#73](https://github.com/adm01-debug/Brindes_Web_V1/pull/73) | Agenda o reindex diário de embeddings (`cron_reindex_embeddings`, `pg_cron`+`pg_net`) | MESCLADA |
+
+> **#66 — autorizada e aplicada em 11/12/2026.** Mesclada e a migration
+> `20261211200000_dropa_indices_redundantes.sql` aplicada em produção:
+> `idx_companies_owner`, `categories_slug_lower_uniq`,
+> `idx_product_price_tiers_product_qty` e `idx_product_facets_term_product`
+> não existem mais em `pg_indexes`; os quatro que preservam a unicidade/
+> cobertura (`companies_owner_id_key`, `uq_categories_slug_lower`,
+> `uq_product_price_tiers_product_min`, `idx_product_facets_term`) seguem lá.
+> 137 migrations do repo = 137 registradas em `schema_migrations`.
 
 ## 5b. Autorizações pendentes do dono
 
-- **#66 — derrubar 4 índices redundantes.** Medido com `pg_get_indexdef` em
-  produção (`idx_companies_owner`, `categories_slug_lower_uniq`,
-  `idx_product_price_tiers_product_qty`, `idx_product_facets_term_product`
-  repetem outro índice da mesma tabela). Validado em banco montado do zero:
-  depois da migration restam os índices que preservam a unicidade, e `INSERT`
-  com slug repetido ainda falha em `uq_categories_slug_lower`.
 - **Rotacionar `service_role` e a senha do banco** (item 0.2).
 - **Credencial do Google Cloud** para o provider OAuth nativo (item 2.7).
 
@@ -367,8 +371,8 @@ fecharam: #52, #56, #62, #64 e #65 foram mescladas; #57 foi substituída pela
   `idx_product_price_tiers_product_qty` (ambos `(product_id, min_qty)`).
   Cada par custa escrita a mais em toda linha inserida e mais um plano no
   planejador. A migration `20261211200000_dropa_indices_redundantes.sql`
-  derruba o membro não-UNIQUE ou o duplicado posterior de cada par e **está na
-  PR #66, aguardando o dono** — é DDL.
+  derruba o membro não-UNIQUE ou o duplicado posterior de cada par — **PR #66
+  mesclada e aplicada em produção em 11/12/2026**.
 - **`metrics_daily` congelada** — 135 linhas de 2026 paradas em 11/12/2026.
   O cron `metrics-daily-snapshot` foi desagendado e
   `metrics_daily_snapshot`/`get_admin_metrics_range` foram apagados na
