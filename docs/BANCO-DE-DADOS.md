@@ -2,7 +2,7 @@
 
 Projeto Supabase: **`styrwgbaiexckidrmnha`** (organização `Promo | TI02`,
 região `us-east-2`). O schema inteiro é reproduzível a partir de
-`supabase/migrations/` — 129 migrations, todas aplicadas e registradas em
+`supabase/migrations/` — 137 migrations, todas aplicadas e registradas em
 `supabase_migrations.schema_migrations`.
 
 ## Tabelas (33)
@@ -29,7 +29,8 @@ região `us-east-2`). O schema inteiro é reproduzível a partir de
 
 Duas materialized views: `mv_company_stats` (cron a cada 30 min) e
 `mv_facet_term_counts` (cron `refresh-facet-term-counts`, a cada 2 min — alimenta
-os selos "N produtos" dos hubs de faceta).
+os selos "N produtos" dos hubs de faceta). Uma view comum, `v_slow_queries`,
+lida pela RPC `get_slow_queries(...)` em `/painel/admin/observabilidade`.
 
 ## O modelo de autorização, em três camadas
 
@@ -46,7 +47,7 @@ para o papel `anon` é **por coluna** — uma lista branca de 21 colunas que dei
 > inteira com `42501 permission denied for table companies`. Foi exatamente o
 > que derrubava `/empresa/<slug>` com HTTP 500.
 
-### 2. Policies de RLS (124)
+### 2. Policies de RLS (93 em `public`)
 
 As policies **se somam**. Um usuário logado que seja dono de empresa casa com a
 policy pública _e_ com a do dono. Por isso a consulta da aplicação precisa do
@@ -107,11 +108,24 @@ Nenhuma das duas tem caminho para `approved`.
 | `request_product_remoderation(_product_id)`    | Dono devolve produto rejeitado à fila (só `rejected` -> `pending`)                                                                                              |
 | `request_company_remoderation()`               | Idem, para a própria empresa                                                                                                                                    |
 | `cron_ping_indexnow(_base_url)`                | Dispara a notificação de indexação via `pg_net` (job `indexnow-daily`)                                                                                          |
-| `get_admin_metrics_range(...)`                 | Métricas a partir de `metrics_daily`. Serve para janelas LONGAS, porque o cron purga as tabelas cruas; não serve para KPI de moderação, que precisa ser ao vivo |
+| `cron_reindex_embeddings()`                    | Chama o hook `EMBEDDINGS_HOOK_SECRET` via `pg_net` e reindexa os embeddings (job `embeddings-reindex-daily`)                                                   |
 | `submit_quote_cart(...)`                       | Fecha o carrinho em leads, uma por empresa                                                                                                                      |
 | `start_conversation(...)`                      | Abre conversa comprador × empresa                                                                                                                               |
-| `match_products(...)`                          | Busca vetorial — **pipeline incompleto**, ver ROADMAP                                                                                                           |
+| `mark_leads_read(_ids)`                        | Marca leads como lidos; a tela `/painel/leads` é a única chamadora                                                                                             |
+| `match_products(...)`                          | Busca vetorial sobre `product_embeddings`, concluída (embedding lexical, sem custo de API)                                                                       |
 | `has_role(uid, role)`                          | Base de toda policy de admin                                                                                                                                    |
+| `admin_list_user_roles()`                      | Lista usuários e papéis para `/painel/admin/usuarios`                                                                                                          |
+| `admin_set_user_role(...)`                     | Concede/revoga papel (`user_roles` sem escrita direta pelo cliente)                                                                                            |
+| `compare_suppliers_by_category(...)`           | Compara fornecedores por categoria em `/fornecedores/<slug>`                                                                                                    |
+| `get_company_rating(...)`                      | Nota média da empresa em `/fornecedores/<slug>` e no card de avaliações                                                                                          |
+| `suggest_product_facets(...)`                  | Sugestão de facetas no formulário de produto                                                                                                                    |
+| `suggest_search_terms(...)`                    | Autocomplete da busca                                                                                                     |
+| `get_cron_health(_limit)`                      | Histórico real dos jobs, lido de `cron.job_run_details`                                                                                                        |
+| `get_cron_problems()`                          | Diagnóstico por job (mesma fonte do `cron_watchdog`)                                                                                                           |
+| `get_slow_queries(_limit)`                     | Top consultas lentas, lendo a view `v_slow_queries`                                                                                                            |
+| `get_security_events(...)`                     | Eventos de segurança para `/painel/admin/observabilidade`                                                                                                      |
+| `admin_storage_cleanup_queue_stats()`          | Estado da fila `storage_cleanup_queue`, que não tem policy para `authenticated`                                                                                 |
+| `admin_facet_counts_state()`                   | Estado da fila `facet_counts_state`, idem                                                                                                                      |
 
 ## Storage
 
@@ -147,20 +161,30 @@ nada chega.
 
 ## Tarefas agendadas (pg_cron)
 
-Treze jobs ativos, conferidos em `cron.job` no banco:
+Quinze jobs ativos, conferidos em `cron.job` no banco:
 
-`refresh-facet-term-counts` (2 min), `storage-cleanup-worker` (5 min),
-`cron-watchdog` (15 min), `company-stats-refresh` (30 min),
-`expire-conversation-mutes` (1 min), `web-vitals-rollup-daily` (02:00),
+`expire-conversation-mutes` (1 min), `refresh-facet-term-counts` (2 min),
+`storage-cleanup-worker` (5 min), `cron-watchdog` (15 min),
+`company-stats-refresh` (30 min), `web-vitals-rollup-daily` (02:00),
 `cron-history-purge-daily` (03:00), `product-views-daily-purge` (03:30),
-`metrics-daily-snapshot` (03:45), `indexnow-daily` (04:20),
-`security_events_purge_job` (domingos 04:00), `leads_purge_job` (dia 1, 03:45),
-`audit-log-purge-monthly` (dia 1, 04:00).
+`indexnow-daily` (04:20), `embeddings-reindex-daily` (04:40),
+`security_events_purge_job` (domingos 04:00),
+`storage-purge-orphans-product-images` (domingos 04:35),
+`storage-purge-orphans-company-assets` (domingos 04:50),
+`leads_purge_job` (dia 1, 03:45), `audit-log-purge-monthly` (dia 1, 04:00).
 
 > `indexnow-daily` foi criado em 02/12/2026. Até então NÃO havia job para o
 > IndexNow, apesar de o endpoint dizer "chamado por pg_cron" — a notificação de
-> indexação nunca rodou. Toda execução do watchdog e de cada job fica em
-> `cron_job_history`, com `cron-watchdog` alertando sobre job que parou.
+> indexação nunca rodou. `embeddings-reindex-daily` (11/12/2026) e os dois
+> `storage-purge-orphans-*` (08/12/2026) entraram depois.
+>
+> Não existe tabela `cron_job_history`. O histórico real de execução é o do
+> próprio pg_cron, em `cron.job_run_details`, exposto pela RPC
+> `get_cron_health(...)`; `cron_history_purge(30)` limpa o que passar de 30 dias.
+> O monitoramento é feito por `cron_problems()` → `get_cron_problems()` →
+> `cron_watchdog()`, que deduplica por 6 h, grava em `security_events`
+> (`event_type = 'cron_' || problema`) e notifica todos os admins com link para
+> `/painel/admin/observabilidade`.
 
 ## Trabalhar com migrations
 
