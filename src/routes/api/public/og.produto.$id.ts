@@ -1,26 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { withRetry } from "@/lib/fetch-retry";
 
-const PLACEHOLDER_SVG = `<?xml version="1.0"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#0f172a"/>
-  <text x="600" y="315" text-anchor="middle" dominant-baseline="middle"
-        fill="#f8fafc" font-family="system-ui, sans-serif" font-size="64" font-weight="700">
-    BrindesHub
-  </text>
-  <text x="600" y="390" text-anchor="middle" fill="#94a3b8"
-        font-family="system-ui, sans-serif" font-size="28">
-    Brindes corporativos personalizados
-  </text>
-</svg>`;
-
-function placeholderResponse(status = 200): Response {
-  return new Response(PLACEHOLDER_SVG, {
-    status,
+// O fallback era um SVG, que Facebook, LinkedIn, WhatsApp e X recusam em
+// `og:image`. Redirecionar para `/og-default.png` entrega PNG 1200x630 válido
+// em vez de nada, e mantém a resposta cacheável.
+function placeholderResponse(request: Request): Response {
+  return new Response(null, {
+    status: 302,
     headers: {
-      "Content-Type": "image/svg+xml; charset=utf-8",
-      "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=86400",
-      "X-Content-Type-Options": "nosniff",
+      Location: new URL("/og-default.png", request.url).toString(),
+      "Cache-Control": "public, max-age=300, s-maxage=300",
       "X-Robots-Tag": "noindex",
     },
   });
@@ -82,7 +71,7 @@ export const Route = createFileRoute("/api/public/og/produto/$id")({
             prod.deleted_at ||
             prod.moderation_status !== "approved"
           ) {
-            return placeholderResponse();
+            return placeholderResponse(request);
           }
 
           const file = await withRetry(
@@ -123,7 +112,7 @@ export const Route = createFileRoute("/api/public/og/produto/$id")({
             },
           });
         } catch {
-          return placeholderResponse();
+          return placeholderResponse(request);
         }
       },
     },
