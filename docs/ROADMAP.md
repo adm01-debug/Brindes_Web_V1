@@ -86,10 +86,8 @@ triggers com `strip_dangerous_html`). Os dois sinks de
 `dangerouslySetInnerHTML` do app são dado próprio. Módulo morto com nome de
 segurança dá impressão falsa de proteção em uso. Ver `SEGURANCA.md`.
 
-> Pendência menor: a dependência `isomorphic-dompurify` ficou em `package.json`
-> sem uso. Removê-la exige regenerar `bun.lock`, o que não foi possível no
-> ambiente desta sessão (o `bun install` não passa pelo proxy). Fica para a
-> próxima atualização de dependências.
+> A dependência `isomorphic-dompurify` saiu junto, na PR #7 (`a3741cb`): não
+> aparece em `package.json` nem em `bun.lock`. Dívida fechada.
 
 ### 1.5 Fonte de verdade das facetas — FEITO
 
