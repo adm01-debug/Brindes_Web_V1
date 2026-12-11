@@ -7,7 +7,7 @@ depois.
 
 > Antes de 02/12/2026 esta pasta não existia. O que havia de "plano" era o
 > `README.md` da raiz, que descreve o produto desejado, mais o `AGENTS.md` com
-> as regras da casa. Tudo aqui foi levantado lendo o código, as 113 migrations
+> as regras da casa. Tudo aqui foi levantado lendo o código, as 137 migrations
 > e o banco de produção, e cada afirmação foi conferida.
 
 ## Por onde começar
@@ -37,19 +37,19 @@ produtos e avaliações.
 
 |                               |                     |
 | ----------------------------- | ------------------- |
-| Migrations                    | 129                 |
-| Hooks                         | 10                  |
+| Migrations                    | 137                 |
+| Hooks                         | 11                  |
 | Módulos de lógica (`src/lib`) | 42                  |
-| Testes automatizados          | 489, em 37 arquivos |
+| Testes automatizados          | 508, em 38 arquivos |
 
 ## Estado em uma linha
 
 O sistema está funcional e validado: `tsc` limpo, ESLint sem erros em código
 próprio (0 avisos; restam 6 avisos de `react-refresh` nos arquivos
-vendorizados do shadcn/ui, que ficam como estão — ver `ROADMAP.md` §4), 489
+vendorizados do shadcn/ui, que ficam como estão — ver `ROADMAP.md` §4), 508
 testes passando contra o banco real (suíte completa, com o dev server de pé —
 o mesmo que o CI exige). O que falta está em [`ROADMAP.md`](./ROADMAP.md) — a
 esta data: a rotação de credencial e o habilitar do provider Google no
 Supabase (ambos ação do dono, ver [`SEGURANCA.md`](./SEGURANCA.md) e
-`ROADMAP.md` 2.7), e o que estiver em PR aberto aguardando CI/revisão (seção 5
-do `ROADMAP.md`).
+`ROADMAP.md` 2.7), a decisão sobre a tabela histórica `metrics_daily` e o que
+estiver em PR aberto aguardando o dono (seção 5 do `ROADMAP.md`).

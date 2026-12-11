@@ -89,8 +89,11 @@ no boundary — boundary só vê o erro da rota que ele cobre, e as rotas com
 ## Segurança no front
 
 - **CSP** com nonce (`src/lib/csp-nonce.ts`, `src/lib/security-headers.ts`). A
-  política aplicada ainda usa `script-src 'unsafe-inline'`; a versão com nonce +
-  `strict-dynamic` existe em `Report-Only`. Ver `ROADMAP.md`.
+  política **aplicada** já é a de nonce: `script-src 'self' 'strict-dynamic'
+  'nonce-…'`, sem `'unsafe-inline'`. O `'unsafe-inline'` que resta é só de
+  estilo (`style-src`/`style-src-elem`), porque o `sonner` injeta CSS sem nonce
+  e não expõe prop para isso. Não existe mais header `Report-Only`: ele servia
+  para ensaiar a política de nonce, que agora é a que vale.
 - **Redirecionamento interno** — `?next=` passa por
   `src/lib/safe-redirect.ts`. `startsWith("/")` não basta: `//host` é URL
   protocol-relative e sai do site.
