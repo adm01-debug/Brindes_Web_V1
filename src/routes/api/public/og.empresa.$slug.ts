@@ -1,26 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { withRetry } from "@/lib/fetch-retry";
 
-const PLACEHOLDER_SVG = `<?xml version="1.0"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#0f172a"/>
-  <text x="600" y="315" text-anchor="middle" dominant-baseline="middle"
-        fill="#f8fafc" font-family="system-ui, sans-serif" font-size="64" font-weight="700">
-    BrindesHub
-  </text>
-  <text x="600" y="390" text-anchor="middle" fill="#94a3b8"
-        font-family="system-ui, sans-serif" font-size="28">
-    Empresas de brindes corporativos
-  </text>
-</svg>`;
-
-function placeholderResponse(status = 200): Response {
-  return new Response(PLACEHOLDER_SVG, {
-    status,
+// O fallback era um SVG: Facebook, LinkedIn, WhatsApp e X recusam SVG em
+// `og:image`, então a prévia de toda empresa sem banner/logo saía sem imagem.
+// `/og-default.png` é o PNG 1200x630 que o site já usa como padrão nas demais
+// páginas, então o crawler recebe imagem válida em vez de nada.
+function placeholderResponse(request: Request): Response {
+  return new Response(null, {
+    status: 302,
     headers: {
-      "Content-Type": "image/svg+xml; charset=utf-8",
-      "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=86400",
-      "X-Content-Type-Options": "nosniff",
+      Location: new URL("/og-default.png", request.url).toString(),
+      "Cache-Control": "public, max-age=300, s-maxage=300",
       "X-Robots-Tag": "noindex",
     },
   });
@@ -54,9 +44,9 @@ export const Route = createFileRoute("/api/public/og/empresa/$slug")({
             { retries: 1, timeoutMs: 3_000, totalBudgetMs: 6_000, label: "og.empresa.select" },
           );
 
-          if (!company || company.status !== "approved") return placeholderResponse();
+          if (!company || company.status !== "approved") return placeholderResponse(request);
           const path = company.banner_url ?? company.logo_url;
-          if (!path) return placeholderResponse();
+          if (!path) return placeholderResponse(request);
 
           const file = await withRetry(
             async () => {
@@ -96,7 +86,7 @@ export const Route = createFileRoute("/api/public/og/empresa/$slug")({
             },
           });
         } catch {
-          return placeholderResponse();
+          return placeholderResponse(request);
         }
       },
     },
