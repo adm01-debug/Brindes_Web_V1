@@ -52,6 +52,10 @@ jobs:
           version: 2.115.0
 
       - name: Banco descartável a partir das migrations
+        env:
+          # Portas do próprio runner: 54322 é a padrão do CLI e pode estar
+          # ocupada por uma sessão local ao vivo.
+          SUPABASE_DB_PORT: 54522
         run: |
           supabase start
           supabase status -o env 2>/dev/null | grep -E '^(API_URL|ANON_KEY)=' > /tmp/sb.env
