@@ -25,18 +25,23 @@ npx vite dev --port 8080
 npx vitest run
 ```
 
-São 388 testes em 23 arquivos, de duas naturezas:
+São 508 testes em 38 arquivos, de duas naturezas:
 
-- **Offline** — lógica pura e lint estático das migrations. Rodam sem nada de
-  pé: `error-page`, `ssr-status`, `schema-guards`, `edge-security`,
-  `a11y-contract`, `safe-redirect`, `safe-url`, `media-path`, `client-ip`,
-  `search-state`, `admin-gate`, `price-tiers`, `product-variants`, `facet-seo`,
-  `sitemap-xml`.
-- **De integração** — exigem o app servindo em `localhost:8080` **com banco de
-  pé**: `ssr-integrity`, `crawl-coverage`, `performance-budget`,
-  `preload-contract`, `image-cls`, `media-route`, `search-url`. E
-  `rls-contract`, que bate no PostgREST real (se não houver backend alcançável,
-  ele se pula sozinho com aviso, em vez de falhar).
+- **Offline** (29 arquivos) — lógica pura, contratos de código e lint estático
+  das migrations. Rodam sem nada de pé: `error-page`, `ssr-status`,
+  `schema-guards`, `edge-security`, `a11y-contract`, `safe-redirect`,
+  `safe-url`, `media-path`, `client-ip`, `search-state`, `admin-gate`,
+  `price-tiers`, `product-variants`, `facet-seo`, `sitemap-xml`,
+  `articles-contract`, `breadcrumb-jsonld`, `color-contrast`, `csp-policy`,
+  `embeddings`, `env-single-source`, `google-oauth`, `quote-cart-notes-contract`,
+  `retry-and-cache`, `robots-rules`, `schemas`, `ui-overlay-contract`,
+  `video-embed`, `zod-import`.
+- **De integração** (9 arquivos) — 8 exigem o app servindo em
+  `localhost:8080` **com banco de pé**: `ssr-integrity`, `crawl-coverage`,
+  `performance-budget`, `preload-contract`, `image-cls`, `media-route`,
+  `search-url`, `seo-arquivos`. O nono é `rls-contract`, que bate no PostgREST
+  real (se não houver backend alcançável, ele se pula sozinho com aviso, em vez
+  de falhar).
 
 Para a suíte completa passar: subir o dev server e rodar o vitest com o banco
 acessível.
