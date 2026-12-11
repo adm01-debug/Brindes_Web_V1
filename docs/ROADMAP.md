@@ -294,9 +294,12 @@ dropa a coluna.
 
 ## 5. PRs abertos aguardando CI/revisão
 
-Uma: a **#66**, que é DDL e depende do dono (abaixo em 5b). As anteriores
-fecharam: #52, #56, #62, #64 e #65 foram mescladas; #57 foi substituída pela
-#58 (mesmo conteúdo, mesclada).
+O único PR aberto é a **#76**, que altera `.github/workflows/` e por isso espera
+autorização do dono (abaixo em 5b). Ela não corrige defeito de produto: faz o
+alarme de deploy parar de acusar congelamento falso quando o `VERCEL_TOKEN`
+expira — a pergunta passa a ser feita ao GitHub (`deployments`), não ao token.
+A #66 foi autorizada e mesclada em 11/12/2026; #52, #56, #62, #64 e #65 também
+fecharam; #57 foi substituída pela #58 (mesmo conteúdo, mesclada).
 
 | PR                                                           | O que resolve                                                                                                                                                                                                 | Estado |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
@@ -310,6 +313,9 @@ fecharam: #52, #56, #62, #64 e #65 foram mescladas; #57 foi substituída pela
 | [#70](https://github.com/adm01-debug/Brindes_Web_V1/pull/70) | `og:image` de produto/empresa saía em SVG, que crawler social recusa | MESCLADA |
 | [#66](https://github.com/adm01-debug/Brindes_Web_V1/pull/66) | Derruba 4 índices redundantes (DDL) | **MESCLADA em 11/12/2026** |
 | [#73](https://github.com/adm01-debug/Brindes_Web_V1/pull/73) | Agenda o reindex diário de embeddings (`cron_reindex_embeddings`, `pg_cron`+`pg_net`) | MESCLADA |
+| [#75](https://github.com/adm01-debug/Brindes_Web_V1/pull/75) | `BANCO-DE-DADOS.md` passa a bater com o banco: 137 migrations, 93 policies, 15 jobs de cron nomeados, 14 RPCs admin documentadas | MESCLADA |
+| [#76](https://github.com/adm01-debug/Brindes_Web_V1/pull/76) | Alarme de deploy deixa de acusar congelamento falso quando o `VERCEL_TOKEN` expira | **ABERTA — regra 8, aguarda o dono** |
+| [#77](https://github.com/adm01-debug/Brindes_Web_V1/pull/77) | `README`/`OPERACAO`/`ARQUITETURA` passam a bater com o código: 508 testes em 38 arquivos, 11 hooks, CSP com nonce | MESCLADA |
 
 > **#66 — autorizada e aplicada em 11/12/2026.** Mesclada e a migration
 > `20261211200000_dropa_indices_redundantes.sql` aplicada em produção:
@@ -324,6 +330,13 @@ fecharam: #52, #56, #62, #64 e #65 foram mescladas; #57 foi substituída pela
 
 - **Rotacionar `service_role` e a senha do banco** (item 0.2).
 - **Credencial do Google Cloud** para o provider OAuth nativo (item 2.7).
+- **Autorizar a PR #76** — ela muda `.github/workflows/`, então não pode ser
+  mesclada por agente. Sem ela, um token da Vercel expirado continua aparecendo
+  como "produção congelada" (foi o que aconteceu em 11/12: o alarme falhava
+  enquanto a integração Git da Vercel publicava normalmente).
+- **PAT permanente da Vercel** — a Vercel recusa criar token de longa duração
+  por API/CLI (`Cannot create tokens for this app`), e o token de sessão morre
+  em horas; por isso o deploy oficial é o da integração Git, não o do workflow.
 
 > **#62 — fechada.** Mesclada em 10/12/2026 e **aplicada em produção**: a
 > versão `20261210150000` está em `supabase_migrations.schema_migrations`,
