@@ -304,6 +304,9 @@ fecharam: #52, #56, #62, #64 e #65 foram mescladas; #57 foi substituída pela
 | [#62](https://github.com/adm01-debug/Brindes_Web_V1/pull/62) | Revoga escrita anônima nas tabelas de `public` — **MESCLADA em 10/12 e aplicada em produção** | MESCLADA |
 | [#64](https://github.com/adm01-debug/Brindes_Web_V1/pull/64) | Guard de fonte única das credenciais do Supabase (teste resgatado de outra branch) | MESCLADA |
 | [#65](https://github.com/adm01-debug/Brindes_Web_V1/pull/65) | `alt_text` da foto voltava a chegar na galeria da página de produto | MESCLADA |
+| [#68](https://github.com/adm01-debug/Brindes_Web_V1/pull/68) | Banco descartável do CI em porta própria do runner (colisão com a 54322 local) | MESCLADA |
+| [#69](https://github.com/adm01-debug/Brindes_Web_V1/pull/69) | `icon-512.png` era JPEG com extensão `.png`; agora PNG real + `icon-192.png` | MESCLADA |
+| [#70](https://github.com/adm01-debug/Brindes_Web_V1/pull/70) | `og:image` de produto/empresa saía em SVG, que crawler social recusa | MESCLADA |
 | [#66](https://github.com/adm01-debug/Brindes_Web_V1/pull/66) | Derruba 4 índices redundantes (DDL — **aguarda autorização do dono**) | ABERTA |
 
 ## 5b. Autorizações pendentes do dono
@@ -420,3 +423,38 @@ Segunda varredura, depois de cruzar **47 branches** (locais e remotas) e as
   `GET /rest/v1/products` e `/categories` → **200**.
 - **Suite**: 508 testes na worktree do #64 (o guard novo soma 2), `tsc` limpo,
   `eslint` sem erro.
+
+## 8. Fechamento de 12/12/2026
+
+Terceira varredura, com prova por conteúdo (`git cherry`, `git diff
+origin/main...<branch>` e `git cat-file -e origin/main:<arquivo>`) em vez de
+olhar nome de branch ou estado de PR:
+
+- **8 branches remotas, 5 sem conteúdo exclusivo, apagadas** (#62, #57 e as três
+  de docs). As três que restaram tinham conteúdo real — `tmp-test`,
+  `feat-ssr-buscar` e `resgate-stash-form-validation` — foram **taggeadas**
+  (`arquivo/20261212/…`) antes de qualquer exclusão, então nada existe só no
+  disco.
+- **`resgate-stash` (PR #54, CLOSED sem merge) foi reconciliada de verdade.**
+  Oito arquivos dela não existem na `main` por nome, mas todos têm equivalente
+  vivo: `robots.txt`, `security.txt`, `.well-known/security.txt` e
+  `opensearch.xml` são rotas de servidor (200 em produção); as migrations de
+  `web_vitals`, `customer_notes` e CSP foram absorvidas por
+  `20261206120200` e `20261208210000`; e `src/lib/supabase-env.ts` resolve o
+  mesmo problema pelo cliente compartilhado (sitemaps de produção trazem URLs).
+- **51 branches locais limpas**, mantendo só as duas com worktree aberto.
+- **`icon-512.png` era um JPEG renomeado** (#69). O manifest declara
+  `image/png` e listava esse arquivo como `192x192`; o mesmo asset alimenta
+  `apple-touch-icon`, o `logo` do structured data e o `<Image>` do opensearch.
+  Agora é PNG RGBA real, com `icon-192.png` próprio — conferido em produção:
+  `200 image/png`, `512x512` e `192x192`.
+- **`og:image` de empresa saía em SVG** (#70), formato que Facebook, LinkedIn,
+  WhatsApp e X recusam; o placeholder agora é `302 → /og-default.png`
+  (`image/png`, `1200x630`). Conferido em produção:
+  `/api/public/og/empresa/promo-brindes` → `302` com `location` para o PNG.
+- **CI em porta própria** (#68): o job de banco descartável colidia com a
+  54322 de outro projeto na máquina do dono e derrubava o run sem culpa do
+  código.
+- **Saúde de produção**: 14 cron jobs ativos e sem falha em 7 dias, nenhuma
+  função órfã em `public`, ~40 rotas públicas e as 15 do painel respondendo
+  `200` (nenhuma delas `404`, que era o sintoma da tela de papéis ausente).
