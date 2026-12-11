@@ -261,10 +261,13 @@ posicionou `Caneca Ceramica Personalizada` em 1º com `0.7025` e o 2º em `0.089
 aproxima de `xícara` por aprendizado. A dimensão 1536 casa com o schema já
 aplicado; trocar por modelo real (OpenAI/Cohere) exige só regravar a tabela.
 
-**Pendência operacional:** definir `EMBEDDINGS_HOOK_SECRET` e
-`SUPABASE_SERVICE_ROLE_KEY` no Vercel e agendar o reindex. Com o catálogo atual
-(12 produtos) e os vetores já gravados, a feature funciona sem cron; produto novo
-entra na busca vetorial no próximo reindex.
+**Pendência operacional — RESOLVIDA em 11/12/2026.** `EMBEDDINGS_HOOK_SECRET`
+definido em produção (Vercel) e espelhado no `vault` do Supabase;
+`SUPABASE_SERVICE_ROLE_KEY` já existia. Migration
+`20261211090000_agenda_reindex_embeddings.sql` criou `cron_reindex_embeddings()`
+e o job `embeddings-reindex-daily` (04:40 diárias). Testado em produção:
+`net._http_response` com `status_code 200`. Produto novo entra na busca vetorial
+no reindex seguinte, sem ação manual.
 
 > **Mitigado em 08/12/2026 (PR #28).** O reindexador existia sem nenhum chamador
 > e, se chamado, usava o cliente anônimo — `upsert` em `product_embeddings` sob
