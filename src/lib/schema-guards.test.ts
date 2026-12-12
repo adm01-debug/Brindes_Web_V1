@@ -508,3 +508,48 @@ describe("types.ts não declara RPC apagada pela limpeza de métricas", () => {
     ).toBe(false);
   });
 });
+
+describe("visualização de produto — escrita só pelo servidor", () => {
+  /**
+   * Regressão real em produção (12/12): `produto.$id.tsx` inseria em
+   * `product_views` direto do navegador com a chave publicável, mas `anon`
+   * nunca teve `INSERT` nessa tabela — o grant era só para `authenticated`.
+   * Toda visita falhava com "permission denied" e o erro caía num
+   * `.then(() => {}, () => {})`, então o contador `products.views_count`
+   * ficava parado sem ninguém perceber.
+   */
+  const rota = readFileSync(
+    join(import.meta.dirname, "..", "routes", "api", "public", "hooks", "product-view.ts"),
+    "utf8",
+  );
+  const pagina = readFileSync(join(import.meta.dirname, "..", "routes", "produto.$id.tsx"), "utf8");
+  const migration = readFileSync(
+    join(DIR, "20261212150000_product_views_escrita_so_do_servidor.sql"),
+    "utf8",
+  );
+
+  it("a página de produto não escreve mais direto em product_views", () => {
+    expect(
+      /from\(\s*["']product_views["']\s*\)/.test(pagina),
+      "produto.$id.tsx voltou a chamar o PostgREST para gravar visualização — " +
+        "`anon` não tem INSERT e a visita falha em silêncio",
+    ).toBe(false);
+  });
+
+  it("a página de produto chama a rota de servidor", () => {
+    expect(pagina).toContain("/api/public/hooks/product-view");
+  });
+
+  it("a rota é a única que grava, e grava com ip_hash", () => {
+    expect(rota).toContain('from("product_views")');
+    expect(
+      rota,
+      "a rota precisa mandar ip_hash: sem ele product_views_dedupe não descarta nada",
+    ).toContain("ip_hash");
+  });
+
+  it("a migration fecha a policy de INSERT que nunca funcionou", () => {
+    expect(migration).toMatch(/DROP POLICY IF EXISTS "Anyone can log a view for visible products"/);
+    expect(migration).toMatch(/REVOKE INSERT[^;]*FROM authenticated/i);
+  });
+});
