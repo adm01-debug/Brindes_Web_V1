@@ -338,9 +338,9 @@ fecharam; #57 foi substituída pela #58 (mesmo conteúdo, mesclada).
 - **PAT permanente da Vercel** — a Vercel recusa criar token de longa duração
   por API/CLI (`Cannot create tokens for this app`), e o token de sessão morre
   em horas; por isso o deploy oficial é o da integração Git, não o do workflow.
-- **Autorizar a #94** — DDL de produção: três funções novas em `public`
-  (`get_admin_top_product_views`, `get_company_product_views`,
-  `get_company_view_series`). Rollback = `DROP FUNCTION`, sem perda de dado.
+- **Autorizar a #96** — DDL de produção: função nova em `public`
+  (`get_my_company_product_views`, audiência por período no painel do vendedor).
+  Rollback = `DROP FUNCTION`, sem perda de dado.
 
 > **#62 — fechada.** Mesclada em 10/12/2026 e **aplicada em produção**: a
 > versão `20261210150000` está em `supabase_migrations.schema_migrations`,
@@ -508,7 +508,8 @@ Varredura motivada pelo pedido do dono de terminar todo trabalho parcial.
   e o ranking "Produtos mais vistos (no total)". Provado em produção como
   admin: 12 produtos ativos, **3 com 1 visualização** (Kit Boas-Vindas,
   Squeeze Eco Inox, Power Bank).
-- **#94 aberta, aguardando autorização (DDL)** — a migration
+- **#94 mergeada e aplicada em produção** (`3604303`, registro
+  `20261212200000` em `supabase_migrations.schema_migrations`) — a migration
   `20261212200000_painel_admin_audiencia_por_empresa_e_periodo.sql` cria as 3
   RPCs, põe o botão "Audiência" em cada empresa (tela
   `/painel/admin/empresas/$id`) e troca o ranking do acumulado por 30/90/365
@@ -518,3 +519,25 @@ Varredura motivada pelo pedido do dono de terminar todo trabalho parcial.
 - **Nenhum trabalho parcial de outro agente restante**: as 28 RPCs chamadas em
   `src/` existem em `pg_proc`; nenhuma rota do painel está sem link; zero
   TODO/FIXME real no código; a tabela `metrics_daily` fica (ver seção 4).
+
+## 10. Fechamento de 12/12/2026 (noite) — audiência por período no vendedor
+
+- **#95 em produção** (`6f23518`) — registro documental do fechamento da tarde.
+- **#94 mergeada e aplicada**: as três RPCs do admin foram provadas em produção
+  com `SET LOCAL role authenticated` + claims de admin —
+  `get_admin_top_product_views(30,2)` devolveu os 2 produtos com audiência real,
+  `get_company_view_series` devolveu 7 dias zerados até a data das visitas, e as
+  funções ficaram `SECURITY DEFINER` com `search_path=public` e ACL restrita a
+  `authenticated`/`service_role`.
+- **#96 aberta, aguardando autorização (DDL)** — o vendedor passa a ver a
+  audiência de 30/90/365 dias por produto, ao lado do total acumulado, em
+  `/painel/produtos`. A RPC `get_my_company_product_views` resolve a empresa por
+  `companies.owner_id = auth.uid()` e **não** aceita id de empresa do cliente:
+  a RLS de `companies` deixa qualquer `authenticated` ler as empresas aprovadas,
+  então o id vindo do navegador entregaria audiência alheia. Testada em
+  Postgres 16 descartável (produto sem visita aparece com 0, produto deletado
+  fora da conta, view antiga só entra na janela longa, empresa B isolada,
+  usuário sem empresa → 0 linhas, `anon` barrado, ACL final). 551 testes na
+  suíte, `tsc`, `eslint` e `npm run build` verdes.
+- **Sem trabalho parcial de outro agente no repositório** — nenhuma branch
+  remota além de `main`, nenhuma PR aberta além da #96 (criada nesta sessão).
