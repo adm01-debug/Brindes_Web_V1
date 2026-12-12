@@ -57,7 +57,19 @@ jobs:
           # ocupada por uma sessão local ao vivo.
           SUPABASE_DB_PORT: 54522
         run: |
-          supabase start
+          # `supabase start` já falhou de forma transitória na CI da main (run
+          # 48975141837) com "failed to bind host port ... 54522 ...
+          # address already in use" num runner em que o Docker acabara de ser
+          # preparado — as imagens ainda estavam sendo baixadas, então não
+          # sobrou container de job anterior. É falha de infraestrutura, não
+          # do código. Um retry com stop limpo separa as duas coisas e evita
+          # vermelho falso que não corresponde a defeito nenhum.
+          supabase start || {
+            echo "::warning::supabase start falhou; limpando e tentando uma vez mais"
+            supabase stop --no-backup || true
+            sleep 5
+            supabase start
+          }
           supabase status -o env 2>/dev/null | grep -E '^(API_URL|ANON_KEY)=' > /tmp/sb.env
           set -a
           . /tmp/sb.env
