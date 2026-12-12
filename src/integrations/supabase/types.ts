@@ -1605,6 +1605,16 @@ export type Database = {
           total_leads: number;
         }[];
       };
+      get_admin_top_product_views: {
+        Args: { _days?: number; _limit?: number };
+        Returns: {
+          product_id: string;
+          name: string;
+          slug: string | null;
+          company_name: string | null;
+          total_views: number;
+        }[];
+      };
       get_admin_views_series: {
         Args: { _days?: number };
         Returns: { day: string; views: number }[];
@@ -1612,6 +1622,14 @@ export type Database = {
       get_company_daily_series: {
         Args: { _company_id: string; _days?: number };
         Returns: { day: string; leads: number; views: number }[];
+      };
+      get_company_product_views: {
+        Args: { _company_id: string; _days?: number };
+        Returns: { product_id: string; name: string; slug: string | null; total_views: number }[];
+      };
+      get_company_view_series: {
+        Args: { _company_id: string; _days?: number };
+        Returns: { day: string; views: number }[];
       };
       get_company_rating: {
         Args: { _company_id: string };

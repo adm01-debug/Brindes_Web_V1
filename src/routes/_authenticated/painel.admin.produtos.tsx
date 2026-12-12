@@ -118,38 +118,38 @@ function AdminProdutosPage() {
   });
 
   /**
-   * Produtos mais vistos, ordenados NO BANCO por `views_count`.
+   * Produtos mais vistos NO PERÍODO, agregados e ordenados no banco.
    *
-   * O top 10 do painel inicial é por leads: produto com muita visita e nenhum
-   * lead não aparecia em lugar nenhum, e o admin não tinha como saber o que o
-   * público procura. Aqui o contador por produto fica onde a decisão acontece —
-   * na tela de moderação — e a ordenação vem do banco com `LIMIT`, sem baixar
-   * o catálogo inteiro.
+   * A primeira versão desta lista ordenava por `products.views_count`, que é
+   * acumulado desde o cadastro: quem foi campeão de audiência em janeiro
+   * continuava no topo em dezembro sem uma visita no mês, e o admin lia a lista
+   * como "o que o público procura hoje". Audiência com janela de tempo só pode
+   * sair de `product_views`, que tem data — daí a RPC.
    *
-   * `views_count` é acumulado (toda a vida do produto), não recorte de período:
-   * por isso o rótulo diz "no total". Recorte de período sai de `product_views`.
+   * Ordenar no navegador exigiria baixar o catálogo inteiro: a tabela de
+   * moderação corta em 200 produtos, e "mais vistos" calculado sobre ela seria
+   * "mais vistos entre os 200 primeiros", errado sem avisar.
    */
+  const [rankDias, setRankDias] = useState<30 | 90 | 365>(30);
   const {
     data: topViews,
     isError: topViewsErro,
     isLoading: topViewsLoading,
   } = useQuery({
-    queryKey: ["admin-products-top-views"],
+    queryKey: ["admin-products-top-views", rankDias],
     enabled: !!isAdmin,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("products")
-        .select("id, name, views_count, company:companies!inner(name)")
-        .is("deleted_at", null)
-        .gt("views_count", 0)
-        .order("views_count", { ascending: false })
-        .limit(10);
+      const { data, error } = await supabase.rpc("get_admin_top_product_views", {
+        _days: rankDias,
+        _limit: 10,
+      });
       if (error) throw error;
-      return (data ?? []) as unknown as {
-        id: string;
+      return (data ?? []) as {
+        product_id: string;
         name: string;
-        views_count: number;
-        company: { name: string } | null;
+        slug: string | null;
+        company_name: string | null;
+        total_views: number;
       }[];
     },
   });
@@ -293,7 +293,20 @@ function AdminProdutosPage() {
         <CardContent className="p-4">
           <div className="mb-3 flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-muted-foreground" />
-            <h2 className="text-sm font-medium">Produtos mais vistos (no total)</h2>
+            <h2 className="text-sm font-medium">Produtos mais vistos no período</h2>
+            <Select
+              value={String(rankDias)}
+              onValueChange={(v) => setRankDias(Number(v) as 30 | 90 | 365)}
+            >
+              <SelectTrigger className="ml-auto h-7 w-28 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="30">30 dias</SelectItem>
+                <SelectItem value="90">90 dias</SelectItem>
+                <SelectItem value="365">12 meses</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           {topViewsLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
           {topViewsErro && (
@@ -303,28 +316,28 @@ function AdminProdutosPage() {
           )}
           {!topViewsLoading && !topViewsErro && (topViews ?? []).length === 0 && (
             <p className="text-sm text-muted-foreground">
-              Nenhuma visualização registrada até agora.
+              Nenhuma visualização registrada no período.
             </p>
           )}
           <ol className="space-y-1">
             {(topViews ?? []).map((p, i) => (
-              <li key={p.id}>
+              <li key={p.product_id}>
                 <Link
                   to="/produto/$id"
-                  params={{ id: p.id }}
+                  params={{ id: p.product_id }}
                   className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="w-5 text-xs tabular-nums text-muted-foreground">{i + 1}.</span>
                     <span className="truncate">{p.name}</span>
-                    {p.company?.name && (
+                    {p.company_name && (
                       <span className="hidden truncate text-xs text-muted-foreground sm:inline">
-                        {p.company.name}
+                        {p.company_name}
                       </span>
                     )}
                   </span>
                   <Badge variant="secondary" className="tabular-nums">
-                    {p.views_count.toLocaleString("pt-BR")}
+                    {Number(p.total_views).toLocaleString("pt-BR")}
                   </Badge>
                 </Link>
               </li>

@@ -37,6 +37,7 @@ import {
   Building2,
   ExternalLink,
   ShieldAlert,
+  BarChart3,
 } from "lucide-react";
 import { PlanBadge } from "@/components/plan-badge";
 
@@ -344,6 +345,12 @@ function AdminEmpresasPage() {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to="/painel/admin/empresas/$id" params={{ id: c.id }}>
+                        <BarChart3 className="mr-1 h-3.5 w-3.5" />
+                        Audiência
+                      </Link>
+                    </Button>
                     {status === "approved" && (
                       <Button variant="outline" size="sm" asChild>
                         <Link to="/empresa/$slug" params={{ slug: c.slug }} target="_blank">

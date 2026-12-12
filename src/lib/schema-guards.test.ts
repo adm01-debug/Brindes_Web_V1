@@ -739,8 +739,96 @@ describe("audiência por produto na moderação do admin", () => {
     expect(adminProdutos).toMatch(/no total/);
   });
 
-  it("o ranking é ordenado no banco e cortado com LIMIT", () => {
-    expect(adminProdutos).toMatch(/order\(\s*["']views_count["']/);
-    expect(adminProdutos).toMatch(/limit\(\s*10\s*\)/);
+  it("o ranking é agregado e cortado no banco, por período", () => {
+    // A ordenação saiu do PostgREST sobre `products` e virou RPC sobre
+    // `product_views`: acumulado por produto não serve como audiência de janela.
+    expect(adminProdutos).toMatch(/rpc\(\s*["']get_admin_top_product_views["']/);
+    expect(adminProdutos).toMatch(/_limit:\s*10/);
+    expect(adminProdutos).toMatch(/_days:/);
+  });
+});
+
+describe("audiência por empresa e por período no admin", () => {
+  /**
+   * Duas lacunas que a primeira versão da audiência no admin deixou:
+   *
+   * 1. O ranking "produtos mais vistos" ordenava por `products.views_count`,
+   *    que é acumulado desde o cadastro. Campeão de audiência em janeiro
+   *    continuava no topo em dezembro sem uma visita no mês, exibido como "o
+   *    que o público procura". Número com janela de tempo só pode sair de
+   *    `product_views`, que tem data.
+   * 2. Não existia tela de empresa com audiência: o admin via a empresa na
+   *    lista de moderação e nada sobre procura real, então um produto muito
+   *    visitado e sem lead não aparecia em lugar nenhum.
+   *
+   * As guardas amarram as três RPCs novas (existência, gate de admin, ACL,
+   * assinatura em types.ts) e o caminho de navegação até a tela.
+   */
+  const sql = SQL;
+  const adminProdutos = readFileSync(
+    join(import.meta.dirname, "..", "routes", "_authenticated", "painel.admin.produtos.tsx"),
+    "utf8",
+  );
+  const adminEmpresas = readFileSync(
+    join(import.meta.dirname, "..", "routes", "_authenticated", "painel.admin.empresas.tsx"),
+    "utf8",
+  );
+  const empresaDetalhe = readFileSync(
+    join(import.meta.dirname, "..", "routes", "_authenticated", "painel.admin.empresas.$id.tsx"),
+    "utf8",
+  );
+  const tipos = readFileSync(
+    join(import.meta.dirname, "..", "integrations", "supabase", "types.ts"),
+    "utf8",
+  );
+
+  const RPCS = [
+    "get_admin_top_product_views",
+    "get_company_product_views",
+    "get_company_view_series",
+  ];
+
+  it("as três RPCs existem na migration com gate de admin", () => {
+    for (const rpc of RPCS) {
+      const corpo = corpoDaUltimaDefinicao(sql, rpc);
+      expect(corpo, `${rpc} não definida`).toBeTruthy();
+      expect(corpo, `${rpc} sem checagem de admin`).toMatch(/has_role\(auth\.uid\(\), 'admin'\)/);
+      expect(corpo, `${rpc} sem ERRCODE 42501`).toMatch(/ERRCODE = '42501'/);
+      expect(corpo, `${rpc} sem search_path fixo`).toMatch(/SET search_path = public/);
+    }
+  });
+
+  it("as RPCs novas não são executáveis por anon", () => {
+    for (const rpc of RPCS) {
+      expect(sql, `${rpc} exposta a PUBLIC/anon`).toMatch(
+        new RegExp(`REVOKE EXECUTE ON FUNCTION public\\.${rpc}\\([^)]*\\) FROM PUBLIC, anon`),
+      );
+    }
+  });
+
+  it("as RPCs têm assinatura em types.ts", () => {
+    for (const rpc of RPCS) {
+      expect(tipos, `${rpc} ausente em types.ts`).toMatch(new RegExp(`${rpc}: \\{`));
+    }
+  });
+
+  it("o ranking do admin usa a RPC por período, não views_count", () => {
+    expect(adminProdutos).toMatch(/rpc\(\s*["']get_admin_top_product_views["']/);
+    expect(adminProdutos).toMatch(/_days:\s*rankDias/);
+    // A consulta antiga ordenava o catálogo por views_count e cortava em 10.
+    expect(adminProdutos).not.toMatch(/gt\(\s*["']views_count["']/);
+  });
+
+  it("a lista de empresas leva ao detalhe de audiência", () => {
+    expect(adminEmpresas).toMatch(/to="\/painel\/admin\/empresas\/\$id"/);
+    expect(adminEmpresas).toMatch(/Audiência/);
+  });
+
+  it("o detalhe usa série e produtos por período, com views_count rotulado como total", () => {
+    expect(empresaDetalhe).toMatch(/rpc\(\s*["']get_company_view_series["']/);
+    expect(empresaDetalhe).toMatch(/rpc\(\s*["']get_company_product_views["']/);
+    expect(empresaDetalhe).toMatch(/no total/);
+    // Contador acumulado não pode virar métrica de período silenciosamente.
+    expect(empresaDetalhe).toMatch(/noPeriodo/);
   });
 });
