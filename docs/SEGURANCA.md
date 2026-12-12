@@ -127,11 +127,14 @@ antigo, para agente novo não perseguir fantasma.
   A backdoor que expunha essas credenciais foi removida de produção, mas as
   credenciais em si nunca foram trocadas — devem ser tratadas como vazadas.
   Isso não pode ser feito por um agente: rotacionar a `service_role` é uma
-  mudança de credencial, e tentar fazê-la por aqui (inclusive só para
-  **listar** as chaves atuais via Management API) foi recusada pelo próprio
-  ambiente como acesso sensível — mesmo com autorização do dono do negócio.
-  Única via: painel do Supabase → Project Settings → API, gerar as duas novas
-  e atualizar onde a antiga estiver configurada (Vercel, CI).
+  mudança de credencial, e a via disponível para um agente é o painel do
+  Supabase → Project Settings → API. **Listar** as chaves atuais é possível
+  desde 12/12/2026 (`GET /v1/projects/<ref>/api-keys`, que devolve quatro:
+  `anon` e `service_role` legacy, mais `publishable default` e
+  `secret default`) — listar não resolve nada, porque a rotação não existe no
+  Management API. Trocar a legacy sozinha também não basta: a
+  `secret default` (`sb_secret_…`) ignora RLS igual a ela. Atualize as duas
+  onde estiverem configuradas (Vercel, CI) ao gerar as novas.
 
 ## Duas pendências operacionais que não são risco de segurança
 
