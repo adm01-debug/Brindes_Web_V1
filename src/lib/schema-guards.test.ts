@@ -708,3 +708,39 @@ describe("lista de produtos do vendedor — contador de visualizações na tela"
     ).toBe(true);
   });
 });
+
+describe("audiência por produto na moderação do admin", () => {
+  /**
+   * O top 10 do painel inicial é por leads. Produto com muita visita e nenhum
+   * lead não aparecia em lugar nenhum, e o admin não tinha como saber o que o
+   * público procura antes de decidir moderação. A tela de produtos do admin
+   * passou a mostrar o contador de cada produto e um ranking dos mais vistos.
+   *
+   * O ranking é ordenado no banco com LIMIT: ordenar no navegador exigiria
+   * baixar o catálogo inteiro (a lista já corta em 200 produtos, então "mais
+   * vistos" calculado sobre ela seria só "mais vistos entre os 200 primeiros",
+   * com resultado silenciosamente errado).
+   */
+  const adminProdutos = readFileSync(
+    join(import.meta.dirname, "..", "routes", "_authenticated", "painel.admin.produtos.tsx"),
+    "utf8",
+  );
+
+  it("a consulta da moderação traz views_count", () => {
+    expect(adminProdutos).toMatch(/views_count:\s*number/);
+    expect(adminProdutos).toMatch(/select\([\s\S]*?views_count[\s\S]*?\)/);
+  });
+
+  it("views_count é exibido no cartão do produto", () => {
+    expect(adminProdutos).toMatch(/product\.views_count/);
+  });
+
+  it("o contador é rotulado como total, não como período", () => {
+    expect(adminProdutos).toMatch(/no total/);
+  });
+
+  it("o ranking é ordenado no banco e cortado com LIMIT", () => {
+    expect(adminProdutos).toMatch(/order\(\s*["']views_count["']/);
+    expect(adminProdutos).toMatch(/limit\(\s*10\s*\)/);
+  });
+});
