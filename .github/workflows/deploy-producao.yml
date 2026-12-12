@@ -16,6 +16,7 @@ concurrency:
 
 permissions:
   contents: read
+  deployments: read
 
 jobs:
   deploy:
@@ -23,14 +24,47 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # A integração Git da Vercel já publica em produção sozinha. Quando ela
+      # funciona, este job não precisa de `VERCEL_TOKEN` nenhum — e um token
+      # vencido deixava a `main` vermelha acusando um congelamento que não
+      # existia (12/12/2026). Perguntar ao GitHub se existe deployment de
+      # produção concluído para este SHA é a mesma pergunta que importa:
+      # "a produção recebeu este commit?". Se recebeu, o job encerra aqui.
+      # Se não recebeu, é exatamente o congelamento silencioso de 09/12/2026
+      # e a CLI entra como seguro.
+      - name: Ver se a integração da Vercel já publicou este commit
+        id: integracao
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="${{ github.repository }}"
+          for tentativa in $(seq 1 30); do
+            for id in $(gh api "repos/$repo/deployments?sha=${GITHUB_SHA}&environment=Production" \
+                          --jq '.[].id' 2>/dev/null || true); do
+              estado=$(gh api "repos/$repo/deployments/$id/statuses" \
+                         --jq '.[0].state' 2>/dev/null || true)
+              if [ "$estado" = "success" ]; then
+                echo "a integração já publicou ${GITHUB_SHA:0:7} em produção"
+                echo "publicado=1" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            done
+            echo "tentativa $tentativa: ainda sem deployment de produção concluído"
+            sleep 20
+          done
+          echo "publicado=0" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
+        if: steps.integracao.outputs.publicado != '1'
 
       - uses: actions/setup-node@v4
+        if: steps.integracao.outputs.publicado != '1'
         with:
           node-version: 22
           cache: npm
 
       - name: Instalar CLI da Vercel
+        if: steps.integracao.outputs.publicado != '1'
         run: npm install --global vercel@59.5.0
 
       # `link` grava `.vercel/project.json`, e é dele que o build local tira o
@@ -38,15 +72,25 @@ jobs:
       # Sem o link explícito o CLI assume preset padrão, procura `dist/` e o
       # build falha — foi o erro da primeira versão deste workflow.
       - name: Vincular o projeto
+        if: steps.integracao.outputs.publicado != '1'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-        run: vercel link --yes --project brindes-web-v1 --scope promo-brindes-2027 --token "$VERCEL_TOKEN"
+        run: |
+          saida=$(vercel link --yes --project brindes-web-v1 --scope promo-brindes-2027 --token "$VERCEL_TOKEN" 2>&1) || {
+            printf '%s\n' "$saida" >&2
+            if printf '%s' "$saida" | grep -qiE "do not have access to the specified account|not authorized|invalid token"; then
+              echo "::error::VERCEL_TOKEN inválido e a integração Git não publicou este commit — a produção está congelada. Renove o secret VERCEL_TOKEN com um token permanente da conta promo-brindes-2027."
+            fi
+            exit 1
+          }
+          printf '%s\n' "$saida"
 
       # Mesmo comando verificado à mão em 10/12/2026: build local (~45 s) e
       # alias automático em `brindes-web-v1.vercel.app`.
       - name: Publicar
+        if: steps.integracao.outputs.publicado != '1'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
