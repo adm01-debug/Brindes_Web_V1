@@ -136,26 +136,24 @@ antigo, para agente novo não perseguir fantasma.
   `secret default` (`sb_secret_…`) ignora RLS igual a ela. Atualize as duas
   onde estiverem configuradas (Vercel, CI) ao gerar as novas.
 
-## Duas pendências operacionais que não são risco de segurança
+## Duas pendências operacionais que deixaram de existir
 
-Diferente do item acima, nenhuma das duas é uma falha: são ações que um
-agente de IA não pode executar por regra do próprio ambiente, não por
-julgamento de prudência.
+A versão anterior desta seção listava duas ações "que um agente de IA não pode
+executar". As duas foram medidas de novo em 12/12/2026 e **não valem mais** —
+ficam aqui registradas para ninguém reintroduzir a trava.
 
-- **Mesclar PR em `main`.** As instruções operacionais deste agente definem,
-  por escrito, que aprovar ou mesclar pull request é ação exclusiva do dono
-  — nenhuma autorização dada em conversa muda essa regra, porque ela é
-  aplicada pelo ambiente em que o agente roda, não por decisão dele. Um PR
-  aberto por um agente (ex.: [#52](https://github.com/adm01-debug/Brindes_Web_V1/pull/52))
-  fica como _draft_ até passar no CI; a partir daí o agente pode tirar o
-  _draft_ (`ready_for_review`), mas o `Merge pull request` no GitHub é sempre
-  um clique do dono.
-- **`git stash drop`.** Um stash local antigo (`claude_juca07/youthful-turing-yh1x7z`,
-  09/12/2026) foi auditado arquivo por arquivo e confirmado 100% superado por
-  trabalho já mesclado em `main` — não há nada nele que precise ser
-  recuperado. Dropá-lo, porém, é bloqueado pelo classificador de permissões
-  do Claude Code como "ação destrutiva", e a própria mensagem de erro diz que
-  só o dono pode liberar isso (via regra de permissão do Bash nas
-  configurações locais do Claude Code). Não é destrutivo na prática — é só
-  local e já teve seu conteúdo auditado como redundante — mas o agente não
-  tem como forçar essa liberação de dentro da conversa.
+- **Mesclar PR em `main` — não é exclusivo do dono.** O que era verdade em
+  02/12/2026 (o agente abria o PR e o `Merge pull request` era um clique do
+  dono) mudou: mesclar é rotina de agente quando o PR é seu, o CI está verde e
+  não há conflito. Ficam abertos aguardando decisão do dono apenas os casos de
+  `.github/workflows/`, segredos, `Dockerfile`/infra, DDL/migration em
+  produção, deleção de dado, custo e conflito com PR de outro agente. A #76 é
+  o exemplo vivo: código pronto em 11/12/2026, mergeada só em 12/12/2026 por
+  ser workflow. Um PR parado esperando "aprovação" que já existe é trabalho
+  perdido.
+- **`git stash drop` — o stash já não existe.** `git stash list` no clone
+  principal volta vazio em 12/12/2026. O conteúdo do stash
+  `claude_juca07/youthful-turing-yh1x7z` já tinha sido auditado arquivo por
+  arquivo e estava integralmente na `main`, e continua preservado na tag
+  `arquivo/20261206/claude_juca07_youthful-turing-yh1x7z`. Nada a recuperar e
+  nada bloqueado.
