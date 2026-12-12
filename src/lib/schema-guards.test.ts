@@ -413,3 +413,47 @@ describe("RLS habilitada em toda tabela de public", () => {
     expect(SQL, `tabela "${t}" criada sem RLS habilitada`).toMatch(re);
   });
 });
+
+describe("types.ts não declara RPC apagada pela limpeza de métricas", () => {
+  /**
+   * `types.ts` é gerado a partir do banco, mas ninguém regenera a cada
+   * migration: em 10/12/2026 `20261210120000` apagou `metrics_daily_snapshot` e
+   * `get_admin_metrics_range`, e as duas continuaram declaradas nos tipos. Quem
+   * confiasse na assinatura chamava `supabase.rpc(...)` para uma função
+   * inexistente e só descobria em runtime.
+   *
+   * A comparação é nominal e de propósito: comparar assinatura por texto daria
+   * falso positivo em toda função que teve overload removido e recriado.
+   */
+  const LIMPEZA = "20261210120000_remove_metrics_orfas.sql";
+  const limpeza = readFileSync(join(DIR, LIMPEZA), "utf8");
+  const apagadas = [
+    ...limpeza.matchAll(/DROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?public\.([a-z0-9_]+)/gi),
+  ].map((m) => m[1]);
+
+  const types = readFileSync(
+    join(import.meta.dirname, "..", "integrations", "supabase", "types.ts"),
+    "utf8",
+  );
+  const inicio = types.indexOf("    Functions: {");
+  const fim = types.indexOf("    Enums: {", inicio);
+  const bloco = inicio >= 0 && fim > inicio ? types.slice(inicio, fim) : "";
+  const declaradas = new Set([...bloco.matchAll(/^ {6}([a-z0-9_]+):\s*\{/gm)].map((m) => m[1]));
+
+  it("a migration de limpeza ainda apaga funções", () => {
+    expect(apagadas).toEqual(["metrics_daily_snapshot", "get_admin_metrics_range"]);
+  });
+
+  it("types.ts tem um bloco Functions: legível", () => {
+    expect(inicio, "types.ts sem bloco Functions: — o gerador mudou?").toBeGreaterThan(-1);
+    expect(declaradas.size, "nenhuma RPC declarada em types.ts").toBeGreaterThan(10);
+  });
+
+  it.each(apagadas)("%s não é declarada em types.ts", (fn) => {
+    expect(
+      declaradas.has(fn),
+      `types.ts declara ${fn}, que a ${LIMPEZA} apagou — regeneração dos tipos ficou ` +
+        `para trás e a assinatura mente sobre a existência da função`,
+    ).toBe(false);
+  });
+});

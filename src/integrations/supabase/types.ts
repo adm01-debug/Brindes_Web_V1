@@ -1633,28 +1633,6 @@ export type Database = {
           term_slug: string;
         }[];
       };
-      get_admin_metrics_range: {
-        Args: { _from?: string; _to?: string };
-        Returns: {
-          companies_approved: number;
-          companies_pending: number;
-          companies_total: number;
-          created_at: string;
-          day: string;
-          leads_created: number;
-          product_views: number;
-          products_approved: number;
-          products_pending: number;
-          products_total: number;
-          updated_at: string;
-        }[];
-        SetofOptions: {
-          from: "*";
-          to: "metrics_daily";
-          isOneToOne: false;
-          isSetofReturn: true;
-        };
-      };
       get_admin_daily_series: {
         Args: { _days?: number };
         Returns: { day: string; leads: number; products: number }[];
@@ -1760,7 +1738,6 @@ export type Database = {
           similarity: number;
         }[];
       };
-      metrics_daily_snapshot: { Args: { _day?: string }; Returns: undefined };
       product_views_purge: {
         Args: { _older_than_days?: number };
         Returns: number;
