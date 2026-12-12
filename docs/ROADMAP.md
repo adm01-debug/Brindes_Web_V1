@@ -294,10 +294,11 @@ dropa a coluna.
 
 ## 5. PRs abertos aguardando CI/revisão
 
-O único PR aberto é a **#76**, que altera `.github/workflows/` e por isso espera
-autorização do dono (abaixo em 5b). Ela não corrige defeito de produto: faz o
-alarme de deploy parar de acusar congelamento falso quando o `VERCEL_TOKEN`
-expira — a pergunta passa a ser feita ao GitHub (`deployments`), não ao token.
+**Nenhum PR aberto em 12/12/2026.** A **#76** (workflows, regra 8) foi
+autorizada pelo dono e mesclada em 12/12/2026 — ela não corrige defeito de
+produto: faz o alarme de deploy parar de acusar congelamento falso quando o
+`VERCEL_TOKEN` expira, perguntando ao GitHub (`deployments`) em vez do token.
+As #77, #78, #79, #80 e #81 (documentação e tipos) também fecharam.
 A #66 foi autorizada e mesclada em 11/12/2026; #52, #56, #62, #64 e #65 também
 fecharam; #57 foi substituída pela #58 (mesmo conteúdo, mesclada).
 
@@ -314,8 +315,12 @@ fecharam; #57 foi substituída pela #58 (mesmo conteúdo, mesclada).
 | [#66](https://github.com/adm01-debug/Brindes_Web_V1/pull/66) | Derruba 4 índices redundantes (DDL) | **MESCLADA em 11/12/2026** |
 | [#73](https://github.com/adm01-debug/Brindes_Web_V1/pull/73) | Agenda o reindex diário de embeddings (`cron_reindex_embeddings`, `pg_cron`+`pg_net`) | MESCLADA |
 | [#75](https://github.com/adm01-debug/Brindes_Web_V1/pull/75) | `BANCO-DE-DADOS.md` passa a bater com o banco: 137 migrations, 93 policies, 15 jobs de cron nomeados, 14 RPCs admin documentadas | MESCLADA |
-| [#76](https://github.com/adm01-debug/Brindes_Web_V1/pull/76) | Alarme de deploy deixa de acusar congelamento falso quando o `VERCEL_TOKEN` expira | **ABERTA — regra 8, aguarda o dono** |
+| [#76](https://github.com/adm01-debug/Brindes_Web_V1/pull/76) | Alarme de deploy deixa de acusar congelamento falso quando o `VERCEL_TOKEN` expira | **MESCLADA em 12/12/2026** |
 | [#77](https://github.com/adm01-debug/Brindes_Web_V1/pull/77) | `README`/`OPERACAO`/`ARQUITETURA` passam a bater com o código: 508 testes em 38 arquivos, 11 hooks, CSP com nonce | MESCLADA |
+| [#78](https://github.com/adm01-debug/Brindes_Web_V1/pull/78) | `ROADMAP` deixa de mandar autorizar a #66 (já aplicada) e volta a listar o que de fato espera o dono | MESCLADA |
+| [#79](https://github.com/adm01-debug/Brindes_Web_V1/pull/79) | `BANCO-DE-DADOS` registra que o Management API funciona; o item 0.7 era token de outro projeto | MESCLADA |
+| [#80](https://github.com/adm01-debug/Brindes_Web_V1/pull/80) | `types.ts` deixa de declarar `get_admin_metrics_range`/`metrics_daily_snapshot` (RPCs apagadas) + guarda a classe de bug | MESCLADA |
+| [#81](https://github.com/adm01-debug/Brindes_Web_V1/pull/81) | `SEGURANCA` derruba duas travas que não existem mais (merge de PR não é exclusivo do dono; o stash já não existe) | MESCLADA |
 
 > **#66 — autorizada e aplicada em 11/12/2026.** Mesclada e a migration
 > `20261211200000_dropa_indices_redundantes.sql` aplicada em produção:
@@ -330,10 +335,6 @@ fecharam; #57 foi substituída pela #58 (mesmo conteúdo, mesclada).
 
 - **Rotacionar `service_role` e a senha do banco** (item 0.2).
 - **Credencial do Google Cloud** para o provider OAuth nativo (item 2.7).
-- **Autorizar a PR #76** — ela muda `.github/workflows/`, então não pode ser
-  mesclada por agente. Sem ela, um token da Vercel expirado continua aparecendo
-  como "produção congelada" (foi o que aconteceu em 11/12: o alarme falhava
-  enquanto a integração Git da Vercel publicava normalmente).
 - **PAT permanente da Vercel** — a Vercel recusa criar token de longa duração
   por API/CLI (`Cannot create tokens for this app`), e o token de sessão morre
   em horas; por isso o deploy oficial é o da integração Git, não o do workflow.
@@ -386,12 +387,26 @@ fecharam; #57 foi substituída pela #58 (mesmo conteúdo, mesclada).
   planejador. A migration `20261211200000_dropa_indices_redundantes.sql`
   derruba o membro não-UNIQUE ou o duplicado posterior de cada par — **PR #66
   mesclada e aplicada em produção em 11/12/2026**.
-- **`metrics_daily` congelada** — 135 linhas de 2026 paradas em 11/12/2026.
-  O cron `metrics-daily-snapshot` foi desagendado e
+- **`metrics_daily` congelada — DECIDIDO em 12/12/2026: fica.** 135 linhas de
+  2026 paradas em 11/12/2026. O cron `metrics-daily-snapshot` foi desagendado e
   `metrics_daily_snapshot`/`get_admin_metrics_range` foram apagados na
   `20261210120000`; nenhum arquivo de `src/` lê a tabela (a série do painel
-  vem de `get_admin_daily_series`). É dado histórico, não lixo: só o dono
-  decide apagar (`DROP TABLE`) — por isso não entrou em nenhuma migration.
+  vem de `get_admin_daily_series`). Medido no banco em 12/12/2026: **zero**
+  funções em `public` mencionam `metrics_daily`, **zero** crons apontam para
+  ela, e nenhum trigger a consome — nada escreve, nada lê.
+  **Não religar o snapshot** e **não apagar a tabela**. Motivos:
+  1. Recriar seria pior que o problema: `get_admin_daily_series` agrega as
+     tabelas cruas e é mais exato para 30 dias; o snapshot já quebrou por 17
+     dias por causa de overload ambíguo (FALHA 1 da etapa 44) e exige escrita
+     diária para nada.
+  2. É a **única** série histórica diária de 2026 que sobrevive ao purge —
+     `leads_purge_job` e `product-views-daily-purge` apagam dado antigo das
+     tabelas cruas, então apagar a tabela destrói o histórico de forma
+     irreversível.
+  3. Custo de manter: 135 linhas, zero escrita. Ela também é uma das tabelas
+     do contrato de RLS (`src/lib/rls-contract.test.ts` `SENSITIVE_TABLES`):
+     apagar quebraria a garantia testada de não vazamento anônimo.
+     Fica como arquivo read-only, sem cron e sem RPC.
 
 ## 6. Fechamento de 10/12/2026 — nada de outro agente ficou pendente
 
