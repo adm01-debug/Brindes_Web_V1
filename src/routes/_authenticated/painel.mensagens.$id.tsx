@@ -84,7 +84,11 @@ function MessageThreadPage() {
     supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
   }, []);
 
-  const { data: conv } = useQuery({
+  const {
+    data: conv,
+    isError: convErro,
+    error: convError,
+  } = useQuery({
     queryKey: ["conversation", id],
     queryFn: async (): Promise<Conversation | null> => {
       const { data, error } = await supabase
@@ -97,7 +101,11 @@ function MessageThreadPage() {
     },
   });
 
-  const { data: messages = [] } = useQuery({
+  const {
+    data: messages = [],
+    isError: mensagensErro,
+    error: mensagensError,
+  } = useQuery({
     queryKey: ["messages", id],
     queryFn: async (): Promise<Message[]> => {
       const { data, error } = await supabase
@@ -119,7 +127,11 @@ function MessageThreadPage() {
     return m;
   }, [messages]);
 
-  const { data: reactions = [] } = useQuery({
+  const {
+    data: reactions = [],
+    isError: reacoesErro,
+    error: reacoesError,
+  } = useQuery({
     queryKey: ["message-reactions", id, messageIds.length],
     enabled: messageIds.length > 0,
     queryFn: async (): Promise<Array<{ message_id: string; user_id: string; emoji: string }>> => {
@@ -324,6 +336,11 @@ function MessageThreadPage() {
     el.classList.add("ring-2", "ring-primary");
     setTimeout(() => el.classList.remove("ring-2", "ring-primary"), 1400);
   }
+
+  // Conversa vazia por falha de consulta não pode passar por "sem mensagens".
+  if (convErro) throw convError;
+  if (mensagensErro) throw mensagensError;
+  if (reacoesErro) throw reacoesError;
 
   return (
     <div className="flex h-[calc(100vh-12rem)] flex-col">

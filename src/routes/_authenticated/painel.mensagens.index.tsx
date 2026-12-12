@@ -78,7 +78,12 @@ function MessagesListPage() {
     return () => clearTimeout(t);
   }, [q]);
 
-  const { data = [], isLoading } = useQuery({
+  const {
+    data = [],
+    isLoading,
+    isError: conversasErro,
+    error: conversasError,
+  } = useQuery({
     queryKey: ["conversations"],
     queryFn: async (): Promise<Row[]> => {
       const { data, error } = await supabase
@@ -228,6 +233,9 @@ function MessagesListPage() {
     toast.success("Notificações reativadas");
     qc.invalidateQueries({ queryKey: ["conversations"] });
   }
+
+  // Lista vazia por falha de consulta passa por "nenhuma conversa".
+  if (conversasErro) throw conversasError;
 
   return (
     <div className="space-y-4">

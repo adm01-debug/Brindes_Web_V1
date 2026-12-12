@@ -38,7 +38,12 @@ function FavoritesPage() {
   // quem já estava logado. A sessão local já está em memória.
   const { user } = useAuth();
 
-  const { data: products, isLoading } = useQuery({
+  const {
+    data: products,
+    isLoading,
+    isError: favoritosErro,
+    error: favoritosError,
+  } = useQuery({
     queryKey: ["favorites", ids],
     enabled: hydrated && ids.length > 0,
     queryFn: async () => {
@@ -55,6 +60,10 @@ function FavoritesPage() {
       return (data ?? []).filter((p) => p.company?.status === "approved");
     },
   });
+
+  // Lista vazia por falha de leitura faria o usuário achar que perdeu os
+  // favoritos.
+  if (favoritosErro) throw favoritosError;
 
   return (
     <div className="flex min-h-screen flex-col">

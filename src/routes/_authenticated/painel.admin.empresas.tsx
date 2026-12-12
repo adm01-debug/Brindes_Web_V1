@@ -73,7 +73,12 @@ function AdminEmpresasPage() {
     message: string;
   } | null>(null);
 
-  const { data: companies, isLoading } = useQuery({
+  const {
+    data: companies,
+    isLoading,
+    isError: companiesErro,
+    error: companiesError,
+  } = useQuery({
     queryKey: ["admin-companies", statusFilter],
     enabled: !!isAdmin,
     queryFn: async () => {
@@ -173,6 +178,10 @@ function AdminEmpresasPage() {
       </div>
     );
   }
+
+  // Falha de consulta não pode virar "nenhuma empresa": a lista vazia era
+  // indistinguível de fila zerada. Vai para o boundary de rota.
+  if (companiesErro) throw companiesError;
 
   const term = search.trim().toLowerCase();
   const filtered = (companies ?? []).filter(

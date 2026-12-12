@@ -75,7 +75,12 @@ function PerguntasPage() {
   const [filter, setFilter] = useState<Status>("pending");
   const [answers, setAnswers] = useState<Record<string, string>>({});
 
-  const { data: questions = [], isLoading } = useQuery({
+  const {
+    data: questions = [],
+    isLoading,
+    isError: questionsErro,
+    error: questionsError,
+  } = useQuery({
     queryKey: ["painel-questions", user?.id, filter],
     enabled: !!user,
     queryFn: async () => {
@@ -140,6 +145,9 @@ function PerguntasPage() {
   });
 
   const pendingCount = questions.filter((q) => q.status === "pending").length;
+
+  // "Nenhuma pergunta pendente" é afirmação sobre a fila do banco.
+  if (questionsErro) throw questionsError;
 
   return (
     <div className="space-y-6">

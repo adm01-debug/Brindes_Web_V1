@@ -58,7 +58,12 @@ function AdminCategoriasPage() {
   const [editing, setEditing] = useState<Category | null>(null);
   const [creating, setCreating] = useState(false);
 
-  const { data: categories, isLoading } = useQuery({
+  const {
+    data: categories,
+    isLoading,
+    isError: categoriesErro,
+    error: categoriesError,
+  } = useQuery({
     queryKey: ["admin-categories"],
     enabled: !!isAdmin,
     queryFn: async () => {
@@ -72,7 +77,11 @@ function AdminCategoriasPage() {
     },
   });
 
-  const { data: counts } = useQuery({
+  const {
+    data: counts,
+    isError: countsErro,
+    error: countsError,
+  } = useQuery({
     queryKey: ["admin-categories-counts"],
     enabled: !!isAdmin,
     queryFn: async () => {
@@ -126,6 +135,12 @@ function AdminCategoriasPage() {
       </div>
     );
   }
+
+  // Contagem zerada por queda de consulta é o mesmo alarme falso do resto do
+  // painel: categoria sem produtos passa a aparecer como se o banco tivesse
+  // dito zero.
+  if (categoriesErro) throw categoriesError;
+  if (countsErro) throw countsError;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">

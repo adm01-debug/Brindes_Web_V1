@@ -198,10 +198,13 @@ function RevokeButton({ row }: { row: UserRoleRow }) {
 
 function UsuariosPage() {
   const { data: isAdmin, isLoading: adminLoading } = useIsAdmin();
-  const { data: rows, isLoading } = useUserRoles();
+  const { data: rows, isLoading, isError: rowsErro, error: rowsError } = useUserRoles();
 
   if (adminLoading) return <div className="p-6 text-muted-foreground">Carregando…</div>;
   if (!isAdmin) return <Navigate to="/painel" />;
+  // "Nenhum papel concedido ainda" é afirmação sobre o banco: só pode aparecer
+  // quando a leitura deu certo.
+  if (rowsErro) throw rowsError;
 
   return (
     <div className="space-y-6">
