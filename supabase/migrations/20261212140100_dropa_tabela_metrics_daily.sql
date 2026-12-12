@@ -1,0 +1,27 @@
+-- Remove `public.metrics_daily`: cópia divergente das tabelas cruas, sem
+-- nenhum escritor e sem nenhum leitor.
+--
+-- O job `metrics-daily-snapshot` e a função `metrics_daily_snapshot(date)` já
+-- foram apagados em 10/12/2026 (`20261210120000_remove_metrics_orfas.sql`).
+-- Aquela migration parou de propósito antes do `DROP TABLE`, deixando o dado
+-- histórico para decisão do dono. A decisão foi tomada em 12/12/2026, com o
+-- conteúdo conferido linha a linha em produção antes de apagar:
+--
+--   - 135 linhas, de 2026-07-29 a 2026-12-10;
+--   - de 29/07 a 08/12, TODAS as colunas de empresa/produto em 0, mesmo já
+--     existindo 2 empresas e 12 produtos — os primeiros 130 dias são cegos;
+--   - `product_views` = 4.521 e `leads_created` = 4 na linha de 2026-09-05,
+--     contra 3 linhas em `product_views` e 2 em `leads` hoje. Divergência de
+--     três ordens de grandeza: a tabela não reconcilia com fonte nenhuma.
+--
+-- O gráfico que ela justificaria já é calculado ao vivo por
+-- `get_admin_daily_series` (migration `20261202140200_admin_daily_series.sql`),
+-- e o único histórico diário que o sistema de fato mantém e lê é
+-- `web_vitals_daily`, usado pelo painel de observabilidade.
+--
+-- Nada no app referencia a tabela: `src/` e `supabase/functions/` não têm
+-- nenhuma leitura nem escrita. A única menção executável é
+-- `rls-contract.test.ts`, que a mantém na lista de tabelas sensíveis — lista
+-- que só é consultada para tabelas que existem.
+
+DROP TABLE IF EXISTS public.metrics_daily;

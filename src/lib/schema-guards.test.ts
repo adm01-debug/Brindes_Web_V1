@@ -187,6 +187,57 @@ describe("get_admin_metrics_range / metrics_daily_snapshot — código morto rem
   });
 });
 
+describe("views_count — contador tem de andar junto com a linha inserida", () => {
+  /**
+   * O bug: `trg_product_views_increment` era AFTER INSERT e
+   * `trg_product_views_dedupe` é BEFORE INSERT devolvendo NULL. Trigger BEFORE
+   * que devolve NULL descarta a linha **sem abortar o comando** — e nenhum
+   * AFTER daquela linha roda. O INSERT voltava como sucesso, o contador não
+   * subia, e `products.views_count` virou histórico de tentativa: 5.231
+   * marcados contra 3 linhas reais em `product_views`.
+   *
+   * A guarda é a ordem: incremento em BEFORE (senão o dedupe o anula) e o
+   * dedupe antes dele por nome.
+   */
+  it("product_views_increment roda em BEFORE INSERT, não em AFTER", () => {
+    const trigger = SQL.slice(SQL.lastIndexOf("CREATE TRIGGER trg_product_views_increment"));
+    expect(trigger, "trigger do contador não encontrado").not.toBe("");
+    expect(trigger.slice(0, 200)).toMatch(/BEFORE\s+INSERT/i);
+    expect(trigger.slice(0, 200)).not.toMatch(/AFTER\s+INSERT/i);
+  });
+
+  it("o dedupe é executado antes do contador (ordem alfabética dos triggers)", () => {
+    expect("trg_product_views_dedupe".localeCompare("trg_product_views_increment")).toBeLessThan(0);
+  });
+
+  it("a migration de correção recontou a partir de product_views", () => {
+    expect(SQL).toMatch(
+      /UPDATE\s+public\.products\s+p\s+SET\s+views_count\s*=\s*\(\s*SELECT\s+count\(\*\)\s+FROM\s+public\.product_views/i,
+    );
+  });
+});
+
+describe("metrics_daily — tabela removida depois de ficar sem escritor e sem leitor", () => {
+  it("o DROP TABLE vem depois da última criação da tabela", () => {
+    const criado = SQL.lastIndexOf("CREATE TABLE IF NOT EXISTS public.metrics_daily");
+    const apagado = SQL.lastIndexOf("DROP TABLE IF EXISTS public.metrics_daily");
+    expect(criado, "tabela não foi criada em nenhuma migration").toBeGreaterThan(-1);
+    expect(apagado, "DROP TABLE não encontrado").toBeGreaterThan(-1);
+    expect(
+      apagado,
+      "DROP TABLE antes da última CREATE — recriação deixaria a tabela viva",
+    ).toBeGreaterThan(criado);
+  });
+
+  it("a migration do DROP explica a decisão com os números medidos", () => {
+    const arquivos = readdirSync(DIR).filter((f) => f.endsWith("dropa_tabela_metrics_daily.sql"));
+    expect(arquivos, "migration do DROP ausente").toHaveLength(1);
+    const corpo = readFileSync(join(DIR, arquivos[0]), "utf8");
+    expect(corpo).toMatch(/4\.521/);
+    expect(corpo).toMatch(/get_admin_daily_series/);
+  });
+});
+
 describe("handle_new_user — geração do slug da empresa", () => {
   const corpo = corpoDaUltimaDefinicao(SQL, "handle_new_user");
 
