@@ -96,7 +96,6 @@ const SENSITIVE_TABLES = [
   "user_roles",
   "audit_log",
   "security_events",
-  "metrics_daily",
   "web_vitals_events",
   "storage_cleanup_queue",
 ];
