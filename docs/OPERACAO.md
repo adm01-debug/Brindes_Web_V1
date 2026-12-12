@@ -60,12 +60,12 @@ repo não é mudança no banco.
 
 ## Ambientes e credenciais
 
-| Onde                | O quê                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------- |
-| `.env` (versionado) | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e equivalentes `VITE_`. Só chave pública         |
-| Variáveis do host   | `SUPABASE_SERVICE_ROLE_KEY` (ignora RLS — nunca no repo), `INDEXNOW_HOOK_SECRET` (opcional) |
-| Supabase            | Projeto `styrwgbaiexckidrmnha`, organização `Promo \| TI02`, região `us-east-2`             |
-| Produção            | `brindes-web-v1.vercel.app` (Vercel — deploy automático na `main`)                          |
+| Onde                | O quê                                                                                                                                                    |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.env` (versionado) | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e equivalentes `VITE_`. Só chave pública                                                                      |
+| Variáveis do host   | `SUPABASE_SERVICE_ROLE_KEY` (ignora RLS — nunca no repo), `INDEXNOW_HOOK_SECRET` (opcional), `PRODUCT_VIEW_SALT` (salt do hash de IP em `product_views`) |
+| Supabase            | Projeto `styrwgbaiexckidrmnha`, organização `Promo \| TI02`, região `us-east-2`                                                                          |
+| Produção            | `brindes-web-v1.vercel.app` (Vercel — deploy automático na `main`)                                                                                       |
 
 ## Deploy quando a integração Git do Vercel está em rate limit
 
