@@ -633,6 +633,54 @@ describe("audiência do painel admin — vem de product_views", () => {
   });
 });
 
+describe("métricas do painel admin — agregação no banco, não no navegador", () => {
+  /**
+   * O ranking de top empresas/produtos contava leads em JavaScript sobre no
+   * máximo 5.000 linhas; acima disso passava a ser uma amostra silenciosa dos
+   * mais recentes. E o gráfico de 30 dias desenhava leads e produtos, mas não
+   * audiência — a métrica que acabou de virar confiável.
+   */
+  const sql = SQL;
+  const painelAdmin = readFileSync(
+    join(import.meta.dirname, "..", "routes", "_authenticated", "painel.admin.index.tsx"),
+    "utf8",
+  );
+
+  it("existe RPC de ranking de leads com checagem de admin", () => {
+    const corpo = corpoDaUltimaDefinicao(sql, "get_admin_lead_ranking");
+    expect(corpo, "get_admin_lead_ranking não está definida em nenhuma migration").not.toBe("");
+    expect(corpo).toMatch(/has_role\(\s*auth\.uid\(\s*\)\s*,\s*'admin'\s*\)/);
+    expect(corpo).toMatch(/ERRCODE\s*=\s*'42501'/);
+    expect(corpo).toMatch(/LIMIT\s+v_limit/);
+  });
+
+  it("existe RPC com a audiência diária vinda de product_views", () => {
+    const corpo = corpoDaUltimaDefinicao(sql, "get_admin_views_series");
+    expect(corpo, "get_admin_views_series não está definida em nenhuma migration").not.toBe("");
+    expect(corpo).toMatch(/FROM\s+public\.product_views/);
+    expect(corpo).toMatch(/COALESCE\(/);
+  });
+
+  it("o ranking não baixa mais a tabela de leads para o navegador", () => {
+    const codigo = painelAdmin
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .split("\n")
+      .filter((linha) => !linha.trim().startsWith("//"))
+      .join("\n");
+    expect(codigo).toMatch(/rpc\(\s*["']get_admin_lead_ranking["']/);
+    expect(
+      /limit\(\s*5000\s*\)/.test(codigo),
+      "painel.admin.index.tsx voltou a baixar leads com .limit(5000) e contar em JS — " +
+        "acima de 5.000 leads em 30 dias o ranking passa a ser uma amostra silenciosa",
+    ).toBe(false);
+  });
+
+  it("a audiência diária é desenhada no gráfico de 30 dias", () => {
+    expect(painelAdmin).toMatch(/rpc\(\s*["']get_admin_views_series["']/);
+    expect(painelAdmin).toMatch(/dataKey="views"/);
+  });
+});
+
 describe("lista de produtos do vendedor — contador de visualizações na tela", () => {
   /**
    * `views_count` era buscado no `select` e declarado no tipo da linha, mas não
