@@ -42,7 +42,12 @@ export const Route = createFileRoute("/_authenticated/painel/produtos/")({
 function ProductsPage() {
   const qc = useQueryClient();
   const { companyId } = useMyCompanyId();
-  const { data: products, isLoading } = useQuery({
+  const {
+    data: products,
+    isLoading,
+    isError: productsErro,
+    error: productsError,
+  } = useQuery({
     queryKey: ["my-products", companyId],
     enabled: !!companyId,
     queryFn: async () => {
@@ -87,6 +92,10 @@ function ProductsPage() {
       qc.invalidateQueries({ queryKey: ["my-products"] });
     }
   };
+
+  // Sem isto, queda de banco exibia "0 produto(s)" e a lista vazia — o
+  // vendedor conclui que perdeu o catálogo em vez de ver o erro.
+  if (productsErro) throw productsError;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">

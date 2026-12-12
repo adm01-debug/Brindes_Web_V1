@@ -60,7 +60,12 @@ type AuditRow = {
 function AdminDashboard() {
   const { data: isAdmin, isLoading: adminLoading } = useIsAdmin();
 
-  const { data: kpi, isLoading: kpiLoading } = useQuery({
+  const {
+    data: kpi,
+    isLoading: kpiLoading,
+    isError: kpiErro,
+    error: kpiError,
+  } = useQuery({
     queryKey: ["admin-kpi"],
     enabled: !!isAdmin,
     queryFn: async (): Promise<KPI> => {
@@ -161,7 +166,12 @@ function AdminDashboard() {
     },
   });
 
-  const { data: tops, isLoading: topsLoading } = useQuery({
+  const {
+    data: tops,
+    isLoading: topsLoading,
+    isError: topsErro,
+    error: topsError,
+  } = useQuery({
     queryKey: ["admin-tops"],
     enabled: !!isAdmin,
     queryFn: async () => {
@@ -201,7 +211,12 @@ function AdminDashboard() {
     },
   });
 
-  const { data: audit, isLoading: auditLoading } = useQuery({
+  const {
+    data: audit,
+    isLoading: auditLoading,
+    isError: auditErro,
+    error: auditError,
+  } = useQuery({
     queryKey: ["admin-audit"],
     enabled: !!isAdmin,
     queryFn: async (): Promise<AuditRow[]> => {
@@ -217,6 +232,12 @@ function AdminDashboard() {
 
   if (adminLoading) return <div className="p-6 text-muted-foreground">Carregando…</div>;
   if (!isAdmin) return <Navigate to="/painel" />;
+  // Falha de consulta não pode virar KPI zerado: o painel mostrava "0" em
+  // todos os cartões quando o banco caía, indistinguível de um dia sem
+  // movimento. Vai para o boundary de rota, que mostra erro de verdade.
+  if (kpiErro) throw kpiError;
+  if (topsErro) throw topsError;
+  if (auditErro) throw auditError;
 
   return (
     <div className="space-y-6">
