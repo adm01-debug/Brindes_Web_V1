@@ -586,3 +586,49 @@ describe("dedupe de visualização — janela de um dia", () => {
     expect(vigente.sql).toMatch(/IF NEW\.ip_hash IS NOT NULL AND EXISTS/);
   });
 });
+
+describe("audiência do painel admin — vem de product_views", () => {
+  /**
+   * O painel administrativo media moderação, catálogo e leads, mas não
+   * audiência: não havia nenhum número de tráfego na tela inicial do admin,
+   * embora `product_views` já fosse a fonte certa desde que a escrita passou a
+   * ser exclusiva do servidor e a dedupe virou diária.
+   *
+   * A guarda impede a volta de `products.views_count` como fonte de audiência
+   * aqui: aquele contador é acumulado por produto e não tem recorte de período,
+   * então "visualizações nos últimos 30 dias" calculado a partir dele seria
+   * soma de toda a vida da empresa exibida com rótulo de 30 dias.
+   */
+  const painelAdmin = readFileSync(
+    join(import.meta.dirname, "..", "routes", "_authenticated", "painel.admin.index.tsx"),
+    "utf8",
+  );
+
+  it("conta visualizações na tabela product_views, com janela de tempo", () => {
+    expect(painelAdmin).toMatch(/from\(\s*["']product_views["']\s*\)/);
+    expect(painelAdmin).toMatch(/gte\(\s*["']viewed_at["']/);
+  });
+
+  it("a contagem não baixa linha: usa head/count do PostgREST", () => {
+    expect(
+      /product_views["']\s*\)\s*\.select\(\s*["']id["']\s*,\s*COUNT\s*\)/.test(painelAdmin),
+      "a contagem de visualizações do admin deixou de usar select com count exato — " +
+        "qualquer outra forma traz as linhas de product_views para o navegador",
+    ).toBe(true);
+  });
+
+  it("o painel admin não usa products.views_count como audiência", () => {
+    // Comentários citam o contador para explicar por que ele NÃO é a fonte;
+    // a guarda olha só o código.
+    const codigo = painelAdmin
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .split("\n")
+      .filter((linha) => !linha.trim().startsWith("//"))
+      .join("\n");
+    expect(
+      /views_count/.test(codigo),
+      "painel.admin.index.tsx voltou a ler `views_count`, que é acumulado por produto " +
+        "e não tem recorte de período",
+    ).toBe(false);
+  });
+});
