@@ -54,7 +54,12 @@ export const Route = createFileRoute("/comparar")({
 function ComparePage() {
   const { ids, hydrated, remove, clear } = useCompare();
 
-  const { data: products, isLoading } = useQuery({
+  const {
+    data: products,
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
     queryKey: ["compare", ids],
     enabled: hydrated && ids.length > 0,
     queryFn: async () => {
@@ -75,6 +80,9 @@ function ComparePage() {
       return ids.map((id) => rows.find((r) => r.id === id)).filter(Boolean) as CompareProduct[];
     },
   });
+
+  // Comparação vazia por falha de leitura esvaziaria a mesa sem avisar.
+  if (isError) throw error;
 
   return (
     <div className="flex min-h-screen flex-col">

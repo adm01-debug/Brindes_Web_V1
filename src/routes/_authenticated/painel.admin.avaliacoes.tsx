@@ -78,7 +78,12 @@ function AdminReviewsPage() {
 
 function ReviewList({ status }: { status: StatusFilter }) {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({
+  const {
+    data,
+    isLoading,
+    isError: reviewsErro,
+    error: reviewsError,
+  } = useQuery({
     queryKey: ["admin-reviews", status],
     queryFn: async (): Promise<ReviewRow[]> => {
       const { data, error } = await supabase
@@ -101,6 +106,9 @@ function ReviewList({ status }: { status: StatusFilter }) {
   };
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando…</p>;
+  // "Nenhuma avaliação pendente" é uma afirmação sobre a fila. Não pode ser
+  // dita quando a consulta falhou.
+  if (reviewsErro) throw reviewsError;
   if (!data || data.length === 0) {
     return (
       <Card>

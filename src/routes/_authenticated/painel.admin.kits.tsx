@@ -128,7 +128,12 @@ function AdminKitsPage() {
     qc.invalidateQueries({ queryKey: ["kit-detail"] });
   };
 
-  const { data: kits, isLoading } = useQuery({
+  const {
+    data: kits,
+    isLoading,
+    isError: kitsErro,
+    error: kitsError,
+  } = useQuery({
     queryKey: ["admin-kits"],
     enabled: !!isAdmin,
     queryFn: async () => {
@@ -142,7 +147,11 @@ function AdminKitsPage() {
     },
   });
 
-  const { data: itens } = useQuery({
+  const {
+    data: itens,
+    isError: itensErro,
+    error: itensError,
+  } = useQuery({
     queryKey: ["admin-kit-items", kitAberto?.id],
     enabled: !!kitAberto?.id,
     queryFn: async () => {
@@ -158,7 +167,11 @@ function AdminKitsPage() {
     },
   });
 
-  const { data: opcoes } = useQuery({
+  const {
+    data: opcoes,
+    isError: opcoesErro,
+    error: opcoesError,
+  } = useQuery({
     queryKey: ["admin-kit-product-search", busca],
     enabled: !!kitAberto?.id && busca.trim().length >= 2,
     queryFn: async () => {
@@ -312,6 +325,11 @@ function AdminKitsPage() {
       </Card>
     );
   }
+
+  // Lista vazia por falha de consulta não pode passar por "nenhum kit".
+  if (kitsErro) throw kitsError;
+  if (itensErro) throw itensError;
+  if (opcoesErro) throw opcoesError;
 
   const idsJaNoKit = new Set((itens ?? []).map((i) => i.product?.id).filter(Boolean));
 

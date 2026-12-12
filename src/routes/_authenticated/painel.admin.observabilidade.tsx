@@ -143,11 +143,14 @@ function CronProblemsBanner({ problems }: { problems: CronProblem[] }) {
 
 function ObservabilidadePage() {
   const { data: isAdmin, isLoading: adminLoading } = useIsAdmin();
-  const { data: problems } = useCronProblems();
+  const { data: problems, isError: problemsErro, error: problemsError } = useCronProblems();
   const problemList = problems ?? [];
 
   if (adminLoading) return <div className="p-6 text-muted-foreground">Carregando…</div>;
   if (!isAdmin) return <Navigate to="/painel" />;
+  // O banner do watchdog some quando a consulta falha — e watchdog mudo é
+  // exatamente o que ele não pode ser.
+  if (problemsErro) throw problemsError;
 
   return (
     <div className="space-y-6">
@@ -742,7 +745,12 @@ type FacetCountsState = {
  * `get_slow_queries`/`get_cron_problems`.
  */
 function FilasInternasPanel() {
-  const { data: storage, isLoading: storageLoading } = useQuery({
+  const {
+    data: storage,
+    isLoading: storageLoading,
+    isError: storageErro,
+    error: storageError,
+  } = useQuery({
     queryKey: ["admin-storage-cleanup-stats"],
     queryFn: async (): Promise<StorageCleanupStats | null> => {
       const { data, error } = await supabase.rpc("admin_storage_cleanup_queue_stats");
@@ -752,7 +760,12 @@ function FilasInternasPanel() {
     refetchInterval: 60_000,
   });
 
-  const { data: facets, isLoading: facetsLoading } = useQuery({
+  const {
+    data: facets,
+    isLoading: facetsLoading,
+    isError: facetsErro,
+    error: facetsError,
+  } = useQuery({
     queryKey: ["admin-facet-counts-state"],
     queryFn: async (): Promise<FacetCountsState | null> => {
       const { data, error } = await supabase.rpc("admin_facet_counts_state");
@@ -761,6 +774,11 @@ function FilasInternasPanel() {
     },
     refetchInterval: 60_000,
   });
+
+  // "Sem dados" numa fila é leitura de banco. Se a leitura falhou, não há
+  // nada a dizer sobre a fila.
+  if (storageErro) throw storageError;
+  if (facetsErro) throw facetsError;
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">

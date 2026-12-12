@@ -126,10 +126,14 @@ function CompaniesPage() {
     if (termo !== "" && page !== 1) navigate({ search: { page: undefined } });
   }, [termo, page, navigate]);
 
-  const { data, isFetching } = useQuery(companiesQO(termo, page));
+  const { data, isFetching, isError, error } = useQuery(companiesQO(termo, page));
   const companies = data?.items;
   const total = data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  // "Nenhuma empresa encontrada" com busca ativa é resultado. Falha de
+  // consulta não é resultado — é erro.
+  if (isError) throw error;
 
   return (
     <div className="flex min-h-screen flex-col">

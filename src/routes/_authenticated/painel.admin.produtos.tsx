@@ -81,7 +81,12 @@ function AdminProdutosPage() {
   const [reason, setReason] = useState("");
   const [preview, setPreview] = useState<{ id: string; name: string } | null>(null);
 
-  const { data: products, isLoading } = useQuery({
+  const {
+    data: products,
+    isLoading,
+    isError: productsErro,
+    error: productsError,
+  } = useQuery({
     queryKey: ["admin-products", statusFilter],
     enabled: !!isAdmin,
     queryFn: async () => {
@@ -190,6 +195,9 @@ function AdminProdutosPage() {
       </div>
     );
   }
+
+  // Fila vazia por falha de consulta não pode passar por "nada para moderar".
+  if (productsErro) throw productsError;
 
   const term = search.trim().toLowerCase();
   const filtered = (products ?? []).filter(

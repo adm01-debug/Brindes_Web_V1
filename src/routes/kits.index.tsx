@@ -69,7 +69,11 @@ const kitsQO = () =>
   });
 
 function KitsListPage() {
-  const { data, isLoading } = useQuery(kitsQO());
+  const { data, isLoading, isError, error } = useQuery(kitsQO());
+
+  // "Nenhum kit disponível" é uma promessa ao visitante. Falha de leitura
+  // vira erro de página em vez de vitrine vazia.
+  if (isError) throw error;
 
   return (
     <div className="flex min-h-screen flex-col">
