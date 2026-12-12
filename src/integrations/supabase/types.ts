@@ -1595,6 +1595,20 @@ export type Database = {
         Args: { _days?: number };
         Returns: { day: string; leads: number; products: number }[];
       };
+      get_admin_lead_ranking: {
+        Args: { _days?: number; _limit?: number };
+        Returns: {
+          kind: string;
+          entity_id: string;
+          label: string;
+          slug: string | null;
+          total_leads: number;
+        }[];
+      };
+      get_admin_views_series: {
+        Args: { _days?: number };
+        Returns: { day: string; views: number }[];
+      };
       get_company_daily_series: {
         Args: { _company_id: string; _days?: number };
         Returns: { day: string; leads: number; views: number }[];

@@ -45,7 +45,7 @@ type KPI = {
   leadsLast7d: number;
   reviewsPending: number;
   viewsLast30d: number;
-  series: { date: string; leads: number; products: number }[];
+  series: { date: string; leads: number; products: number; views: number }[];
 };
 
 type AuditRow = {
@@ -96,6 +96,7 @@ function AdminDashboard() {
         reviewsPending,
         viewsLast30d,
         serieRes,
+        viewsSerieRes,
       ] = await Promise.all([
         countOf(() => supabase.from("companies").select("id", COUNT).eq("status", "pending")),
         countOf(() => supabase.from("companies").select("id", COUNT).eq("status", "approved")),
@@ -148,9 +149,16 @@ function AdminDashboard() {
         // `.data ?? []` descartava o erro, então queda de banco virava gráfico
         // zerado em vez de erro visível.
         supabase.rpc("get_admin_daily_series", { _days: 30 }),
+        // Audiência por dia. O KPI acima diz quantas visualizações houve no
+        // período; sem esta série o gráfico mostrava leads e produtos e não
+        // mostrava quando houve tráfego.
+        supabase.rpc("get_admin_views_series", { _days: 30 }),
       ]);
 
       if (serieRes.error) throw serieRes.error;
+      if (viewsSerieRes.error) throw viewsSerieRes.error;
+
+      const viewsPorDia = new Map((viewsSerieRes.data ?? []).map((v) => [v.day, Number(v.views)]));
 
       return {
         companiesPending,
@@ -172,6 +180,7 @@ function AdminDashboard() {
           date: d.day,
           leads: Number(d.leads),
           products: Number(d.products),
+          views: viewsPorDia.get(d.day) ?? 0,
         })),
       };
     },
@@ -186,38 +195,23 @@ function AdminDashboard() {
     queryKey: ["admin-tops"],
     enabled: !!isAdmin,
     queryFn: async () => {
-      const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-      const { data, error } = await supabase
-        .from("leads")
-        .select("company_id, product_id, company:companies(name, slug), product:products(name, id)")
-        .gte("created_at", since)
-        .limit(5000);
-      if (error) throw error;
-      const companies = new Map<string, { name: string; slug: string; count: number }>();
-      const products = new Map<string, { name: string; id: string; count: number }>();
-      (data ?? []).forEach((r) => {
-        if (r.company_id && r.company) {
-          const c = companies.get(r.company_id) ?? {
-            name: r.company.name,
-            slug: r.company.slug,
-            count: 0,
-          };
-          c.count++;
-          companies.set(r.company_id, c);
-        }
-        if (r.product_id && r.product) {
-          const p = products.get(r.product_id) ?? {
-            name: r.product.name,
-            id: r.product.id,
-            count: 0,
-          };
-          p.count++;
-          products.set(r.product_id, p);
-        }
+      // Ranking agregado NO BANCO. Antes esta consulta baixava até 5.000 leads
+      // com dois joins embutidos e contava em JavaScript: acima de 5.000 leads
+      // em 30 dias o "top 10" virava uma amostra silenciosa dos mais recentes e
+      // cada abertura do painel trazia milhares de linhas.
+      const { data, error } = await supabase.rpc("get_admin_lead_ranking", {
+        _days: 30,
+        _limit: 10,
       });
+      if (error) throw error;
+      const rows = data ?? [];
       return {
-        topCompanies: [...companies.values()].sort((a, b) => b.count - a.count).slice(0, 10),
-        topProducts: [...products.values()].sort((a, b) => b.count - a.count).slice(0, 10),
+        topCompanies: rows
+          .filter((r) => r.kind === "company")
+          .map((r) => ({ name: r.label, slug: r.slug ?? "", count: Number(r.total_leads) })),
+        topProducts: rows
+          .filter((r) => r.kind === "product")
+          .map((r) => ({ name: r.label, id: r.entity_id, count: Number(r.total_leads) })),
       };
     },
   });
@@ -369,6 +363,7 @@ function AdminDashboard() {
               config={{
                 leads: { label: "Leads", color: "hsl(var(--primary))" },
                 products: { label: "Produtos novos", color: "hsl(var(--accent-foreground))" },
+                views: { label: "Visualizações", color: "hsl(var(--muted-foreground))" },
               }}
               className="h-64 w-full"
             >
@@ -388,6 +383,18 @@ function AdminDashboard() {
                       <stop
                         offset="100%"
                         stopColor="hsl(var(--accent-foreground))"
+                        stopOpacity={0}
+                      />
+                    </linearGradient>
+                    <linearGradient id="admViews" x1="0" y1="0" x2="0" y2="1">
+                      <stop
+                        offset="0%"
+                        stopColor="hsl(var(--muted-foreground))"
+                        stopOpacity={0.3}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="hsl(var(--muted-foreground))"
                         stopOpacity={0}
                       />
                     </linearGradient>
@@ -419,6 +426,14 @@ function AdminDashboard() {
                     stroke="hsl(var(--accent-foreground))"
                     fill="url(#admProd)"
                     strokeWidth={2}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="views"
+                    stroke="hsl(var(--muted-foreground))"
+                    fill="url(#admViews)"
+                    strokeWidth={2}
+                    strokeDasharray="4 2"
                   />
                 </AreaChart>
               </ResponsiveContainer>
