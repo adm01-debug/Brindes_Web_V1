@@ -338,6 +338,9 @@ fecharam; #57 foi substituída pela #58 (mesmo conteúdo, mesclada).
 - **PAT permanente da Vercel** — a Vercel recusa criar token de longa duração
   por API/CLI (`Cannot create tokens for this app`), e o token de sessão morre
   em horas; por isso o deploy oficial é o da integração Git, não o do workflow.
+- **Autorizar a #94** — DDL de produção: três funções novas em `public`
+  (`get_admin_top_product_views`, `get_company_product_views`,
+  `get_company_view_series`). Rollback = `DROP FUNCTION`, sem perda de dado.
 
 > **#62 — fechada.** Mesclada em 10/12/2026 e **aplicada em produção**: a
 > versão `20261210150000` está em `supabase_migrations.schema_migrations`,
@@ -491,3 +494,27 @@ olhar nome de branch ou estado de PR:
 - **Saúde de produção**: 14 cron jobs ativos e sem falha em 7 dias, nenhuma
   função órfã em `public`, ~40 rotas públicas e as 15 do painel respondendo
   `200` (nenhuma delas `404`, que era o sintoma da tela de papéis ausente).
+
+## 9. Fechamento de 12/12/2026 (tarde) — audiência do painel
+
+Varredura motivada pelo pedido do dono de terminar todo trabalho parcial.
+
+- **#91 em produção** — o vendedor passou a ver as visualizações de cada
+  produto no `views_count`, rotulado "no total".
+- **#92 em produção** — o ranking do admin deixou de contar no navegador sobre
+  no máximo 5.000 leads baixados e virou a RPC `get_admin_lead_ranking`; o
+  gráfico de 30 dias ganhou a linha de audiência de `get_admin_views_series`.
+- **#93 em produção** — a moderação de produtos mostra `views_count` no cartão
+  e o ranking "Produtos mais vistos (no total)". Provado em produção como
+  admin: 12 produtos ativos, **3 com 1 visualização** (Kit Boas-Vindas,
+  Squeeze Eco Inox, Power Bank).
+- **#94 aberta, aguardando autorização (DDL)** — a migration
+  `20261212200000_painel_admin_audiencia_por_empresa_e_periodo.sql` cria as 3
+  RPCs, põe o botão "Audiência" em cada empresa (tela
+  `/painel/admin/empresas/$id`) e troca o ranking do acumulado por 30/90/365
+  dias. Testada em Postgres 16 descartável: janela 30/365, limite de `_days` e
+  `_limit`, empresa sem visualização, produto deletado fora da conta, gate de
+  admin (`42501`), `anon` barrado e ACL. 547 testes na suíte.
+- **Nenhum trabalho parcial de outro agente restante**: as 28 RPCs chamadas em
+  `src/` existem em `pg_proc`; nenhuma rota do painel está sem link; zero
+  TODO/FIXME real no código; a tabela `metrics_daily` fica (ver seção 4).
