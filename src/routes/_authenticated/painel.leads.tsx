@@ -81,7 +81,7 @@ function LeadsPage() {
   const [search, setSearch] = useState("");
 
   const { companyId } = useMyCompanyId();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ["leads", companyId, statusFilter, kindFilter],
     enabled: !!companyId,
     queryFn: async () => {
@@ -209,6 +209,10 @@ function LeadsPage() {
     URL.revokeObjectURL(url);
     toast.success(`${filtered.length} leads exportados`);
   }
+
+  // Erro de consulta virava "0 leads" nos contadores — indistinguível de uma
+  // caixa de entrada vazia. Vai para o boundary de rota.
+  if (isError) throw error;
 
   return (
     <div className="space-y-6">

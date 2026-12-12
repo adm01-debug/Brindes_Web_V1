@@ -29,7 +29,11 @@ export const Route = createFileRoute("/_authenticated/painel/")({
 function DashboardPage() {
   const { data: company } = useMyCompany();
 
-  const { data: stats } = useQuery({
+  const {
+    data: stats,
+    isError: statsErro,
+    error: statsError,
+  } = useQuery({
     queryKey: ["dashboard-stats", company?.id],
     enabled: !!company?.id,
     queryFn: async () => {
@@ -94,7 +98,11 @@ function DashboardPage() {
    * trabalho, ele passa a mostrar o que de fato mede, com a hora do snapshot
    * exposta para o número não parecer ao vivo.
    */
-  const { data: totais } = useQuery({
+  const {
+    data: totais,
+    isError: totaisErro,
+    error: totaisError,
+  } = useQuery({
     queryKey: ["company-stats-mv", company?.slug],
     enabled: !!company?.slug && company?.status === "approved",
     staleTime: 5 * 60 * 1000,
@@ -106,6 +114,11 @@ function DashboardPage() {
   });
 
   if (!company) return null;
+  // Consulta falhando virava "0 visualizações" e "0 leads" na tela — o dono da
+  // empresa lia queda de tráfego onde havia queda de banco. Erro vai para o
+  // boundary de rota.
+  if (statsErro) throw statsError;
+  if (totaisErro) throw totaisError;
 
   const statusBadge = {
     pending: { label: "Aguardando aprovação", variant: "secondary" as const, icon: Clock },
