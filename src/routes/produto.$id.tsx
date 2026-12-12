@@ -277,19 +277,21 @@ function ProductPage() {
 
   const { track } = useRecentlyViewed();
 
-  // Log view + histórico (dedupe por sessão)
+  // Log view + histórico. O registro vai pela rota de servidor, que é a única
+  // com permissão de escrita em `product_views` e a única capaz de informar um
+  // identificador de visitante — é ele que faz o dedupe do banco valer. O
+  // sessionStorage só evita a requisição repetida na mesma aba.
   useEffect(() => {
     if (!product?.id) return;
     const key = `pv:${product.id}`;
     if (typeof sessionStorage !== "undefined" && !sessionStorage.getItem(key)) {
       sessionStorage.setItem(key, "1");
-      supabase
-        .from("product_views")
-        .insert({ product_id: product.id })
-        .then(
-          () => {},
-          () => {},
-        );
+      void fetch("/api/public/hooks/product-view", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ product_id: product.id }),
+        keepalive: true,
+      }).catch(() => {});
     }
     track(product.id);
   }, [product?.id, track]);
