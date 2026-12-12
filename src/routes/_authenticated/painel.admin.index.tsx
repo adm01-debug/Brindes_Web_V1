@@ -18,6 +18,7 @@ import {
   MessageSquare,
   Inbox,
   Star,
+  Eye,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -43,6 +44,7 @@ type KPI = {
   leadsNew: number;
   leadsLast7d: number;
   reviewsPending: number;
+  viewsLast30d: number;
   series: { date: string; leads: number; products: number }[];
 };
 
@@ -92,6 +94,7 @@ function AdminDashboard() {
         leadsNew,
         leadsLast7d,
         reviewsPending,
+        viewsLast30d,
         serieRes,
       ] = await Promise.all([
         countOf(() => supabase.from("companies").select("id", COUNT).eq("status", "pending")),
@@ -132,6 +135,13 @@ function AdminDashboard() {
         countOf(() => supabase.from("leads").select("id", COUNT).eq("status", "new")),
         countOf(() => supabase.from("leads").select("id", COUNT).gte("created_at", since)),
         countOf(() => supabase.from("company_reviews").select("id", COUNT).eq("status", "pending")),
+        // Audiência REAL dos últimos 30 dias, de `product_views`, não de
+        // `products.views_count`. Só o servidor escreve na tabela (rota
+        // `/api/public/hooks/product-view`) e `product_views_dedupe` descarta a
+        // mesma visita do mesmo visitante no mesmo dia, então esta contagem é
+        // "quantas pessoas abriram um produto", não "quantas vezes a página
+        // recarregou". `head: true` traz apenas o número: nenhuma linha trafega.
+        countOf(() => supabase.from("product_views").select("id", COUNT).gte("viewed_at", since)),
         // Série agregada NO BANCO. Antes eram duas consultas baixando
         // `created_at` com `.limit(5000)` e a contagem feita em JavaScript —
         // mesmo padrão que truncava os números do painel do vendedor. E o
@@ -157,6 +167,7 @@ function AdminDashboard() {
         leadsNew,
         leadsLast7d,
         reviewsPending,
+        viewsLast30d,
         series: (serieRes.data ?? []).map((d) => ({
           date: d.day,
           leads: Number(d.leads),
@@ -334,6 +345,13 @@ function AdminDashboard() {
           icon={Star}
           tone="warning"
           to="/painel/admin/avaliacoes"
+          loading={kpiLoading}
+        />
+        <KpiCard
+          title="Visualizações (30 dias)"
+          value={kpi?.viewsLast30d}
+          icon={Eye}
+          tone="muted"
           loading={kpiLoading}
         />
       </section>
