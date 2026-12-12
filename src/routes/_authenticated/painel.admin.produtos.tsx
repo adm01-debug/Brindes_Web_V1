@@ -41,6 +41,7 @@ import {
   EyeOff,
   Eye,
   RefreshCw,
+  BarChart3,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/painel/admin/produtos")({
@@ -68,6 +69,7 @@ type ProductRow = {
   moderation_status: ModStatus;
   moderation_reason: string | null;
   created_at: string;
+  views_count: number;
   company: { name: string; slug: string; status: string } | null;
   cover: { url: string; is_primary?: boolean; sort_order?: number } | null;
 };
@@ -93,7 +95,7 @@ function AdminProdutosPage() {
       let q = supabase
         .from("products")
         .select(
-          "id, name, slug, price, price_on_request, is_active, moderation_status, moderation_reason, created_at, company:companies!inner(name, slug, status), cover:product_images(url, is_primary, sort_order)",
+          "id, name, slug, price, price_on_request, is_active, moderation_status, moderation_reason, created_at, views_count, company:companies!inner(name, slug, status), cover:product_images(url, is_primary, sort_order)",
         )
         .is("deleted_at", null)
         .order("created_at", { ascending: false })
@@ -112,6 +114,43 @@ function AdminProdutosPage() {
             )[0] ?? null)
           : p.cover,
       })) as ProductRow[];
+    },
+  });
+
+  /**
+   * Produtos mais vistos, ordenados NO BANCO por `views_count`.
+   *
+   * O top 10 do painel inicial é por leads: produto com muita visita e nenhum
+   * lead não aparecia em lugar nenhum, e o admin não tinha como saber o que o
+   * público procura. Aqui o contador por produto fica onde a decisão acontece —
+   * na tela de moderação — e a ordenação vem do banco com `LIMIT`, sem baixar
+   * o catálogo inteiro.
+   *
+   * `views_count` é acumulado (toda a vida do produto), não recorte de período:
+   * por isso o rótulo diz "no total". Recorte de período sai de `product_views`.
+   */
+  const {
+    data: topViews,
+    isError: topViewsErro,
+    isLoading: topViewsLoading,
+  } = useQuery({
+    queryKey: ["admin-products-top-views"],
+    enabled: !!isAdmin,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("products")
+        .select("id, name, views_count, company:companies!inner(name)")
+        .is("deleted_at", null)
+        .gt("views_count", 0)
+        .order("views_count", { ascending: false })
+        .limit(10);
+      if (error) throw error;
+      return (data ?? []) as unknown as {
+        id: string;
+        name: string;
+        views_count: number;
+        company: { name: string } | null;
+      }[];
     },
   });
 
@@ -249,6 +288,50 @@ function AdminProdutosPage() {
           {reindexMutation.isPending ? "Reindexando..." : "Reindexar busca"}
         </Button>
       </div>
+
+      <Card>
+        <CardContent className="p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <BarChart3 className="h-4 w-4 text-muted-foreground" />
+            <h2 className="text-sm font-medium">Produtos mais vistos (no total)</h2>
+          </div>
+          {topViewsLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
+          {topViewsErro && (
+            <p className="text-sm text-destructive">
+              Não foi possível carregar o ranking de visualizações.
+            </p>
+          )}
+          {!topViewsLoading && !topViewsErro && (topViews ?? []).length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              Nenhuma visualização registrada até agora.
+            </p>
+          )}
+          <ol className="space-y-1">
+            {(topViews ?? []).map((p, i) => (
+              <li key={p.id}>
+                <Link
+                  to="/produto/$id"
+                  params={{ id: p.id }}
+                  className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="w-5 text-xs tabular-nums text-muted-foreground">{i + 1}.</span>
+                    <span className="truncate">{p.name}</span>
+                    {p.company?.name && (
+                      <span className="hidden truncate text-xs text-muted-foreground sm:inline">
+                        {p.company.name}
+                      </span>
+                    )}
+                  </span>
+                  <Badge variant="secondary" className="tabular-nums">
+                    {p.views_count.toLocaleString("pt-BR")}
+                  </Badge>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </CardContent>
+      </Card>
 
       {isLoading ? (
         <div className="space-y-3">
@@ -414,8 +497,11 @@ function ProductRowCard({
             )}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            {product.company?.name} · {price} · Cadastro:{" "}
-            {new Date(product.created_at).toLocaleDateString("pt-BR")}
+            {product.company?.name} · {price} ·{" "}
+            {product.views_count === 1
+              ? "1 visualização no total"
+              : `${product.views_count.toLocaleString("pt-BR")} visualizações no total`}{" "}
+            · Cadastro: {new Date(product.created_at).toLocaleDateString("pt-BR")}
           </p>
           {product.moderation_status === "rejected" && product.moderation_reason && (
             <p className="mt-2 rounded-md bg-destructive/10 p-2 text-xs text-destructive">
