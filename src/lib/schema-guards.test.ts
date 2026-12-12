@@ -632,3 +632,31 @@ describe("audiência do painel admin — vem de product_views", () => {
     ).toBe(false);
   });
 });
+
+describe("lista de produtos do vendedor — contador de visualizações na tela", () => {
+  /**
+   * `views_count` era buscado no `select` e declarado no tipo da linha, mas não
+   * aparecia em lugar nenhum do render: dado pago em toda requisição e nunca
+   * usado, e o vendedor sem como saber qual produto recebe visita.
+   */
+  const lista = readFileSync(
+    join(import.meta.dirname, "..", "routes", "_authenticated", "painel.produtos.index.tsx"),
+    "utf8",
+  );
+
+  it("a consulta continua trazendo views_count", () => {
+    expect(lista).toMatch(/select\(\s*[\s\S]*?views_count/);
+  });
+
+  it("views_count é exibido, não só buscado", () => {
+    const renderizado = lista
+      .split("\n")
+      .filter((linha) => /product\.views_count/.test(linha))
+      .some((linha) => /toLocaleString|\{[^}]*views_count/.test(linha));
+    expect(
+      renderizado,
+      "painel.produtos.index.tsx busca views_count mas não mostra — a informação " +
+        "chega ao navegador e morre",
+    ).toBe(true);
+  });
+});

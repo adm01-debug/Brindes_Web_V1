@@ -33,6 +33,7 @@ import {
   CheckCircle2,
   XCircle,
   AlertTriangle,
+  BarChart3,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/painel/produtos/")({
@@ -262,6 +263,16 @@ function ProductRow({
               )}
             </div>
             <p className="mt-1 text-sm text-muted-foreground">{priceLabel}</p>
+            {/* `views_count` já era buscado e tipado desde antes, mas nunca
+                aparecia na tela: o vendedor não tinha como saber qual produto
+                recebe visita. É acumulado por produto (soma histórica, não
+                recorte de período), então o rótulo diz "no total". */}
+            <p className="mt-1 text-xs text-muted-foreground">
+              <BarChart3 className="mr-1 inline h-3 w-3 align-[-2px]" />
+              {product.views_count === 1
+                ? "1 visualização no total"
+                : `${product.views_count.toLocaleString("pt-BR")} visualizações no total`}
+            </p>
           </div>
           <div className="hidden items-center gap-2 sm:flex">
             <Switch
