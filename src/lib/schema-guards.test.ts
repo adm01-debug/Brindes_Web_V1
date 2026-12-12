@@ -553,3 +553,36 @@ describe("visualização de produto — escrita só pelo servidor", () => {
     expect(migration).toMatch(/REVOKE INSERT[^;]*FROM authenticated/i);
   });
 });
+
+describe("dedupe de visualização — janela de um dia", () => {
+  /**
+   * Com janela de 1 hora o contador media recarga de página, não audiência: o
+   * mesmo visitante que voltava duas horas depois entrava de novo, e o "Mais
+   * vistos" de `/buscar` passava a ordenar por quem recarregou mais.
+   *
+   * A guarda olha a definição vigente da função (a última migration que a
+   * declara), não o arquivo histórico de 07/2026 que trouxe a janela de 1h.
+   */
+  const definicoes = readdirSync(DIR)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()
+    .map((f) => ({ arquivo: f, sql: readFileSync(join(DIR, f), "utf8") }))
+    .filter(({ sql }) => /FUNCTION\s+public\.product_views_dedupe/i.test(sql));
+  const vigente = definicoes[definicoes.length - 1];
+
+  it("a função de dedupe é redefinida em alguma migration", () => {
+    expect(vigente, "nenhuma migration declara product_views_dedupe").toBeDefined();
+  });
+
+  it("a definição vigente usa janela de 1 dia, não de 1 hora", () => {
+    expect(vigente.sql).toContain("interval '1 day'");
+    expect(
+      /interval\s+'1\s+hour'/.test(vigente.sql),
+      `${vigente.arquivo} voltou a deduplicar por hora — o contador mede recarga de página`,
+    ).toBe(false);
+  });
+
+  it("a dedupe continua exigindo ip_hash para descartar", () => {
+    expect(vigente.sql).toMatch(/IF NEW\.ip_hash IS NOT NULL AND EXISTS/);
+  });
+});
