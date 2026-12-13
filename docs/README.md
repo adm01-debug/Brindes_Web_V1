@@ -7,7 +7,7 @@ depois.
 
 > Antes de 02/12/2026 esta pasta não existia. O que havia de "plano" era o
 > `README.md` da raiz, que descreve o produto desejado, mais o `AGENTS.md` com
-> as regras da casa. Tudo aqui foi levantado lendo o código, as 137 migrations
+> as regras da casa. Tudo aqui foi levantado lendo o código, as 145 migrations
 > e o banco de produção, e cada afirmação foi conferida.
 
 ## Por onde começar
@@ -37,10 +37,10 @@ produtos e avaliações.
 
 |                               |                     |
 | ----------------------------- | ------------------- |
-| Migrations                    | 137                 |
+| Migrations                    | 145                 |
 | Hooks                         | 11                  |
-| Módulos de lógica (`src/lib`) | 42                  |
-| Testes automatizados          | 508, em 38 arquivos |
+| Módulos de lógica (`src/lib`) | 45                  |
+| Testes automatizados          | 587, em 41 arquivos |
 
 ## Estado em uma linha
 
