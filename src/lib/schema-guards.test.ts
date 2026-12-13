@@ -961,3 +961,44 @@ describe("ícone da categoria na vitrine", () => {
     }
   });
 });
+
+describe("capa do kit", () => {
+  /**
+   * Regressão real: `kits.cover_url` existia desde a criação da tabela e a
+   * vitrine `/kits` já a lia — mas não havia bucket que a recebesse, o admin de
+   * kits não tinha campo de capa e o proxy `/i/` recusava o bucket. A coluna
+   * ficou nula em 100% das linhas e nenhum kit teve imagem.
+   */
+  const sql = sqlConcatenado();
+  const rotas = join(import.meta.dirname, "..", "routes");
+
+  it("o bucket kit-assets é criado e visível para leitura anônima", () => {
+    expect(sql).toMatch(/INSERT INTO storage\.buckets[\s\S]*?'kit-assets'/);
+    // Esquecer o WHEN deixa a imagem inacessível sem erro: o CASE devolve false.
+    expect(sql).toMatch(/WHEN 'kit-assets' THEN/);
+    expect(sql).toMatch(/bucket_id IN \('product-images', 'company-assets', 'kit-assets'\)/);
+  });
+
+  it("o proxy de mídia aceita o bucket", () => {
+    const proxy = readFileSync(join(rotas, "i.$.ts"), "utf8");
+    expect(proxy).toMatch(/ALLOWED_BUCKETS[\s\S]*"kit-assets"/);
+  });
+
+  it("a vitrine e o detalhe passam pelo proxy, não pela URL crua", () => {
+    const lista = readFileSync(join(rotas, "kits.index.tsx"), "utf8");
+    const detalhe = readFileSync(join(rotas, "kit.$slug.tsx"), "utf8");
+    // Bucket é privado: `<img src={k.cover_url}>` aponta para um path que não
+    // resolve fora de `/i/`.
+    expect(lista).toContain('mediaUrl("kit-assets"');
+    expect(detalhe).toContain('mediaUrl("kit-assets"');
+    expect(lista).not.toMatch(/src=\{k\.cover_url\}/);
+  });
+
+  it("o admin consegue enviar e apagar a capa", () => {
+    const admin = readFileSync(join(rotas, "_authenticated", "painel.admin.kits.tsx"), "utf8");
+    expect(admin).toContain('uploadFile("kit-assets"');
+    expect(admin).toContain('deleteFile("kit-assets"');
+    expect(admin).toMatch(/id="kit-capa"/);
+    expect(admin).toMatch(/cover_url: f\.cover_url/);
+  });
+});
