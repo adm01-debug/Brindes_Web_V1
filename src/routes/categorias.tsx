@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
-import { Tag } from "lucide-react";
+import { CategoryIcon } from "@/components/category-icon";
 
 const CATEGORIAS_URL = `${SITE_URL}/categorias`;
 
@@ -111,7 +111,7 @@ function CategoriasHub() {
                   className="group flex flex-col items-start gap-2 rounded-lg border bg-card p-5 transition hover:border-primary hover:shadow-md"
                 >
                   <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground">
-                    <Tag className="h-5 w-5" />
+                    <CategoryIcon icon={cat.icon} />
                   </div>
                   <h2 className="font-semibold group-hover:text-primary">{cat.name}</h2>
                   {cat.description && (
