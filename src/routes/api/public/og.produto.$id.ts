@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { withRetry } from "@/lib/fetch-retry";
+import { isUuid } from "@/lib/uuid";
 
 // O fallback era um SVG, que Facebook, LinkedIn, WhatsApp e X recusam em
 // `og:image`. Redirecionar para `/og-default.png` entrega PNG 1200x630 válido
@@ -27,6 +28,9 @@ export const Route = createFileRoute("/api/public/og/produto/$id")({
   server: {
     handlers: {
       GET: async ({ params, request }) => {
+        // Sem UUID válido a consulta abaixo erra por 22P02 e ainda paga o
+        // retry; o placeholder já é a resposta certa.
+        if (!isUuid(params.id)) return placeholderResponse(request);
         try {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
