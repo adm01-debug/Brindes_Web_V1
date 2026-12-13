@@ -23,6 +23,13 @@ import { getSignedUrlCached, formatBRL } from "@/lib/portal";
 import { pgErrorMessage } from "@/lib/pg-errors";
 import { useMyCompanyId } from "@/hooks/use-my-company";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Plus,
   Package,
   Pencil,
@@ -70,6 +77,32 @@ function ProductsPage() {
     },
   });
 
+  const [periodo, setPeriodo] = useState<30 | 90 | 365>(30);
+
+  /**
+   * Audiência da janela escolhida, por produto.
+   *
+   * `views_count` é soma de toda a vida do produto: com ele, o vendedor não
+   * distingue quem foi campeão no ano passado de quem está subindo agora.
+   * A RPC resolve a empresa por `companies.owner_id = auth.uid()` — o id da
+   * empresa não vem do cliente, senão qualquer login leria audiência alheia.
+   */
+  const { data: viewsPorProduto, isError: viewsPeriodoErro } = useQuery({
+    queryKey: ["my-company-product-views", companyId, periodo],
+    enabled: !!companyId,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_my_company_product_views", {
+        _days: periodo,
+      });
+      if (error) throw error;
+      const mapa = new Map<string, number>();
+      for (const linha of (data ?? []) as { product_id: string; total_views: number }[]) {
+        mapa.set(linha.product_id, Number(linha.total_views));
+      }
+      return mapa;
+    },
+  });
+
   const toggleActive = async (id: string, is_active: boolean) => {
     const { error } = await supabase
       .from("products")
@@ -104,6 +137,22 @@ function ProductsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Meus produtos</h1>
           <p className="mt-1 text-muted-foreground">{products?.length ?? 0} produto(s)</p>
+          <div className="mt-2 flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">Audiência por produto:</span>
+            <Select
+              value={String(periodo)}
+              onValueChange={(v) => setPeriodo(Number(v) as 30 | 90 | 365)}
+            >
+              <SelectTrigger className="h-8 w-40 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="30">Últimos 30 dias</SelectItem>
+                <SelectItem value="90">Últimos 90 dias</SelectItem>
+                <SelectItem value="365">Últimos 12 meses</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         <Button asChild>
           <Link to="/painel/produtos/novo">
@@ -162,7 +211,13 @@ function ProductsPage() {
 
       <div className="space-y-3">
         {products?.map((p) => (
-          <ProductRow key={p.id} product={p} onToggle={toggleActive} onDelete={softDelete} />
+          <ProductRow
+            key={p.id}
+            product={p}
+            viewsNoPeriodo={viewsPeriodoErro ? null : (viewsPorProduto?.get(p.id) ?? 0)}
+            onToggle={toggleActive}
+            onDelete={softDelete}
+          />
         ))}
       </div>
     </div>
@@ -206,10 +261,12 @@ function ModerationBadge({ status }: { status: ProductRowData["moderation_status
 
 function ProductRow({
   product,
+  viewsNoPeriodo,
   onToggle,
   onDelete,
 }: {
   product: ProductRowData;
+  viewsNoPeriodo: number | null;
   onToggle: (id: string, active: boolean) => void;
   onDelete: (id: string) => void;
 }) {
@@ -272,6 +329,14 @@ function ProductRow({
               {product.views_count === 1
                 ? "1 visualização no total"
                 : `${product.views_count.toLocaleString("pt-BR")} visualizações no total`}
+              {" · "}
+              {viewsNoPeriodo === null
+                ? "audiência indisponível"
+                : viewsNoPeriodo === 0
+                  ? "sem visita no período"
+                  : viewsNoPeriodo === 1
+                    ? "1 no período"
+                    : `${viewsNoPeriodo.toLocaleString("pt-BR")} no período`}
             </p>
           </div>
           <div className="hidden items-center gap-2 sm:flex">

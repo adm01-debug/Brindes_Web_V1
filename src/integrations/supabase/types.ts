@@ -1631,6 +1631,10 @@ export type Database = {
         Args: { _company_id: string; _days?: number };
         Returns: { day: string; views: number }[];
       };
+      get_my_company_product_views: {
+        Args: { _days?: number };
+        Returns: { product_id: string; name: string; slug: string | null; total_views: number }[];
+      };
       get_company_rating: {
         Args: { _company_id: string };
         Returns: {

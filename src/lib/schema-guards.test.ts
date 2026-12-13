@@ -832,3 +832,55 @@ describe("audiência por empresa e por período no admin", () => {
     expect(empresaDetalhe).toMatch(/noPeriodo/);
   });
 });
+
+describe("audiência por período no painel do vendedor", () => {
+  /**
+   * O vendedor via o gráfico da empresa e o total por produto, mas não a
+   * audiência da janela: `views_count` é acumulado de toda a vida do produto,
+   * então ele não conseguia ver quais produtos dele subiram no mês.
+   *
+   * A RPC nova não recebe `_company_id`: a RLS de `companies` deixa qualquer
+   * `authenticated` ler as empresas aprovadas, então aceitar o id do cliente
+   * seria entregar a audiência de qualquer empresa a qualquer login. A
+   * empresa vem de `companies.owner_id = auth.uid()`.
+   */
+  const sql = SQL;
+  const vendedorProdutos = readFileSync(
+    join(import.meta.dirname, "..", "routes", "_authenticated", "painel.produtos.index.tsx"),
+    "utf8",
+  );
+  const tipos = readFileSync(
+    join(import.meta.dirname, "..", "integrations", "supabase", "types.ts"),
+    "utf8",
+  );
+
+  it("a RPC existe, escopa pelo dono e não aceita id de empresa", () => {
+    const corpo = corpoDaUltimaDefinicao(sql, "get_my_company_product_views");
+    expect(corpo, "get_my_company_product_views não definida").toBeTruthy();
+    expect(corpo, "sem escopo por dono").toMatch(/owner_id\s*=\s*auth\.uid\(\)/);
+    expect(corpo, "aceita _company_id do cliente").not.toMatch(/_company_id/);
+    expect(corpo, "sem search_path fixo").toMatch(/SET search_path = public/);
+    expect(sql).toMatch(
+      /REVOKE EXECUTE ON FUNCTION public\.get_my_company_product_views\([^)]*\) FROM PUBLIC, anon/,
+    );
+  });
+
+  it("a RPC tem assinatura em types.ts sem _company_id", () => {
+    expect(tipos).toMatch(/get_my_company_product_views: \{/);
+    const bloco = tipos.slice(tipos.indexOf("get_my_company_product_views: {"));
+    expect(bloco.slice(0, 200)).not.toMatch(/_company_id/);
+  });
+
+  it("a tela do vendedor chama a RPC e oferece recorte de período", () => {
+    expect(vendedorProdutos).toMatch(/rpc\(\s*["']get_my_company_product_views["']/);
+    expect(vendedorProdutos).toMatch(/_days:\s*periodo/);
+    for (const dias of ["30", "90", "365"]) {
+      expect(vendedorProdutos, `sem opção de ${dias} dias`).toContain(`value="${dias}"`);
+    }
+  });
+
+  it("a audiência aparece rotulada como período, distinta do total", () => {
+    expect(vendedorProdutos).toMatch(/no período/);
+    expect(vendedorProdutos).toMatch(/no total/);
+  });
+});
