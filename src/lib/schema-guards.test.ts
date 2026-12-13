@@ -928,3 +928,36 @@ describe("audiência na edição do produto", () => {
     expect(editar.match(/if \(isError\) throw error/g) ?? []).toHaveLength(1);
   });
 });
+
+describe("ícone da categoria na vitrine", () => {
+  /**
+   * Regressão real: `categories.icon` é editável no admin (campo "Ícone (emoji
+   * ou texto)"), as duas queries públicas passavam a coluna adiante — e as duas
+   * páginas renderizavam um `<Tag>` fixo. O vendedor preenchia o campo e não via
+   * efeito nenhum, nem no hub nem na vitrine.
+   */
+  const rotas = join(import.meta.dirname, "..", "routes");
+  const hub = readFileSync(join(rotas, "categorias.tsx"), "utf8");
+  const vitrine = readFileSync(join(rotas, "categoria.$slug.tsx"), "utf8");
+
+  it("a query traz a coluna icon", () => {
+    for (const arquivo of [hub, vitrine]) {
+      expect(arquivo).toMatch(/\.from\("categories"\)[\s\S]*?\.select\([^)]*icon/);
+    }
+  });
+
+  it("as duas páginas renderizam o ícone gravado", () => {
+    for (const arquivo of [hub, vitrine]) {
+      expect(arquivo).toContain("CategoryIcon");
+      expect(arquivo).toMatch(/<CategoryIcon icon=\{cat(egory)?\.icon\}/);
+    }
+  });
+
+  it("o ícone fixo não volta ao cabeçalho", () => {
+    // `<Tag>` continua legítimo em estado vazio/404; o que não pode voltar é
+    // ele no círculo de destaque da página.
+    for (const arquivo of [hub, vitrine]) {
+      expect(arquivo).not.toMatch(/<Tag className="h-[56] w-[56]"/);
+    }
+  });
+});

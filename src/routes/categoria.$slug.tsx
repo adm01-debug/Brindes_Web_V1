@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { Tag, ArrowRight } from "lucide-react";
+import { CategoryIcon } from "@/components/category-icon";
 
 const categoryQueryOptions = (slug: string) =>
   queryOptions({
@@ -163,7 +164,7 @@ function CategoryPage() {
             />
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <Tag className="h-6 w-6" />
+                <CategoryIcon icon={category.icon} size="lg" />
               </div>
               <div>
                 <h1 className="text-3xl font-bold tracking-tight">{category.name}</h1>
