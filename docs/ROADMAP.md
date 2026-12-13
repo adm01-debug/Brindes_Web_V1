@@ -54,12 +54,14 @@ diferente do que a auditoria sugeria. Fica aqui como melhoria, não como defeito
   carregava TODAS as empresas aprovadas a cada visita), contagem de produtos por
   empresa e busca tolerante a erro de digitação (`similarity`, pg_trgm).
 - Série do dashboard admin movida para a nova RPC `get_admin_daily_series`.
-  **`metrics_daily` / `get_admin_metrics_range` NÃO servem para isso**, e vale
+  **`metrics_daily` (apagada em 12/12) / `get_admin_metrics_range` (apagada em
+  10/12) NÃO serviam para isso**, e vale
   registrar por quê: o snapshot guarda de produtos apenas o total cumulativo
   (produtos/dia sairia de subtração entre dias, que quebra em qualquer dia sem
   snapshot), e os KPIs de moderação não podem vir de snapshot diário — um admin
   que vê "0 pendentes" de ontem deixa de moderar.
-- O lugar legítimo de `metrics_daily` é outro: `leads_purge_job` e
+- O lugar que `metrics_daily` ocuparia era outro (§4 registra o que a tabela
+tinha e por que foi apagada): `leads_purge_job` e
   `product-views-daily-purge` apagam dado antigo das tabelas cruas, então para
   janelas LONGAS o snapshot é a única fonte. Para 30 dias, agregar o dado cru é
   mais exato.
@@ -294,6 +296,11 @@ dropa a coluna.
 
 ## 5. PRs abertos aguardando CI/revisão
 
+> **Atualização de 13/12/2026 (noite).** A #103 (ícone da categoria na
+> vitrine) foi mesclada. Continuam abertas, aguardando autorização do dono
+> porque mexem em produção: **#104** (seed do ícone das 10 categorias) e
+> **#105** (bucket `kit-assets` + capa do kit de ponta a ponta).
+
 **Nenhum PR aberto em 13/12/2026** — as #96, #98, #99 e #100 fecharam no
 mesmo dia (seções 10 a 12). A **#76** (workflows, regra 8) foi
 autorizada pelo dono e mesclada em 12/12/2026 — ela não corrige defeito de
@@ -390,26 +397,17 @@ fecharam; #57 foi substituída pela #58 (mesmo conteúdo, mesclada).
   planejador. A migration `20261211200000_dropa_indices_redundantes.sql`
   derruba o membro não-UNIQUE ou o duplicado posterior de cada par — **PR #66
   mesclada e aplicada em produção em 11/12/2026**.
-- **`metrics_daily` congelada — DECIDIDO em 12/12/2026: fica.** 135 linhas de
-  2026 paradas em 11/12/2026. O cron `metrics-daily-snapshot` foi desagendado e
-  `metrics_daily_snapshot`/`get_admin_metrics_range` foram apagados na
-  `20261210120000`; nenhum arquivo de `src/` lê a tabela (a série do painel
-  vem de `get_admin_daily_series`). Medido no banco em 12/12/2026: **zero**
-  funções em `public` mencionam `metrics_daily`, **zero** crons apontam para
-  ela, e nenhum trigger a consome — nada escreve, nada lê.
-  **Não religar o snapshot** e **não apagar a tabela**. Motivos:
-  1. Recriar seria pior que o problema: `get_admin_daily_series` agrega as
-     tabelas cruas e é mais exato para 30 dias; o snapshot já quebrou por 17
-     dias por causa de overload ambíguo (FALHA 1 da etapa 44) e exige escrita
-     diária para nada.
-  2. É a **única** série histórica diária de 2026 que sobrevive ao purge —
-     `leads_purge_job` e `product-views-daily-purge` apagam dado antigo das
-     tabelas cruas, então apagar a tabela destrói o histórico de forma
-     irreversível.
-  3. Custo de manter: 135 linhas, zero escrita. Ela também é uma das tabelas
-     do contrato de RLS (`src/lib/rls-contract.test.ts` `SENSITIVE_TABLES`):
-     apagar quebraria a garantia testada de não vazamento anônimo.
-     Fica como arquivo read-only, sem cron e sem RPC.
+- ~~**`metrics_daily` congelada**~~ — **APAGADA em 12/12/2026** e aplicada em
+  produção (`20261212140100_dropa_tabela_metrics_daily.sql`; `to_regclass`
+  devolve `NULL`). Na véspera a decisão era mantê-la como arquivo histórico,
+  mas a leitura linha a linha mostrou que ela não reconcilia com fonte nenhuma:
+  135 linhas de 29/07 a 10/12, sendo que de 29/07 a 08/12 **todas** as colunas
+  de empresa/produto estão em 0, e na linha de 05/09 `product_views` = 4.521
+  contra 3 linhas reais na tabela crua. Não era histórico: era número
+  inventado esperando alguém acreditar nele. O gráfico que ela justificaria já
+  é calculado ao vivo por `get_admin_daily_series`, e o único histórico diário
+  que o sistema mantém e lê é `web_vitals_daily`. Motivos completos no
+  cabeçalho da migration.
 
 ## 6. Fechamento de 10/12/2026 — nada de outro agente ficou pendente
 
@@ -518,7 +516,8 @@ Varredura motivada pelo pedido do dono de terminar todo trabalho parcial.
   admin (`42501`), `anon` barrado e ACL. 547 testes na suíte.
 - **Nenhum trabalho parcial de outro agente restante**: as 28 RPCs chamadas em
   `src/` existem em `pg_proc`; nenhuma rota do painel está sem link; zero
-  TODO/FIXME real no código; a tabela `metrics_daily` fica (ver seção 4).
+  TODO/FIXME real no código; a tabela `metrics_daily` fica (ver seção 4 —
+  **revisto em 12/12/2026 à noite: foi apagada**).
 
 ## 10. Fechamento de 12/12/2026 (noite) — audiência por período no vendedor
 
@@ -617,3 +616,27 @@ tempo: `robots-rules.ts` é helper de teste (usado por `crawl-coverage.test.ts` 
 `robots-rules.test.ts`); `color-contrast.ts` é consumido pelo teste de tokens
 (guarda em `schema-guards.test.ts`); `facet_counts_state` só aparece via RPC
 `admin_facet_counts_state`, não como string literal no front.
+
+## 13. Colunas 100% vazias — inventário de 13/12/2026
+
+Varredura das **39 colunas de `public` com 0 linhas preenchidas** (medido no
+banco de produção e cruzado com `grep` em `src/`). A conclusão é que 37 não são
+trabalho perdido — são coluna reservada ou campo que depende do usuário
+preencher — e **2 eram feature pela metade de outro agente**, ambas concluídas
+neste dia.
+
+| Coluna | Veredito |
+| --- | --- |
+| `categories.icon` | **Feature pela metade** — o admin gravava (`painel.admin.categorias.tsx`, "Ícone (emoji ou texto)"), as duas queries públicas traziam a coluna e as duas páginas renderizavam `<Tag>` fixo. Concluída na **#103** (`src/components/category-icon.tsx`, com fallback `<Tag>`). O seed que dá ícone às 10 categorias ativas é a **#104**. |
+| `kits.cover_url` | **Feature pela metade em três camadas** — `kits.index.tsx` já lia a coluna e fazia `<img src={cover_url}>` cru (bucket privado não resolve), o admin não tinha campo de capa, o bucket `kit-assets` não existia, `storage_object_is_public` não tinha caso para kit e `/i/` recusava o bucket. Concluída na **#105**. |
+| `facet_terms.cover_url`, `facet_terms.icon` | **Campo morto** — lidos em `facet-queries.ts` e tipados em `facets.ts`, mas nenhum componente renderiza; não há hero de termo nas rotas de hub. Não virou PR: não existe tela que os use. |
+| `categories.parent_id` | **Reservado** — só `.is("parent_id", null)` em `home-queries.ts`; não há UI de subcategoria. |
+| `kits.created_by` | **Reservado** — zero uso no código. |
+| `companies.logo_url`/`banner_url`/`cnpj`/`description`/`facebook`/`instagram`/`linkedin`/`website` | **Ligados** — gravados em `painel.perfil.tsx`, exibidos em `empresa.$slug.tsx` e no OG. Nulos porque nenhuma empresa preencheu. |
+| `companies.rejection_reason`, `company_reviews.moderation_reason` | **Ligados** — `painel.admin.empresas.tsx` e `painel.admin.avaliacoes.tsx`. |
+| `products.customization_options`/`dimensions`/`video_url`, `products.deleted_at`/`moderation_reason` | **Ligados** — `product-form.tsx`, `moderation-preview-dialog.tsx`, `comparar.tsx` e os filtros de moderação. |
+| `leads.shipping_address`/`shipping_city` | **Ligados** — `sample-request-form.tsx` + `schemas.ts`; nulos porque nenhuma amostra foi pedida. |
+| `messages.attachment_*`, `messages.reply_to_id` | **Ligados** — `painel.mensagens.$id.tsx` (anexo e resposta citada). |
+| `product_questions.asker_user_id` | **Ligado** — `product-qa.tsx`. |
+| `conversations.buyer_archived_at`/`muted_until` e demais flags | **Ligadas** — `painel.mensagens.index.tsx`. |
+| `product_views.ip_hash` | **Ligado** — `hooks/product-view.ts` (chave da dedupe por visitante). |

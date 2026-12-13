@@ -51,5 +51,5 @@ testes passando contra o banco real (suíte completa, com o dev server de pé �
 o mesmo que o CI exige). O que falta está em [`ROADMAP.md`](./ROADMAP.md) — a
 esta data: a rotação de credencial e o habilitar do provider Google no
 Supabase (ambos ação do dono, ver [`SEGURANCA.md`](./SEGURANCA.md) e
-`ROADMAP.md` 2.7), a decisão sobre a tabela histórica `metrics_daily` e o que
-estiver em PR aberto aguardando o dono (seção 5 do `ROADMAP.md`).
+`ROADMAP.md` 2.7) e o que estiver em PR aberto aguardando o dono (seção 5 do
+`ROADMAP.md`).
