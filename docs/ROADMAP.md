@@ -294,7 +294,8 @@ dropa a coluna.
 
 ## 5. PRs abertos aguardando CI/revisão
 
-**Nenhum PR aberto em 12/12/2026.** A **#76** (workflows, regra 8) foi
+**Nenhum PR aberto em 13/12/2026** — as #96, #98, #99 e #100 fecharam no
+mesmo dia (seções 10 a 12). A **#76** (workflows, regra 8) foi
 autorizada pelo dono e mesclada em 12/12/2026 — ela não corrige defeito de
 produto: faz o alarme de deploy parar de acusar congelamento falso quando o
 `VERCEL_TOKEN` expira, perguntando ao GitHub (`deployments`) em vez do token.
@@ -566,3 +567,53 @@ Varredura motivada pelo pedido do dono de terminar todo trabalho parcial.
   `/api/public/health` respondem 200.
 - **Sem trabalho parcial de outro agente** — nenhuma PR aberta e nenhuma branch
   remota além de `main`.
+
+## 12. Varredura do trabalho descartado — 13/12/2026
+
+Objetivo: provar, por conteúdo, que nenhum trabalho de outro agente ficou
+abandonado em branch, tag, PR fechada, commit órfão ou cópia fora do lugar — e
+terminar o que estivesse parcial.
+
+**Método.** Prova por conteúdo, não por nome: para cada ref fora da `main`,
+extraí as linhas adicionadas no diff contra o merge-base e testei se cada linha
+existe no arquivo correspondente da `main`. Nome de branch e "parece igual" não
+valem como prova.
+
+**Escopo varrido**
+
+| Origem | Quantidade | Resultado |
+|---|---|---|
+| Branches/tags fora da `main` | 28 | 11 voltam por reversão do patch; 17 são reescritas já absorvidas |
+| `refs/autosave/*` + `refs/pull/*/head` | 52 + 99 refs (101 commits) | 1 trabalho parcial real (restaurado, abaixo); o resto é docs/workflow antigos |
+| Commits unreachable | 74 (53 tips) | nenhum código de produto ausente; só ROADMAP/AUDITORIA de 06–11/12 |
+| PRs fechadas sem merge | 2 (#54, #57) | #57 declarada "substituída pela #58"; #54 já tem `customer_notes` na `main` |
+| `stash`, worktrees órfãs, cópias fora do lugar | — | nenhum stash; nenhuma worktree; cópia em `/mnt/c/home/.../Brindes_Web_V1` tem só `.git` vazio |
+| Funções `public` sem trigger/cron/fn | 32 (não-extensão) | todas chamadas em `src/`; nenhuma RPC órfã |
+| Tabelas `public` | 32 | todas referenciadas no código |
+| Componentes/hooks/libs sem import | — | nenhum componente ou hook órfão |
+| Rotas `/painel*` sem link | 18 | todas linkadas |
+
+**Migrations que os branches antigos traziam e não existem com o mesmo nome** —
+todas estão na `main` com versão renumerada (o Supabase recusa dois arquivos com
+o mesmo timestamp):
+`20261202150000_storage_rls_por_objeto` → `20261206120000`;
+`20261202160000_featured_until_ordenacao` → `20261206120100`;
+`20261202160100_web_vitals_sem_insert_anonimo` → `20261206120200`;
+`20261202170000_quote_cart_customer_notes` e
+`20261202180000_csp_report_pode_gravar` → objetos restaurados na
+`20261208210000_restaura_objetos_fora_de_migration`.
+
+**Trabalho parcial encontrado e terminado — #100 (`950f03b`).** O teste de
+`src/lib/color-contrast.ts` escrito em 08/12 (commit `5f0ff387`, branch nunca
+mergeada) só chegou à `main` com parte dos casos. Faltavam: `relativeLuminance`
+de branco/preto, a razão simétrica (`>= 1`), `parseOklch` devolvendo `null` para
+`#hex`/`rgb()`, e três pares de contraste que aparecem na tela e não eram
+verificados (`--muted-foreground`, `--primary`, `--destructive` sobre
+`--background`). O arquivo passou de 19 para 27 testes; `tsc` e a suíte do
+arquivo verdes no CI.
+
+**Falsos positivos que valem registrar**, para a próxima varredura não gastar
+tempo: `robots-rules.ts` é helper de teste (usado por `crawl-coverage.test.ts` e
+`robots-rules.test.ts`); `color-contrast.ts` é consumido pelo teste de tokens
+(guarda em `schema-guards.test.ts`); `facet_counts_state` só aparece via RPC
+`admin_facet_counts_state`, não como string literal no front.
