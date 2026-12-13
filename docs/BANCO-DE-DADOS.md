@@ -126,6 +126,13 @@ Nenhuma das duas tem caminho para `approved`.
 | `get_security_events(...)`                     | Eventos de segurança para `/painel/admin/observabilidade`                                                                                                      |
 | `admin_storage_cleanup_queue_stats()`          | Estado da fila `storage_cleanup_queue`, que não tem policy para `authenticated`                                                                                 |
 | `admin_facet_counts_state()`                   | Estado da fila `facet_counts_state`, idem                                                                                                                      |
+| `get_admin_views_series(_days)`                 | Audiência diária de `product_views` para o gráfico do dashboard admin                                  |
+| `get_admin_lead_ranking(_days, _limit)`         | Top empresas/produtos por lead **no servidor** (antes o navegador contava sobre 5.000 linhas baixadas) |
+| `get_admin_top_product_views(_days, _limit)`    | Top produtos por audiência na janela; base de `/painel/admin/produtos`                                 |
+| `get_company_view_series(_company_id, _days)`   | Série de audiência de uma empresa no detalhe do admin                                                  |
+| `get_company_product_views(_company_id, _days)` | Audiência por produto da empresa, com janela (detalhe do admin)                                        |
+| `get_my_company_product_views(_days)`           | Audiência por produto da **própria** empresa, com janela — `/painel/produtos` e a edição do produto    |
+| `reset_query_stats()`                           | Zera `pg_stat_statements`, botão de `/painel/admin/observabilidade`                                    |
 
 ## Storage
 
