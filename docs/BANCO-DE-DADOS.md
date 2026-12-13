@@ -23,7 +23,7 @@ região `us-east-2`). O schema inteiro é reproduzível a partir de
 `conversations`, `messages`, `message_reactions`, `notifications`
 
 **Observabilidade e operação**
-`product_views`, `metrics_daily`, `web_vitals_events`, `web_vitals_daily`,
+`product_views`, `web_vitals_events`, `web_vitals_daily`,
 `audit_log`, `security_events`, `storage_cleanup_queue`, `user_roles`,
 `product_embeddings`
 
@@ -66,7 +66,7 @@ Pontos a lembrar:
 - `products`: leitura pública exige `is_active`, `deleted_at IS NULL`,
   `moderation_status = 'approved'` e empresa aprovada.
 - Tabelas de dado privado (`leads`, `messages`, `notifications`, `favorites`,
-  `user_roles`, `audit_log`, `security_events`, `metrics_daily`...) não devolvem
+  `user_roles`, `audit_log`, `security_events`...) não devolvem
   linha alguma para `anon`. Isso é verificado por
   `src/lib/rls-contract.test.ts`, que bate no PostgREST real.
 

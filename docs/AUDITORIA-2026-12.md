@@ -264,8 +264,10 @@ operações, roles e grants) tem código, UI e regra de negócio correspondentes
 sem nenhuma lacuna. Levantado contra o banco de produção (`styrwgbaiexckidrmnha`)
 via Management API, cruzado com `grep` em `src/` e `supabase/`.
 
-- **Tabelas (33, schema `public`)**: todas com RLS **habilitado** e pelo menos
-  1 policy (`pg_class.relrowsecurity = true` nas 33). As 7 com só 1 policy
+- **Tabelas (33 medidas na época; 32 desde 12/12/2026)**: todas com RLS
+  **habilitado** e pelo menos 1 policy na medição original
+  (`pg_class.relrowsecurity = true` nas 33). `metrics_daily` caiu com a
+  `20261212140100_dropa_tabela_metrics_daily.sql`. As 7 com só 1 policy
   (`audit_log`, `metrics_daily`, `product_embeddings`, `quote_cart_items`,
   `security_events`'s par, `storage_cleanup_queue`, `web_vitals_daily`,
   `web_vitals_events`) são tabelas de serviço/snapshot sem CRUD direto do
