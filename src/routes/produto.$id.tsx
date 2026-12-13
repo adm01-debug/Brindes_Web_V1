@@ -38,6 +38,7 @@ import { ProductVideo } from "@/components/product-video";
 import { PriceTiersTable } from "@/components/price-tiers-table";
 import { ProductFacetLinks } from "@/components/product-facet-links";
 import { normalizeTiers, lowestTierPrice, highestTierPrice } from "@/lib/price-tiers";
+import { isUuid } from "@/lib/uuid";
 
 const productQueryOptions = (id: string) =>
   queryOptions({
@@ -84,6 +85,9 @@ const productQueryOptions = (id: string) =>
 export const Route = createFileRoute("/produto/$id")({
   component: ProductPage,
   loader: async ({ params, context }) => {
+    // `id` vai direto para uma coluna `uuid`: sem esta guarda o Postgres
+    // devolve 22P02 e a rota responde 500 em /produto/x. 404 é o certo.
+    if (!isUuid(params.id)) throw notFound();
     const product = await context.queryClient.ensureQueryData(productQueryOptions(params.id));
     if (!product) throw notFound();
     const tiers = normalizeTiers((product as { tiers?: unknown }).tiers);
