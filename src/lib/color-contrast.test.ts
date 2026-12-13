@@ -19,6 +19,10 @@ const PAIRS: Array<[string, string]> = [
   ["--muted-foreground", "--background"],
   ["--primary", "--background"],
   ["--destructive", "--background"],
+  // Itens de menu do painel (`components/ui/sidebar.tsx`).
+  ["--sidebar-foreground", "--sidebar"],
+  ["--sidebar-primary-foreground", "--sidebar-primary"],
+  ["--sidebar-accent-foreground", "--sidebar-accent"],
 ];
 
 describe("conversão oklch", () => {
