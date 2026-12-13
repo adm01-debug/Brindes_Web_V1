@@ -123,4 +123,26 @@ describe("ícone do termo de faceta", () => {
     const componente = read("src/components/facet-term-icon.tsx");
     expect(componente).toMatch(/resolveFacetIcon\(glyph\) \?\? Sparkles/);
   });
+  it("resolve os ícones previstos para os termos de tipo", () => {
+    // Os 12 termos do eixo "tipo" estão sem `icon` no banco. A migration de seed
+    // usa estes nomes; se um sair do mapa o hub `/tipos-de-brinde` volta a
+    // mostrar o ícone neutro em todos os cards.
+    const tipos = [
+      "Coffee",
+      "Shirt",
+      "PenTool",
+      "GlassWater",
+      "Backpack",
+      "NotebookPen",
+      "KeyRound",
+      "BatteryCharging",
+      "Utensils",
+      "Umbrella",
+      "Crown",
+      "Leaf",
+    ];
+    for (const nome of tipos) {
+      expect(resolveFacetIcon(nome), `ícone ${nome} não resolve`).not.toBeNull();
+    }
+  });
 });
