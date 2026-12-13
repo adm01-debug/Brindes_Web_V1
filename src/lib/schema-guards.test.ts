@@ -884,3 +884,47 @@ describe("audiência por período no painel do vendedor", () => {
     expect(vendedorProdutos).toMatch(/no total/);
   });
 });
+
+describe("audiência na edição do produto", () => {
+  /**
+   * A lista de produtos passou a mostrar a audiência do período, mas a tela em
+   * que o vendedor decide preço, foto e descrição continuava sem nenhum número
+   * de procura — ele editava no escuro e precisava voltar à lista para saber se
+   * o item está em alta.
+   *
+   * Usa a RPC existente (empresa inteira) filtrada pelo produto da rota: não
+   * existe RPC por produto, e criar uma exigiria DDL em produção só para
+   * reduzir uma resposta que já é cortada em 100 linhas.
+   */
+  const editar = readFileSync(
+    join(import.meta.dirname, "..", "routes", "_authenticated", "painel.produtos.$id.editar.tsx"),
+    "utf8",
+  );
+
+  it("a tela chama a RPC por período", () => {
+    expect(editar).toMatch(/rpc\(\s*["']get_my_company_product_views["']/);
+    expect(editar).toMatch(/_days:\s*periodo/);
+  });
+
+  it("o período é escolhido na tela, com os três recortes", () => {
+    for (const dias of ["30", "90", "365"]) {
+      expect(editar, `sem opção de ${dias} dias`).toContain(`value="${dias}"`);
+    }
+  });
+
+  it("a audiência aparece separada do acumulado", () => {
+    expect(editar).toMatch(/no período/);
+    expect(editar).toMatch(/no total/);
+    expect(editar).toMatch(/views_count/);
+  });
+
+  it("falha da audiência não derruba a edição", () => {
+    // O formulário é o motivo da página existir: a query de audiência pode
+    // terminar em erro (React Query guarda em `isError`), mas a tela não pode
+    // transformar isso em tela de erro nem esconder o formulário.
+    expect(editar).not.toMatch(/if\s*\(\s*viewsIndisponivel\s*\)\s*throw/);
+    expect(editar).toMatch(/audiência indisponível/);
+    // O throw de página continua sendo o do produto (404/rede), não o da audiência.
+    expect(editar.match(/if \(isError\) throw error/g) ?? []).toHaveLength(1);
+  });
+});
