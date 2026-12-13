@@ -2,10 +2,10 @@
 
 Projeto Supabase: **`styrwgbaiexckidrmnha`** (organização `Promo | TI02`,
 região `us-east-2`). O schema inteiro é reproduzível a partir de
-`supabase/migrations/` — 137 migrations, todas aplicadas e registradas em
+`supabase/migrations/` — 145 migrations, todas aplicadas e registradas em
 `supabase_migrations.schema_migrations`.
 
-## Tabelas (33)
+## Tabelas (32)
 
 **Catálogo e empresas**
 `companies`, `products`, `product_images`, `product_price_tiers`,
@@ -47,7 +47,7 @@ para o papel `anon` é **por coluna** — uma lista branca de 21 colunas que dei
 > inteira com `42501 permission denied for table companies`. Foi exatamente o
 > que derrubava `/empresa/<slug>` com HTTP 500.
 
-### 2. Policies de RLS (93 em `public`)
+### 2. Policies de RLS (91 em `public`)
 
 As policies **se somam**. Um usuário logado que seja dono de empresa casa com a
 policy pública _e_ com a do dono. Por isso a consulta da aplicação precisa do
