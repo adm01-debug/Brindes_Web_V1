@@ -338,9 +338,8 @@ fecharam; #57 foi substituída pela #58 (mesmo conteúdo, mesclada).
 - **PAT permanente da Vercel** — a Vercel recusa criar token de longa duração
   por API/CLI (`Cannot create tokens for this app`), e o token de sessão morre
   em horas; por isso o deploy oficial é o da integração Git, não o do workflow.
-- **Autorizar a #96** — DDL de produção: função nova em `public`
-  (`get_my_company_product_views`, audiência por período no painel do vendedor).
-  Rollback = `DROP FUNCTION`, sem perda de dado.
+- **Nada pendente de código em 13/12/2026** — a #96 (DDL da audiência por
+  período) foi autorizada, mesclada e está aplicada em produção.
 
 > **#62 — fechada.** Mesclada em 10/12/2026 e **aplicada em produção**: a
 > versão `20261210150000` está em `supabase_migrations.schema_migrations`,
@@ -529,7 +528,7 @@ Varredura motivada pelo pedido do dono de terminar todo trabalho parcial.
   `get_company_view_series` devolveu 7 dias zerados até a data das visitas, e as
   funções ficaram `SECURITY DEFINER` com `search_path=public` e ACL restrita a
   `authenticated`/`service_role`.
-- **#96 aberta, aguardando autorização (DDL)** — o vendedor passa a ver a
+- **#96 (autorizada em 13/12 e aplicada em produção)** — o vendedor passa a ver a
   audiência de 30/90/365 dias por produto, ao lado do total acumulado, em
   `/painel/produtos`. A RPC `get_my_company_product_views` resolve a empresa por
   `companies.owner_id = auth.uid()` e **não** aceita id de empresa do cliente:
@@ -541,3 +540,29 @@ Varredura motivada pelo pedido do dono de terminar todo trabalho parcial.
   suíte, `tsc`, `eslint` e `npm run build` verdes.
 - **Sem trabalho parcial de outro agente no repositório** — nenhuma branch
   remota além de `main`, nenhuma PR aberta além da #96 (criada nesta sessão).
+
+## 11. Fechamento de 13/12/2026 — audiência na edição do produto
+
+- **#96 em produção** (`2e82dbc`) — o vendedor vê a audiência de 30/90/365 dias
+  por produto ao lado do total acumulado em `/painel/produtos`. A migration
+  `20261212210000` já constava em `supabase_migrations.schema_migrations` quando
+  fui aplicá-la: o serviço Supabase aplica migrations no merge e nenhum workflow
+  deste repo aplica DDL, então não foi reaplicada. A definição em produção foi
+  comparada com o arquivo do repo e a ACL conferida (`postgres`,
+  `authenticated`, `service_role`; `anon` → *permission denied for function*).
+  Prova como o dono da empresa: 30 dias → 12 produtos, 3 com 1 visualização e 9
+  com zero (o `LEFT JOIN` apareceu em produção), 365 dias → os mesmos 3;
+  `product_views` reais em 08–09/12.
+- **#98 em produção** (`52a5d17`) — card de audiência abaixo do título na tela
+  de edição do produto, com seletor de 30/90/365 dias ("12 meses"), reusando a
+  RPC da #96 filtrada pelo produto da rota: não existe RPC por produto e criar
+  uma exigiria DDL em produção para economizar uma resposta já limitada a 100
+  linhas. Falha da RPC aparece como "— audiência indisponível" e não derruba a
+  edição (um único `if (isError) throw error` na tela, o do produto). Prova no
+  bundle publicado: `assets/painel.produtos._id.editar-Bc44B8CO.js` contém
+  `get_my_company_product_views`, `edit-product-views`, "indisponível" e
+  "30 dias"/"90 dias". 555 testes, `tsc`, `eslint` e `npm run build` verdes.
+- **Deploy de 13/12** — `52a5d17` publicado; `/`, `/painel/produtos` e
+  `/api/public/health` respondem 200.
+- **Sem trabalho parcial de outro agente** — nenhuma PR aberta e nenhuma branch
+  remota além de `main`.
