@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ProductCard } from "@/components/product-card";
+import { FacetTermIcon } from "@/components/facet-term-icon";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { facetProductsQO } from "@/lib/facet-queries";
@@ -43,7 +44,10 @@ export function FacetTermPage({ term, hubPath, hubLabel, page = 1 }: FacetTermPa
               className="mb-4"
               items={[{ label: hubLabel, href: hubPath }, { label: term.name }]}
             />
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{term.name}</h1>
+            <h1 className="flex items-center gap-3 text-3xl font-bold tracking-tight sm:text-4xl">
+              <FacetTermIcon icon={term.icon} size="lg" />
+              {term.name}
+            </h1>
             {term.description && (
               <p className="mt-3 max-w-2xl text-muted-foreground">{term.description}</p>
             )}

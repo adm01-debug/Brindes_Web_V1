@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { Card, CardContent } from "@/components/ui/card";
+import { FacetTermIcon } from "@/components/facet-term-icon";
 import { facetAxisQO, facetCountsQO } from "@/lib/facet-queries";
 import type { FacetAxisSlug } from "@/lib/facets";
 import { cn } from "@/lib/utils";
@@ -84,7 +85,10 @@ export function FacetHubPage({ axisSlug, heading, intro, termLinkTo }: FacetHubP
                   >
                     <CardContent className="p-5">
                       <div className="flex items-start justify-between gap-2">
-                        <h2 className="font-semibold group-hover:text-primary">{term.name}</h2>
+                        <h2 className="flex items-center gap-2 font-semibold group-hover:text-primary">
+                          <FacetTermIcon icon={term.icon} />
+                          {term.name}
+                        </h2>
                         {typeof counts?.[term.slug] === "number" && (
                           <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                             {counts[term.slug]} {counts[term.slug] === 1 ? "produto" : "produtos"}
