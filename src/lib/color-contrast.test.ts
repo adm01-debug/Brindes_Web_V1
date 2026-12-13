@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { contrastRatio, parseOklch, readTokens } from "./color-contrast";
+import { contrastRatio, parseOklch, readTokens, relativeLuminance } from "./color-contrast";
 
 const css = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
 
@@ -15,6 +15,10 @@ const PAIRS: Array<[string, string]> = [
   ["--muted", "--muted-foreground"],
   ["--accent", "--accent-foreground"],
   ["--destructive", "--destructive-foreground"],
+  // Texto de destaque pintado direto sobre o fundo da página (link, contador, CTA).
+  ["--muted-foreground", "--background"],
+  ["--primary", "--background"],
+  ["--destructive", "--background"],
 ];
 
 describe("conversão oklch", () => {
@@ -24,6 +28,20 @@ describe("conversão oklch", () => {
     // Branco sobre preto é o contraste máximo da especificação: 21:1.
     expect(contrastRatio(white, black)).toBeCloseTo(21, 1);
     expect(contrastRatio(white, white)).toBeCloseTo(1, 5);
+    expect(relativeLuminance(white)).toBeCloseTo(1, 5);
+    expect(relativeLuminance(black)).toBeCloseTo(0, 5);
+  });
+
+  it("a razão é simétrica e nunca menor que 1", () => {
+    const a = parseOklch("oklch(0.7 0.19 22)")!;
+    const b = parseOklch("oklch(0.2 0.01 250)")!;
+    expect(contrastRatio(a, b)).toBeCloseTo(contrastRatio(b, a), 10);
+    expect(contrastRatio(a, a)).toBeCloseTo(1, 10);
+  });
+
+  it("devolve null para cor em formato não suportado", () => {
+    expect(parseOklch("#ff0000")).toBeNull();
+    expect(parseOklch("rgb(255 0 0)")).toBeNull();
   });
 });
 
