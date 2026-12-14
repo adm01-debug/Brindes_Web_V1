@@ -7,6 +7,7 @@ import { useIsAdmin } from "@/hooks/use-is-admin";
 import { slugify } from "@/lib/portal";
 import { pgErrorMessage } from "@/lib/pg-errors";
 import { FacetTermIcon } from "@/components/facet-term-icon";
+import { resolveFacetIcon } from "@/lib/facet-icons";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -339,11 +340,18 @@ function TermFormDialog({
       const usaData = eixoSlug === DATA_AXIS;
       const monthRaw = String(form.get("month") ?? "").trim();
       const dayRaw = String(form.get("day") ?? "").trim();
+      // Nome de ícone livre: sem esta checagem um erro de digitação grava o
+      // valor e o termo cai no ícone neutro para sempre, sem nenhum aviso.
+      const iconRaw = String(form.get("icon") ?? "").trim();
+      if (iconRaw && !resolveFacetIcon(iconRaw)) {
+        toast.error(`"${iconRaw}" não é um ícone conhecido. Use o nome do lucide, como Gift.`);
+        return;
+      }
       const payload = {
         axis_id: axisId,
         name,
         slug: slugify(slugRaw || name),
-        icon: String(form.get("icon") ?? "").trim() || null,
+        icon: iconRaw || null,
         description: String(form.get("description") ?? "").trim() || null,
         seo_title: String(form.get("seo_title") ?? "").trim() || null,
         seo_description: String(form.get("seo_description") ?? "").trim() || null,

@@ -52,6 +52,14 @@ describe("ícone do termo de faceta", () => {
     }
   });
 
+  it("a tela do admin recusa nome de ícone que o mapa não conhece", () => {
+    // O campo é texto livre. Antes desta checagem, "cofee" era gravado e o termo
+    // caía no ícone neutro para sempre — sem erro, sem aviso, sem como descobrir.
+    const admin = read("src/routes/_authenticated/painel.admin.facetas.tsx");
+    expect(admin).toMatch(/import \{ resolveFacetIcon \} from "@\/lib\/facet-icons"/);
+    expect(admin).toMatch(/if \(iconRaw && !resolveFacetIcon\(iconRaw\)\)/);
+  });
+
   it("a tela do admin grava icon, description, SEO, ordem e ativo", () => {
     const admin = read("src/routes/_authenticated/painel.admin.facetas.tsx");
     for (const campo of ["icon", "description", "seo_title", "seo_description", "sort_order"]) {
