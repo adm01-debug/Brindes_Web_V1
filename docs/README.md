@@ -7,7 +7,7 @@ depois.
 
 > Antes de 02/12/2026 esta pasta não existia. O que havia de "plano" era o
 > `README.md` da raiz, que descreve o produto desejado, mais o `AGENTS.md` com
-> as regras da casa. Tudo aqui foi levantado lendo o código, as 145 migrations
+> as regras da casa. Tudo aqui foi levantado lendo o código, as 147 migrations
 > e o banco de produção, e cada afirmação foi conferida.
 
 ## Por onde começar
@@ -29,7 +29,7 @@ navega, compara, favorita, monta um carrinho de orçamento e envia o pedido para
 várias empresas de uma vez. Há um painel administrativo para moderar empresas,
 produtos e avaliações.
 
-## Tamanho do sistema (09/12/2026)
+## Tamanho do sistema (14/12/2026)
 
 > Números de 02/12 ficam no histórico do git; esta tabela é reconferida a cada
 > rodada de auditoria, não à mão a cada PR — por isso "Módulos de lógica" e
@@ -37,16 +37,16 @@ produtos e avaliações.
 
 |                               |                     |
 | ----------------------------- | ------------------- |
-| Migrations                    | 145                 |
+| Migrations                    | 147                 |
 | Hooks                         | 11                  |
 | Módulos de lógica (`src/lib`) | 45                  |
-| Testes automatizados          | 587, em 41 arquivos |
+| Testes automatizados          | 592, em 41 arquivos |
 
 ## Estado em uma linha
 
 O sistema está funcional e validado: `tsc` limpo, ESLint sem erros em código
 próprio (0 avisos; restam 6 avisos de `react-refresh` nos arquivos
-vendorizados do shadcn/ui, que ficam como estão — ver `ROADMAP.md` §4), 508
+vendorizados do shadcn/ui, que ficam como estão — ver `ROADMAP.md` §4), 592
 testes passando contra o banco real (suíte completa, com o dev server de pé —
 o mesmo que o CI exige). O que falta está em [`ROADMAP.md`](./ROADMAP.md) — a
 esta data: a rotação de credencial e o habilitar do provider Google no

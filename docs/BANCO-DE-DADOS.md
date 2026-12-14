@@ -2,7 +2,7 @@
 
 Projeto Supabase: **`styrwgbaiexckidrmnha`** (organização `Promo | TI02`,
 região `us-east-2`). O schema inteiro é reproduzível a partir de
-`supabase/migrations/` — 145 migrations, todas aplicadas e registradas em
+`supabase/migrations/` — 147 migrations, todas aplicadas e registradas em
 `supabase_migrations.schema_migrations`.
 
 ## Tabelas (32)
