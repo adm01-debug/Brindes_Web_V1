@@ -651,10 +651,10 @@ tempo: `robots-rules.ts` é helper de teste (usado por `crawl-coverage.test.ts` 
 ## 13. Colunas 100% vazias — inventário de 13/12/2026
 
 Varredura das **39 colunas de `public` com 0 linhas preenchidas** (medido no
-banco de produção e cruzado com `grep` em `src/`). A conclusão é que 37 não são
+banco de produção e cruzado com `grep` em `src/`). A conclusão é que 36 não são
 trabalho perdido — são coluna reservada ou campo que depende do usuário
-preencher — e **2 eram feature pela metade de outro agente**, ambas concluídas
-neste dia.
+preencher — e **3 eram feature pela metade de outro agente**, as três concluídas
+neste dia (#103/#104, #105 e #109).
 
 | Coluna | Veredito |
 | --- | --- |
