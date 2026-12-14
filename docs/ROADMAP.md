@@ -327,14 +327,19 @@ dropa a coluna.
 > próprios (`Coffee`, `Shirt`, `PenTool`, `GlassWater`, `Backpack`,
 > `NotebookPen`, `KeyRound`, `BatteryCharging`, `Utensils`, `Umbrella`, `Crown`,
 > `Leaf`) e **zero** `Sparkles`. Em `/kits` as capas passaram a aparecer no mesmo
-> dia: os quatro kits estavam com `cover_url` nulo e caíam no placeholder, então
-> foram publicadas quatro ilustrações 1280×720 (mesmo padrão das 12 ilustrações de
-> produto de 09/12 — trocar por foto real quando houver) em
-> `kit-assets/promo-brindes/<slug>.png` e `kits.cover_url` foi preenchido. Conferido
-> **no HTML**: `/kits` lista as quatro capas, **zero** placeholder, e cada
-> `/kit/<slug>` traz a sua; `/i/kit-assets/promo-brindes/<slug>.png?w=640` responde
-> **302 → 200 `image/png` 20 KB** (bucket privado resolvido pelo proxy, não mais
-> 404/403). Os quatro arquivos de trabalho estão em `~/projetos/_tmp/copilot`.
+> dia: os quatro kits estavam com `cover_url` nulo e caíam no placeholder. A capa
+> passou a ser um **mosaico 1280×720 das imagens dos produtos que compõem o kit**
+> (2×2, 2×1 + 1 para o kit de três itens) — dado real de `kit_items` +
+> `product_images`, não desenho genérico — gravado em
+> `kit-assets/promo-brindes/<slug>.png`, e `kits.cover_url` foi preenchido.
+> Conferido **no HTML**: `/kits` lista as quatro capas, **zero** placeholder, e
+> cada `/kit/<slug>` traz a sua; `/i/kit-assets/promo-brindes/<slug>.png` serve os
+> bytes exatos do arquivo publicado (51.206 / 49.971 / 50.722 / 41.511), via
+> redirect assinado — bucket privado resolvido pelo proxy, não mais 404/403.
+> **Foto real continua pendente**: não existe foto no sistema — as 12 imagens de
+> produto são ilustrações de 09/12, então o mosaico herda essa ilustração. Trocar
+> por foto quando o fornecedor tiver. Os arquivos estão em `~/projetos/_tmp/copilot`
+> (`kit-<slug>-v2.png`; a primeira versão geométrica ficou como `-v1`).
 > Reversível com `UPDATE kits SET cover_url = NULL`.
 
 **Nenhum PR aberto em 13/12/2026** — as #96, #98, #99 e #100 fecharam no
