@@ -326,9 +326,16 @@ dropa a coluna.
 > depois que a Vercel voltou (~11:35Z): `/tipos-de-brinde` mostra os 12 ícones
 > próprios (`Coffee`, `Shirt`, `PenTool`, `GlassWater`, `Backpack`,
 > `NotebookPen`, `KeyRound`, `BatteryCharging`, `Utensils`, `Umbrella`, `Crown`,
-> `Leaf`) e **zero** `Sparkles`; em `/kits` as capas ainda não aparecem porque os
-> quatro kits têm `cover_url` nulo — o card cai no placeholder, e `/i/kit-assets/…`
-> já responde **404** (bucket aceito) e não mais **403** (bucket recusado).
+> `Leaf`) e **zero** `Sparkles`. Em `/kits` as capas passaram a aparecer no mesmo
+> dia: os quatro kits estavam com `cover_url` nulo e caíam no placeholder, então
+> foram publicadas quatro ilustrações 1280×720 (mesmo padrão das 12 ilustrações de
+> produto de 09/12 — trocar por foto real quando houver) em
+> `kit-assets/promo-brindes/<slug>.png` e `kits.cover_url` foi preenchido. Conferido
+> **no HTML**: `/kits` lista as quatro capas, **zero** placeholder, e cada
+> `/kit/<slug>` traz a sua; `/i/kit-assets/promo-brindes/<slug>.png?w=640` responde
+> **302 → 200 `image/png` 20 KB** (bucket privado resolvido pelo proxy, não mais
+> 404/403). Os quatro arquivos de trabalho estão em `~/projetos/_tmp/copilot`.
+> Reversível com `UPDATE kits SET cover_url = NULL`.
 
 **Nenhum PR aberto em 13/12/2026** — as #96, #98, #99 e #100 fecharam no
 mesmo dia (seções 10 a 12). A **#76** (workflows, regra 8) foi
@@ -659,7 +666,7 @@ neste dia (#103/#104, #105 e #109).
 | Coluna | Veredito |
 | --- | --- |
 | `categories.icon` | **Feature pela metade** — o admin gravava (`painel.admin.categorias.tsx`, "Ícone (emoji ou texto)"), as duas queries públicas traziam a coluna e as duas páginas renderizavam `<Tag>` fixo. Concluída na **#103** (`src/components/category-icon.tsx`, com fallback `<Tag>`). O seed que dá ícone às 10 categorias ativas é a **#104**. |
-| `kits.cover_url` | **Feature pela metade em três camadas** — `kits.index.tsx` já lia a coluna e fazia `<img src={cover_url}>` cru (bucket privado não resolve), o admin não tinha campo de capa, o bucket `kit-assets` não existia, `storage_object_is_public` não tinha caso para kit e `/i/` recusava o bucket. Concluída na **#105**. |
+| `kits.cover_url` | **Feature pela metade em três camadas** — `kits.index.tsx` já lia a coluna e fazia `<img src={cover_url}>` cru (bucket privado não resolve), o admin não tinha campo de capa, o bucket `kit-assets` não existia, `storage_object_is_public` não tinha caso para kit e `/i/` recusava o bucket. Concluída na **#105**. **Capas publicadas em 14/12/2026** — os quatro kits ganharam ilustração em `kit-assets/promo-brindes/` e `cover_url` preenchido; falta apenas trocar por foto real quando houver. |
 | `facet_terms.icon` | **Feature pela metade nos dois lados** — lida em `facet-queries.ts:52,80` e tipada em `facets.ts`, mas nenhum componente renderizava o valor e nenhuma rota do admin gravava. A coluna **não estava vazia**: 28 dos 50 termos já tinham ícone gravado (`GraduationCap`, `PawPrint`, e em minúsculas `gift`, `hard-hat`). Concluída na **#108** (`src/lib/facet-icons.ts` resolve o nome, `src/components/facet-term-icon.tsx` renderiza com `<Sparkles>` de fallback, `/painel/admin/facetas` edita). O seed dos 12 termos do eixo `tipo`, que continuam sem ícone, é a **#104**. |
 | `facet_terms.cover_url` | **Reservado — decisão registrada** — lida em `facet-queries.ts` e tipada em `facets.ts`, sem hero de termo em nenhuma rota. Ligar exigiria bucket e upload de imagem; não há demanda nem conteúdo. Fica como campo reservado para banner de vitrine, sem PR. |
 | `categories.parent_id` | **Reservado** — só `.is("parent_id", null)` em `home-queries.ts`; não há UI de subcategoria. |
