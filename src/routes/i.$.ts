@@ -28,7 +28,7 @@ import { serverSupabaseKey, serverSupabaseUrl } from "@/integrations/supabase/en
  */
 
 // Allow-list rígida: impede que a rota vire um oráculo genérico de storage.
-const ALLOWED_BUCKETS = new Set(["product-images", "company-assets"]);
+const ALLOWED_BUCKETS = new Set(["product-images", "company-assets", "kit-assets"]);
 
 /**
  * Larguras permitidas para redimensionamento (`?w=`). Uma allow-list evita

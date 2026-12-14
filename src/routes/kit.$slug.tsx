@@ -11,6 +11,7 @@ import { useQuoteCart } from "@/hooks/use-quote-cart";
 import { toast } from "sonner";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
+import { mediaUrl } from "@/lib/portal";
 
 /**
  * Dados do kit para o loader. Serve a dois propósitos que faltavam:
@@ -243,6 +244,20 @@ function KitDetailPage() {
       <main id="conteudo" className="flex-1 bg-muted/30">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <Breadcrumbs items={[{ label: "Kits", href: "/kits" }, { label: kit?.name ?? slug }]} />
+
+          {kit?.cover_url && (
+            <div className="mt-6 overflow-hidden rounded-xl border bg-muted">
+              <img
+                src={mediaUrl("kit-assets", kit.cover_url, 1200)!}
+                alt={`Capa do kit ${kit.name}`}
+                width={1200}
+                height={400}
+                className="max-h-[360px] w-full object-cover"
+                loading="eager"
+                decoding="async"
+              />
+            </div>
+          )}
 
           <div className="mt-6 grid gap-8 lg:grid-cols-[2fr_1fr]">
             <div>

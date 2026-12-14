@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/use-is-admin";
-import { slugify, formatBRL } from "@/lib/portal";
+import { slugify, formatBRL, deleteFile, mediaUrl, uploadFile } from "@/lib/portal";
 import { pgErrorMessage } from "@/lib/pg-errors";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -68,6 +68,7 @@ type Kit = {
   name: string;
   tagline: string | null;
   description: string | null;
+  cover_url: string | null;
   is_active: boolean;
   sort_order: number;
   kit_items: { count: number }[];
@@ -101,6 +102,9 @@ type KitForm = {
   description: string;
   sort_order: string;
   is_active: boolean;
+  cover_url: string | null;
+  /** Capa que já estava salva — é apagada do storage quando é substituída. */
+  capa_original: string | null;
 };
 
 const FORM_VAZIO: KitForm = {
@@ -109,6 +113,8 @@ const FORM_VAZIO: KitForm = {
   description: "",
   sort_order: "0",
   is_active: true,
+  cover_url: null,
+  capa_original: null,
 };
 
 function AdminKitsPage() {
@@ -118,6 +124,7 @@ function AdminKitsPage() {
   const [form, setForm] = useState<KitForm | null>(null);
   const [kitAberto, setKitAberto] = useState<Kit | null>(null);
   const [confirmarExclusao, setConfirmarExclusao] = useState<Kit | null>(null);
+  const [enviandoCapa, setEnviandoCapa] = useState(false);
   const [busca, setBusca] = useState("");
 
   /** Invalida também os caches públicos, senão a vitrine fica desatualizada. */
@@ -139,7 +146,9 @@ function AdminKitsPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("kits")
-        .select("id, slug, name, tagline, description, is_active, sort_order, kit_items(count)")
+        .select(
+          "id, slug, name, tagline, description, cover_url, is_active, sort_order, kit_items(count)",
+        )
         .order("sort_order")
         .order("name");
       if (error) throw error;
@@ -199,6 +208,7 @@ function AdminKitsPage() {
         description: f.description.trim() || null,
         sort_order: Number(f.sort_order) || 0,
         is_active: f.is_active,
+        cover_url: f.cover_url,
       };
       if (!payload.slug) throw new Error("Informe um nome que gere um endereço válido.");
 
@@ -215,6 +225,11 @@ function AdminKitsPage() {
       if (error) throw error;
     },
     onSuccess: (_d, f) => {
+      // Só depois do banco aceitar: se o save falhasse, apagar o arquivo
+      // deixaria o kit apontando para uma capa inexistente.
+      if (f.capa_original && f.capa_original !== f.cover_url) {
+        void deleteFile("kit-assets", f.capa_original);
+      }
       toast.success(f.id ? "Kit atualizado." : "Kit criado.");
       setForm(null);
       invalidarTudo();
@@ -368,6 +383,21 @@ function AdminKitsPage() {
             <Card key={kit.id}>
               <CardContent className="space-y-4 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
+                  {kit.cover_url ? (
+                    <img
+                      src={mediaUrl("kit-assets", kit.cover_url, 160)!}
+                      alt=""
+                      width={64}
+                      height={40}
+                      className="h-10 w-16 shrink-0 rounded border object-cover"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <div className="flex h-10 w-16 shrink-0 items-center justify-center rounded border bg-muted text-muted-foreground">
+                      <Sparkles className="h-4 w-4" aria-hidden />
+                    </div>
+                  )}
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="font-semibold">{kit.name}</h2>
@@ -416,6 +446,8 @@ function AdminKitsPage() {
                           description: kit.description ?? "",
                           sort_order: String(kit.sort_order),
                           is_active: kit.is_active,
+                          cover_url: kit.cover_url,
+                          capa_original: kit.cover_url,
                         })
                       }
                     >
@@ -619,6 +651,63 @@ function AdminKitsPage() {
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                 />
               </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="kit-capa">Capa</Label>
+                {form.cover_url ? (
+                  <div className="relative overflow-hidden rounded-lg border">
+                    <img
+                      src={mediaUrl("kit-assets", form.cover_url, 640)!}
+                      alt="Prévia da capa do kit"
+                      width={640}
+                      height={360}
+                      className="aspect-[16/9] w-full object-cover"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      className="absolute right-2 top-2"
+                      onClick={() => setForm({ ...form, cover_url: null })}
+                    >
+                      <X className="mr-1 h-3.5 w-3.5" />
+                      Remover
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                    Sem capa: a vitrine mostra o ícone genérico no lugar da imagem.
+                  </div>
+                )}
+                <Input
+                  id="kit-capa"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                  disabled={enviandoCapa}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file || !form) return;
+                    setEnviandoCapa(true);
+                    try {
+                      const ext = (file.name.split(".").pop() ?? "jpg").toLowerCase();
+                      const path = `kits/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+                      await uploadFile("kit-assets", path, file);
+                      setForm((atual) => (atual ? { ...atual, cover_url: path } : atual));
+                    } catch (err) {
+                      toast.error(
+                        err instanceof Error ? err.message : "Não foi possível enviar a imagem.",
+                      );
+                    } finally {
+                      setEnviandoCapa(false);
+                    }
+                  }}
+                />
+                <p className="text-xs text-muted-foreground">
+                  JPG, PNG, WebP, AVIF ou GIF, até 5 MB. A imagem é salva quando você clicar em
+                  Salvar.
+                </p>
+              </div>
+
               <div className="flex items-end gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="kit-ordem">Ordem</Label>
@@ -651,7 +740,7 @@ function AdminKitsPage() {
               Cancelar
             </Button>
             <Button
-              disabled={!form || form.name.trim().length < 2 || salvarKit.isPending}
+              disabled={!form || form.name.trim().length < 2 || salvarKit.isPending || enviandoCapa}
               onClick={() => form && salvarKit.mutate(form)}
             >
               Salvar

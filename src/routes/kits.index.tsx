@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Sparkles, ArrowRight } from "lucide-react";
+import { mediaUrl } from "@/lib/portal";
 
 const KITS_URL = `${SITE_URL}/kits`;
 
@@ -102,7 +103,7 @@ function KitsListPage() {
                     <div className="relative aspect-[16/9] overflow-hidden bg-gradient-to-br from-primary/10 via-primary/5 to-muted">
                       {k.cover_url && (
                         <img
-                          src={k.cover_url}
+                          src={mediaUrl("kit-assets", k.cover_url, 640)!}
                           alt={k.name}
                           width={640}
                           height={360}
