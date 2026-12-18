@@ -1092,3 +1092,110 @@ describe("mensagem só com anexo continua possível", () => {
     ).toBe(false);
   });
 });
+
+/**
+ * Guarda das CHECKs duplicadas sobre a mesma coluna.
+ *
+ * `leads.status` ficou cinco meses com duas CHECKs ativas: a inline da criação
+ * da tabela (que o Postgres nomeia `leads_status_check`, sem `archived`) e a de
+ * 16/07/2026 (`leads_status_chk`, com `archived`). Toda CHECK vale em CONJUNTO,
+ * então o estado novo passava numa e morria na outra — arquivar um lead era
+ * impossível, e o trabalho de quem acrescentou o estado ficou pela metade no
+ * mesmo commit em que foi feito. A causa: o `DROP CONSTRAINT IF EXISTS` do topo
+ * da migration derrubou só o próprio nome novo.
+ *
+ * Por isso a guarda não olha migration por migration — olha o ESTADO FINAL. Ela
+ * replica o histórico (o que cada migration acrescenta e o que derruba) e exige
+ * que sobre no máximo uma CHECK de lista de valores por coluna. Rodada contra o
+ * histórico anterior a `20261218070000`, ela acusa `leads.status`.
+ */
+describe("estado final não tem duas CHECKs de lista sobre a mesma coluna", () => {
+  it("sobra no máximo uma CHECK de `coluna IN (...)` por tabela e coluna", () => {
+    const arquivos = readdirSync(DIR)
+      .filter((f) => f.endsWith(".sql"))
+      .sort();
+
+    /** Tabela do último CREATE/ALTER TABLE antes desta posição do arquivo. */
+    const tabelaEm = (sql: string, posicao: number): string | undefined =>
+      [
+        ...sql
+          .slice(0, posicao)
+          .matchAll(/(?:CREATE|ALTER)\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?(\w+)/gi),
+      ]
+        .at(-1)?.[1]
+        ?.toLowerCase();
+
+    // "tabela.coluna" -> nomes de constraint ainda vivas
+    const vivas = new Map<string, Set<string>>();
+    const registra = (chave: string, nome: string) => {
+      if (!vivas.has(chave)) vivas.set(chave, new Set());
+      vivas.get(chave)!.add(nome.toLowerCase());
+    };
+
+    for (const arquivo of arquivos) {
+      const sql = readFileSync(join(DIR, arquivo), "utf8").replace(/--[^\n]*/g, "");
+
+      /*
+       * Os eventos são aplicados na ORDEM EM QUE APARECEM no arquivo, e não
+       * todos os ADD e depois todos os DROP. É isso que faz a guarda enxergar
+       * o bug: a migration de 16/07 começa com
+       * `DROP CONSTRAINT IF EXISTS leads_status_chk` e só então a acrescenta —
+       * processar fora de ordem cancelaria o próprio ADD e a coluna pareceria
+       * ter só uma CHECK.
+       */
+      type Evento = { pos: number; tipo: "add" | "drop"; chave?: string; nome: string };
+      const eventos: Evento[] = [];
+
+      // Nomeada: ADD CONSTRAINT <nome> CHECK (<coluna> IN (...))
+      for (const achado of sql.matchAll(
+        /ADD\s+CONSTRAINT\s+(\w+)\s+CHECK\s*\(\s*\(?\s*(\w+)\s+IN\s*\(/gi,
+      )) {
+        const tabela = tabelaEm(sql, achado.index ?? 0);
+        if (tabela)
+          eventos.push({
+            pos: achado.index ?? 0,
+            tipo: "add",
+            chave: `${tabela}.${achado[2].toLowerCase()}`,
+            nome: achado[1],
+          });
+      }
+
+      // Inline na criação da tabela: <coluna> ... CHECK (<coluna> IN (...)).
+      // O Postgres nomeia `<tabela>_<coluna>_check` — que é o nome que um DROP
+      // posterior precisa usar, por isso a guarda o reconstrói.
+      for (const achado of sql.matchAll(
+        /^\s*(\w+)\s+[A-Za-z]+[^,;()]*\bCHECK\s*\(\s*\1\s+IN\s*\(/gim,
+      )) {
+        const coluna = achado[1].toLowerCase();
+        const tabela = tabelaEm(sql, achado.index ?? 0);
+        if (tabela)
+          eventos.push({
+            pos: achado.index ?? 0,
+            tipo: "add",
+            chave: `${tabela}.${coluna}`,
+            nome: `${tabela}_${coluna}_check`,
+          });
+      }
+
+      // Removidas (o nome de constraint é único na tabela, e aqui no banco todo).
+      for (const achado of sql.matchAll(/DROP\s+CONSTRAINT\s+(?:IF\s+EXISTS\s+)?(\w+)/gi)) {
+        eventos.push({ pos: achado.index ?? 0, tipo: "drop", nome: achado[1] });
+      }
+
+      for (const evento of eventos.sort((x, y) => x.pos - y.pos)) {
+        if (evento.tipo === "add") registra(evento.chave!, evento.nome);
+        else for (const nomes of vivas.values()) nomes.delete(evento.nome.toLowerCase());
+      }
+    }
+
+    const duplicadas = [...vivas.entries()]
+      .filter(([, nomes]) => nomes.size > 1)
+      .map(([chave, nomes]) => `${chave}: ${[...nomes].sort().join(" + ")}`)
+      .sort();
+
+    expect(
+      duplicadas,
+      "CHECKs valem em conjunto: duas listas de valores sobre a mesma coluna tornam impossível todo valor que só uma delas aceita.",
+    ).toEqual([]);
+  });
+});

@@ -28,7 +28,13 @@ export const Route = createFileRoute("/_authenticated/painel/leads")({
   component: LeadsPage,
 });
 
-type LeadStatus = "new" | "contacted" | "won" | "lost";
+/*
+ * `archived` existe no banco desde 16/07/2026 (`leads_status_chk`), mas a
+ * constraint antiga `leads_status_check` nunca foi derrubada e as duas
+ * valiam em conjunto, então arquivar era impossível e o estado nunca
+ * chegou à tela. `20261218070000` derruba a antiga.
+ */
+type LeadStatus = "new" | "contacted" | "won" | "lost" | "archived";
 type LeadKind = "quote" | "sample";
 
 type LeadRow = {
@@ -60,6 +66,10 @@ const STATUS_META: Record<LeadStatus, { label: string; className: string }> = {
     className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
   },
   lost: { label: "Perdido", className: "bg-muted text-muted-foreground border-border" },
+  archived: {
+    label: "Arquivado",
+    className: "bg-muted/60 text-muted-foreground border-dashed border-border",
+  },
 };
 
 const KIND_META: Record<LeadKind, { label: string; className: string }> = {
@@ -158,17 +168,21 @@ function LeadsPage() {
 
   const filtered = useMemo(() => {
     if (!data) return [];
+    // Arquivado sai da visão padrão — senão arquivar não serviria para nada.
+    // Continua acessível pelo próprio filtro "Arquivados", como no painel de
+    // mensagens, que já trata conversa arquivada assim.
+    const base = statusFilter === "all" ? data.filter((l) => l.status !== "archived") : data;
     const q = search.trim().toLowerCase();
-    if (!q) return data;
-    return data.filter((l) =>
+    if (!q) return base;
+    return base.filter((l) =>
       [l.name, l.email, l.phone ?? "", l.message, l.product?.name ?? ""].some((f) =>
         f.toLowerCase().includes(q),
       ),
     );
-  }, [data, search]);
+  }, [data, search, statusFilter]);
 
   const counts = useMemo(() => {
-    const c = { total: data?.length ?? 0, new: 0, contacted: 0, won: 0, lost: 0 };
+    const c = { total: data?.length ?? 0, new: 0, contacted: 0, won: 0, lost: 0, archived: 0 };
     data?.forEach((l) => {
       c[l.status] += 1;
     });
@@ -250,6 +264,7 @@ function LeadsPage() {
               <SelectItem value="contacted">Em contato ({counts.contacted})</SelectItem>
               <SelectItem value="won">Ganhos ({counts.won})</SelectItem>
               <SelectItem value="lost">Perdidos ({counts.lost})</SelectItem>
+              <SelectItem value="archived">Arquivados ({counts.archived})</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -330,6 +345,7 @@ function LeadsPage() {
                       <SelectItem value="contacted">Em contato</SelectItem>
                       <SelectItem value="won">Ganho</SelectItem>
                       <SelectItem value="lost">Perdido</SelectItem>
+                      <SelectItem value="archived">Arquivado</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
