@@ -1166,3 +1166,17 @@ em nenhuma das duas, `product_images.alt_text` é usado no card e na página do 
 **Conclusão: nenhuma das 19 branches guarda trabalho que a `main` não tenha**, feito o resgate do
 teto de `customer_notes`. As branches de PR fechado ou mesclado e as idênticas à `main` podem ser
 apagadas com segurança; as cinco de PR aberto, só depois do merge.
+
+### PRs fechados sem merge cuja branch já sumiu
+
+Branch apagada é o caso em que trabalho some sem deixar rastro na lista de branches, então os
+PRs fechados foram varridos à parte. São **dois** no repositório inteiro: o #54, auditado acima,
+e o **#57** (`claude/infra-ci-banco-descartavel-261210-1230`), cuja branch não existe mais no
+remoto — "infra: CI roda a suíte num banco montado pelas migrations".
+
+Ele mexeu em um único arquivo, `.github/workflows/ci.yml` (+27/−0). Cada linha que o PR
+adicionou foi comparada com a `ci.yml` da `main`: **todas estão lá**, e a `main` ainda foi além,
+com nova tentativa de `supabase start` quando ele falha de forma transitória. Trabalho
+incorporado e melhorado, não descartado. É por causa desse PR que uma CI verde hoje prova que as
+migrations aplicam limpas e em ordem num banco do zero — a garantia que sustentou todas as
+decisões de banco desta sessão.
