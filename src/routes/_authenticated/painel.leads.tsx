@@ -72,6 +72,25 @@ const STATUS_META: Record<LeadStatus, { label: string; className: string }> = {
   },
 };
 
+/*
+ * Nunca indexe STATUS_META direto. `leads.status` vem do banco, e o banco
+ * aceita o que a constraint permitir: `leads_status_chk` já aceita cinco
+ * valores, e um sexto entra por migration sem passar por esta tela. Sem
+ * fallback, um status desconhecido vira `undefined.className`, e como o
+ * router define `defaultErrorComponent` sem errorComponent por rota, a
+ * página inteira de leads é trocada pela tela de erro. Foi exatamente o que
+ * `20261218070000` revelou ao liberar `archived`: o banco passou a aceitar
+ * um estado que o frontend publicado não sabia desenhar.
+ */
+function statusMeta(status: string): { label: string; className: string } {
+  return (
+    STATUS_META[status as LeadStatus] ?? {
+      label: status,
+      className: "bg-muted text-muted-foreground border-border",
+    }
+  );
+}
+
 const KIND_META: Record<LeadKind, { label: string; className: string }> = {
   quote: {
     label: "Orçamento",
@@ -207,7 +226,7 @@ function LeadsPage() {
         l.phone ?? "",
         l.quantity ?? "",
         l.product?.name ?? "",
-        STATUS_META[l.status].label,
+        statusMeta(l.status).label,
         l.message.replace(/\s+/g, " ").trim(),
       ]
         .map(escape)
@@ -301,7 +320,7 @@ function LeadsPage() {
 
       <div className="space-y-3">
         {filtered.map((lead) => {
-          const meta = STATUS_META[lead.status];
+          const meta = statusMeta(lead.status);
           const isUnread = !lead.read_at;
           return (
             <Card key={lead.id} className={isUnread ? "border-primary/40 shadow-sm" : ""}>

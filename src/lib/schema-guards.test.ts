@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FACET_AXES, FACET_AXIS_HUB, FACET_AXIS_TERM_PATH } from "@/lib/facets";
+import { companySchema } from "@/lib/schemas";
 
 /**
  * Lint estático das migrations — roda sem banco.
@@ -1354,5 +1355,211 @@ describe("o teto de customer_notes existe nas migrations e bate com a UI", () =>
       `banco aceita ${tetoBanco} caracteres e o campo aceita ${naUi![1]}. ` +
         "Divergência vira erro cru do Postgres para o comprador ou teto inútil no banco.",
     ).toBe(tetoBanco);
+  });
+});
+
+/**
+ * Guarda nascida de um defeito que ficou QUATRO MESES em silêncio: em 16/08/2026 a plataforma
+ * Supabase passou a recusar todo `DELETE` direto em `storage.objects` a menos que a GUC
+ * `storage.allow_delete_query` esteja em 'true'. Nenhuma das funções de limpeza deste projeto
+ * setava a GUC, então nenhum arquivo foi removido desde então — e ninguém percebeu, porque o
+ * erro cai num `EXCEPTION WHEN OTHERS` e a operação do usuário completa normalmente.
+ *
+ * Qualquer `DELETE` novo em `storage.objects` precisa do mesmo par de `set_config` em volta,
+ * e o reset precisa vir DEPOIS de um eventual `GET DIAGNOSTICS ... ROW_COUNT`, porque `PERFORM`
+ * sobrescreve `ROW_COUNT` e a função passaria a ler a contagem errada.
+ */
+describe("todo DELETE em storage.objects libera a GUC da plataforma", () => {
+  /**
+   * Último trecho de cada função, por nome. Segmenta por fronteira de `CREATE OR REPLACE
+   * FUNCTION` em vez de casar até um delimitador de corpo: as migrations usam ora `$$`, ora
+   * `$function$`, e um regex que procura um único delimitador atravessa funções vizinhas.
+   * Como os arquivos são lidos em ordem, a última gravação de cada nome é a que vale no banco.
+   */
+  function trechosFinais(): Map<string, string> {
+    const porNome = new Map<string, string>();
+    for (const arquivo of readdirSync(DIR)
+      .filter((f) => f.endsWith(".sql"))
+      .sort()) {
+      const texto = readFileSync(join(DIR, arquivo), "utf8");
+      const inicios = [...texto.matchAll(/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.(\w+)/gi)];
+      inicios.forEach((m, i) => {
+        const fim = i + 1 < inicios.length ? inicios[i + 1].index! : texto.length;
+        porNome.set(m[1], texto.slice(m.index!, fim));
+      });
+    }
+    return porNome;
+  }
+
+  it("nenhuma função apaga objeto sem setar storage.allow_delete_query", () => {
+    const semGuc: string[] = [];
+    for (const [nome, trecho] of trechosFinais()) {
+      const sites = (trecho.match(/\bDELETE\s+FROM\s+storage\.objects\b/gi) ?? []).length;
+      if (!sites) continue;
+      const libera = (
+        trecho.match(/set_config\(\s*'storage\.allow_delete_query'\s*,\s*'true'/gi) ?? []
+      ).length;
+      if (libera < sites) semGuc.push(`${nome} (${sites} DELETE, ${libera} liberações)`);
+    }
+    expect(
+      semGuc,
+      "a plataforma recusa DELETE direto em storage.objects sem a GUC; sem ela o apagamento " +
+        "falha calado e o arquivo fica órfão para sempre.",
+    ).toEqual([]);
+  });
+
+  it("o reset da GUC nunca vem antes de um GET DIAGNOSTICS ROW_COUNT", () => {
+    const ordemErrada: string[] = [];
+    for (const [nome, trecho] of trechosFinais()) {
+      if (!/\bDELETE\s+FROM\s+storage\.objects\b/i.test(trecho)) continue;
+      if (
+        /set_config\(\s*'storage\.allow_delete_query'\s*,\s*'false'[\s\S]{0,80}?GET\s+DIAGNOSTICS[^;]*ROW_COUNT/i.test(
+          trecho,
+        )
+      ) {
+        ordemErrada.push(nome);
+      }
+    }
+    expect(
+      ordemErrada,
+      "PERFORM sobrescreve ROW_COUNT: com o reset antes do GET DIAGNOSTICS a função lê a " +
+        "contagem do set_config, não a do DELETE, e conclui o contrário do que aconteceu.",
+    ).toEqual([]);
+  });
+});
+
+describe("os campos de URL da empresa espelham os CHECKs do banco", () => {
+  /*
+   * `isHttpUrl` julga pelo construtor `URL`, que NORMALIZA antes de julgar; o
+   * CHECK julga o texto cru que será gravado. Essas quatro formas passavam na
+   * tela e morriam no banco com 23514 — e como o painel manda as 13 colunas
+   * num único `.update()`, o perfil inteiro era perdido com uma mensagem
+   * genérica, sem dizer qual campo errou.
+   */
+  const RECUSADAS = [
+    "https:/exemplo.com.br",
+    "https:exemplo.com.br",
+    "https://exemplo.com/a b",
+    "exemplo.com.br",
+  ];
+  const ACEITAS = ["https://exemplo.com.br", "HTTPS://EXEMPLO.COM", "http://exemplo.com/a%20b"];
+
+  it("website recusa o que o CHECK companies_website_url recusa", () => {
+    for (const v of RECUSADAS) {
+      expect(
+        companySchema.shape.website.safeParse(v).success,
+        `website aceitou ${JSON.stringify(v)}, que o CHECK do banco recusa — o salvar do ` +
+          'perfil morre com 23514 e o dono só vê "Valor não atende às regras de validação.".',
+      ).toBe(false);
+    }
+  });
+
+  it("website aceita URL que o CHECK aceita", () => {
+    for (const v of ACEITAS) {
+      expect(
+        companySchema.shape.website.safeParse(v).success,
+        `website recusou ${JSON.stringify(v)}, que o banco aceita — a tela ficou mais ` +
+          "restrita que a regra real e bloqueia um endereço válido.",
+      ).toBe(true);
+    }
+  });
+
+  it("as redes sociais recusam URL malformada mas seguem aceitando handle", () => {
+    for (const campo of ["instagram", "facebook", "linkedin"] as const) {
+      const field = companySchema.shape[campo];
+      for (const v of RECUSADAS.filter((x) => x.includes(":") || x.includes(" "))) {
+        expect(
+          field.safeParse(v).success,
+          `${campo} aceitou ${JSON.stringify(v)}, que o CHECK do banco recusa.`,
+        ).toBe(false);
+      }
+      expect(
+        field.safeParse("@empresa").success,
+        `${campo} recusou o handle @empresa, que o CHECK aceita de propósito — quem digita ` +
+          "só o usuário não conseguiria salvar.",
+      ).toBe(true);
+    }
+  });
+
+  it("o espelho não aceita espaço em branco em nenhuma das formas", () => {
+    // O CHECK usa `!~ '\s'`, que pega tab e quebra de linha, não só espaço.
+    for (const v of ["https://exemplo.com\tx", "https://exemplo.com\nx", "@emp resa"]) {
+      expect(
+        companySchema.shape.instagram.safeParse(v).success,
+        `instagram aceitou ${JSON.stringify(v)} com espaço em branco; o CHECK recusa.`,
+      ).toBe(false);
+    }
+  });
+});
+
+describe("a tela de leads sobrevive a um status que ela não conhece", () => {
+  const leads = readFileSync(
+    join(import.meta.dirname, "..", "routes", "_authenticated", "painel.leads.tsx"),
+    "utf8",
+  );
+
+  it("nenhum acesso indexa STATUS_META direto", () => {
+    /*
+     * `leads.status` vem do banco, e o banco aceita o que a constraint
+     * permitir. `20261218070000` liberou `archived`, que o frontend publicado
+     * não sabia desenhar: `STATUS_META[lead.status].className` virava
+     * `undefined.className`, e como o router define `defaultErrorComponent`
+     * sem errorComponent por rota, a página inteira de leads era trocada pela
+     * tela de erro — por causa de UM lead. O próximo status novo repetiria
+     * isso, então o acesso tem que passar sempre pelo fallback.
+     */
+    const diretos = [...leads.matchAll(/STATUS_META\s*\[/g)].length;
+    const naDefinicao = [...leads.matchAll(/STATUS_META\[status as LeadStatus\]/g)].length;
+    expect(
+      diretos - naDefinicao,
+      "painel.leads.tsx voltou a indexar STATUS_META direto; use statusMeta(), que tem " +
+        "fallback para status que a tela ainda não conhece.",
+    ).toBe(0);
+  });
+
+  it("o fallback existe e não depende do union de tipos", () => {
+    expect(
+      /function statusMeta\(status: string\)/.test(leads),
+      "statusMeta precisa receber `string`, não LeadStatus: tipar com o union faz o TypeScript " +
+        "achar que o acesso é seguro e apaga justamente o caso que quebra em produção.",
+    ).toBe(true);
+    expect(
+      /STATUS_META\[status as LeadStatus\]\s*\?\?/.test(leads),
+      "statusMeta perdeu o `??` — sem ele um status desconhecido volta a virar undefined.",
+    ).toBe(true);
+  });
+});
+
+describe("a fila de perguntas é recortada pela empresa, não só pelo RLS", () => {
+  const perguntas = readFileSync(
+    join(import.meta.dirname, "..", "routes", "_authenticated", "painel.perguntas.tsx"),
+    "utf8",
+  );
+
+  it("a consulta filtra por company_id", () => {
+    /*
+     * A tela dependia só do RLS. Desde que `20261218060000` deu ao autor da
+     * pergunta o direito de ler a própria pergunta, o RLS deixou de ser o
+     * recorte certo: a pergunta que o próprio dono fez na loja de outra
+     * empresa passou a caber no SELECT dele e apareceria na fila de moderação
+     * dele, sem que ele possa respondê-la.
+     */
+    expect(
+      /\.eq\("company_id", companyId!\)/.test(perguntas),
+      "painel.perguntas.tsx não recorta product_questions por company_id; a fila de " +
+        "moderação passa a mostrar pergunta de outra empresa.",
+    ).toBe(true);
+  });
+
+  it("a consulta espera o companyId antes de rodar", () => {
+    expect(
+      /enabled: !!user && !!companyId/.test(perguntas),
+      "sem `enabled` esperando companyId, a primeira execução manda company_id=null e a " +
+        "fila aparece vazia antes de carregar.",
+    ).toBe(true);
+    expect(
+      /queryKey: \["painel-questions", companyId, filter\]/.test(perguntas),
+      "a queryKey precisa conter companyId, senão o cache de uma empresa é servido para outra.",
+    ).toBe(true);
   });
 });

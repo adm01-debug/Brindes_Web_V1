@@ -156,14 +156,45 @@ export type PriceTierInput = zt.infer<typeof priceTierSchema>;
  * sem espelhar, `@empresa-brindes` passava na tela e só o banco recusava, com
  * mensagem genérica.
  */
+/*
+ * Espelha os CHECKs de URL de `companies`. Eles julgam o texto LITERAL que
+ * será gravado, não a URL normalizada:
+ *
+ *   companies_website_url   -> len 3..500, `website !~ '\s'`, `website ~* '^https?://'`
+ *   companies_instagram_fmt -> len 1..500, sem espaço, `^https?://` OU `^@?[A-Za-z0-9._]{1,50}$`
+ *   companies_facebook_fmt  -> idem, handle `^@?[A-Za-z0-9._-]{1,100}$`
+ *   companies_linkedin_fmt  -> idem facebook
+ *
+ * `isHttpUrl` sozinho NÃO espelha isso: ele julga pelo construtor `URL`, que
+ * normaliza antes de julgar. Medido nesta versão do Chrome:
+ *
+ *     isHttpUrl("https:/exemplo.com.br")   -> true,  CHECK recusa
+ *     isHttpUrl("https:exemplo.com.br")    -> true,  CHECK recusa
+ *     isHttpUrl("https://exemplo.com/a b") -> true,  CHECK recusa
+ *
+ * O que o `.update()` grava é o texto cru, então o CHECK recusa depois de a
+ * tela ter aprovado. E como o painel envia as 13 colunas num único update, o
+ * perfil INTEIRO morre com 23514 e `pgErrorMessage` só sabe dizer "Valor não
+ * atende às regras de validação." — o dono não descobre qual campo errou.
+ *
+ * `type="url"` no input não salva: o Chrome não canonicaliza o valor do campo,
+ * e o formulário não usa `pattern` nem desliga a validação nativa.
+ */
+const SEM_ESPACO = /^\S*$/;
+const PREFIXO_HTTP = /^https?:\/\//i;
+
+/** `true` quando o texto CRU passa nos CHECKs de URL do banco. */
+const urlComoOBancoExige = (v: string) =>
+  SEM_ESPACO.test(v) && PREFIXO_HTTP.test(v) && isHttpUrl(v);
+
 const redeSocial = (label: string, handle = /^@?[a-zA-Z0-9._-]{1,100}$/) =>
   z
     .string()
     .trim()
     .max(200, `${label}: endereço muito longo.`)
     .refine(
-      (v) => v === "" || isHttpUrl(v) || handle.test(v),
-      `${label}: informe o usuário (ex.: @empresa) ou a URL completa.`,
+      (v) => v === "" || urlComoOBancoExige(v) || handle.test(v),
+      `${label}: informe o usuário (ex.: @empresa) ou a URL completa começando com http:// ou https://, sem espaços.`,
     )
     .nullable();
 
@@ -209,7 +240,10 @@ export const companySchema = z.object({
     .string()
     .trim()
     .max(500, "Endereço muito longo.")
-    .refine((v) => v === "" || isHttpUrl(v), "Informe uma URL começando com http:// ou https://")
+    .refine(
+      (v) => v === "" || urlComoOBancoExige(v),
+      "Informe uma URL completa começando com http:// ou https://, sem espaços.",
+    )
     .nullable(),
   instagram: redeSocial("Instagram", /^@?[a-zA-Z0-9._]{1,50}$/),
   facebook: redeSocial("Facebook"),
