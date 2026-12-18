@@ -1256,3 +1256,62 @@ describe("todo bucket de storage tem limpeza de órfãos e agendamento", () => {
     ).toEqual([]);
   });
 });
+
+/**
+ * Guarda nascida de uma regressão real: o CHECK de `messages.body` passou a exigir
+ * `body IS NULL OR length(btrim(body)) BETWEEN 1 AND 4000`, mas a UI publicada envia
+ * `body: ""` ao anexar arquivo. O banco foi para produção antes do frontend corrigido
+ * e anexar arquivo no chat quebrou com check_violation.
+ *
+ * A regra de negócio é "texto de verdade OU anexo". O CHECK precisa expressá-la aceitando
+ * as duas formas de corpo vazio que o frontend usa — NULL e string vazia — desde que haja anexo.
+ */
+describe("o CHECK de messages.body aceita o que o frontend realmente envia", () => {
+  function ultimoCheckDeBody(sql: string): string {
+    const todos = [
+      ...sql.matchAll(/ADD\s+CONSTRAINT\s+messages_body_check\s+CHECK\s*\(([\s\S]*?)\)\s*;/gi),
+    ];
+    expect(todos.length, "messages_body_check não encontrado nas migrations").toBeGreaterThan(0);
+    return todos[todos.length - 1][1];
+  }
+
+  it("mensagem só com anexo é expressável: o CHECK cita attachment_url", () => {
+    const check = ultimoCheckDeBody(SQL);
+    expect(
+      check.toLowerCase(),
+      "sem citar attachment_url o CHECK não distingue 'vazio com anexo' de 'vazio sem nada', " +
+        "então ou proíbe mensagem só com anexo ou libera mensagem totalmente vazia.",
+    ).toContain("attachment_url");
+  });
+
+  it("o CHECK tolera string vazia, não só NULL", () => {
+    const check = ultimoCheckDeBody(SQL).toLowerCase().replace(/\s+/g, " ");
+    const toleraVazio = check.includes("coalesce(body, '')") || check.includes("btrim(body) = ''");
+    expect(
+      toleraVazio,
+      'a UI publicada envia body = "" ao anexar arquivo. Um CHECK que só admite NULL ' +
+        "quebra o chat em produção enquanto o frontend corrigido não é publicado.",
+    ).toBe(true);
+  });
+
+  it("todo corpo que a tela de chat envia é aceito pelo CHECK", () => {
+    const tela = readFileSync(
+      join(import.meta.dirname, "..", "routes", "_authenticated", "painel.mensagens.$id.tsx"),
+      "utf8",
+    );
+    const atribuicao = tela.match(/body:\s*([^,\n]+)/);
+    expect(atribuicao, "atribuição de `body` não encontrada na tela de chat").toBeTruthy();
+    const enviado = atribuicao![1];
+
+    // A tela pode mandar o texto digitado, NULL ou string vazia. Só as duas últimas
+    // dependem do ramo de anexo do CHECK; se ela manda alguma delas, o ramo precisa existir.
+    const mandaVazio = /""|''|null/i.test(enviado);
+    if (mandaVazio) {
+      const check = ultimoCheckDeBody(SQL).toLowerCase();
+      expect(
+        check.includes("attachment_url"),
+        `a tela envia \`body: ${enviado.trim()}\`, que só é válido pelo ramo de anexo do CHECK.`,
+      ).toBe(true);
+    }
+  });
+});
