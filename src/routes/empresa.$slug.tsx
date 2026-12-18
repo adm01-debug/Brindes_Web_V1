@@ -12,6 +12,7 @@ import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { Card, CardContent } from "@/components/ui/card";
 import { CompanyReviews, CompanyRatingSummary } from "@/components/company-reviews";
 import { mediaUrl } from "@/lib/portal";
+import { CompanyLogo } from "@/components/company-logo";
 import { companyProductsQO } from "@/lib/company-queries";
 import { PaginationNav } from "@/components/pagination-nav";
 import { z } from "@/lib/zod";
@@ -486,21 +487,7 @@ function RelatedCompanies({
             params={{ slug: c.slug }}
             className="group flex items-start gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-primary"
           >
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
-              {mediaUrl("company-assets", c.logo_url, 160) ? (
-                <img
-                  loading="lazy"
-                  decoding="async"
-                  width={48}
-                  height={48}
-                  src={mediaUrl("company-assets", c.logo_url, 160)!}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <Building2 className="h-5 w-5 text-muted-foreground" />
-              )}
-            </div>
+            <CompanyLogo path={c.logo_url} />
             <div className="min-w-0">
               <h3 className="truncate text-sm font-medium group-hover:text-primary">{c.name}</h3>
               {c.tagline && (

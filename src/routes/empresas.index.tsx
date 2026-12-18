@@ -9,7 +9,8 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Building2, ChevronLeft, ChevronRight, MapPin, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, Search } from "lucide-react";
+import { CompanyLogo } from "@/components/company-logo";
 import { PlanBadge } from "@/components/plan-badge";
 import { CompanyCardSkeleton } from "@/components/product-card-skeleton";
 import { useEffect, useState } from "react";
@@ -179,9 +180,10 @@ function CompaniesPage() {
                 <Card className="h-full transition-all hover:border-primary/50 hover:shadow-md">
                   <CardContent className="p-5">
                     <div className="flex items-start gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                        <Building2 className="h-6 w-6" />
-                      </div>
+                      {/* O logotipo vem da própria RPC (`search_companies`
+                          devolve `logo_url`); antes a coluna era buscada e
+                          descartada, e todo card mostrava o mesmo ícone. */}
+                      <CompanyLogo path={c.logo_url} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <h3 className="truncate font-semibold">{c.name}</h3>
