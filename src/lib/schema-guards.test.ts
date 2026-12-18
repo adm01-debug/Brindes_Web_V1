@@ -1199,3 +1199,60 @@ describe("estado final não tem duas CHECKs de lista sobre a mesma coluna", () =
     ).toEqual([]);
   });
 });
+
+describe("todo bucket de storage tem limpeza de órfãos e agendamento", () => {
+  /**
+   * `storage_purge_orphans` nasceu genérica na assinatura e específica no
+   * corpo: aceitava `_bucket text` mas recusava com `RAISE EXCEPTION` tudo que
+   * não fosse `product-images` ou `company-assets`. Os outros dois buckets
+   * (`kit-assets` e `chat-attachments`) ficaram sem varredura nenhuma, e sem
+   * gatilho de remoção também — acumulavam arquivo para sempre.
+   *
+   * Pior: `chat-attachments` recebe o upload ANTES do INSERT da mensagem, então
+   * toda tentativa falhada deixava rastro. Entre 23/07 e 18/12 a mensagem
+   * só-com-anexo era impossível, ou seja, *toda* tentativa falhava.
+   *
+   * A guarda vale para o bucket seguinte: criar bucket sem fechar o ciclo
+   * (ramo na varredura + linha no cron) reprova aqui, no commit em que
+   * acontece.
+   */
+  it("cada bucket criado em migration aparece na varredura e no cron", () => {
+    const sql = sqlConcatenado();
+
+    const buckets = new Set<string>();
+    const insercao = /INSERT\s+INTO\s+storage\.buckets[\s\S]*?;/gi;
+    for (const bloco of sql.match(insercao) ?? []) {
+      for (const [, id] of bloco.matchAll(/\(\s*'([a-z0-9-]+)'\s*,\s*'\1'\s*,/gi)) {
+        buckets.add(id);
+      }
+    }
+    expect(buckets.size, "nenhum bucket encontrado nas migrations").toBeGreaterThan(0);
+
+    // Último corpo da função é o que vale: ela é substituída, não sobrecarregada.
+    const corpos = sql.match(
+      /CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.storage_purge_orphans[\s\S]*?\$function\$;/gi,
+    );
+    expect(corpos, "storage_purge_orphans não encontrada nas migrations").toBeTruthy();
+    const varredura = corpos![corpos!.length - 1];
+
+    const semVarredura: string[] = [];
+    const semCron: string[] = [];
+    for (const bucket of [...buckets].sort()) {
+      if (!varredura.includes(`'${bucket}'`)) semVarredura.push(bucket);
+      // Basta que ALGUM agendamento cite o bucket junto de storage_purge_orphans.
+      const agendado = [...sql.matchAll(/cron\.schedule\([\s\S]*?\);/gi)].some(
+        ([trecho]) => trecho.includes("storage_purge_orphans") && trecho.includes(`'${bucket}'`),
+      );
+      if (!agendado) semCron.push(bucket);
+    }
+
+    expect(
+      semVarredura,
+      "bucket sem ramo em storage_purge_orphans: a função recusa o nome e os órfãos ficam para sempre.",
+    ).toEqual([]);
+    expect(
+      semCron,
+      "bucket com ramo na varredura mas sem cron.schedule: a varredura existe e ninguém a chama.",
+    ).toEqual([]);
+  });
+});
