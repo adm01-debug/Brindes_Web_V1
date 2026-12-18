@@ -734,7 +734,7 @@ no histórico: está tudo na `main`, parecendo pronto.
 Método: enumeração ao vivo dos 78 CHECKs de `public`, das policies de RLS e dos
 gatilhos, confrontados um a um contra todo caminho de escrita da interface
 (schema Zod do cliente **e** RPC do servidor), mais varredura por área atrás de
-botão morto e fluxo inacabado. 16 candidatos na primeira rodada, mais 2 na segunda (abaixo), triados por mim um a um.
+botão morto e fluxo inacabado. 16 candidatos na primeira rodada, mais 2 na segunda e 2 na terceira (abaixo), triados por mim um a um.
 
 ### O achado que invalida a seção 13
 
@@ -786,6 +786,8 @@ nas listagens, `og.empresa.$slug.ts` e a listagem do admin.
 | 11 | Nenhum fluxo de recuperação de senha: sem link, sem rota, sem `resetPasswordForEmail` | **Corrigido** | #122 |
 | 17 | `lead_notes` tinha policy de UPDATE e a tela usava só INSERT e DELETE: corrigir uma nota exigia apagar e redigitar, perdendo a data | **Corrigido** | #122 |
 | 18 | `search_companies` aceita `_state` e `_city` e nenhuma tela passava: filtrar empresa por estado ou cidade existia só no banco | **Corrigido** | #122 |
+| 19 | `leads.status` tinha duas CHECKs ativas e só a nova aceitava `archived`: arquivar lead era impossível, e o estado nunca chegou à tela | **Corrigido** | #122 |
+| 20 | Busca semântica hidratava os ids pedindo a página 1 de `search_products` (teto de 60): funcionava só porque o catálogo tem 12 produtos | **Corrigido** | #122 |
 | 10 | Campos de especificação do produto (material, dimensões, cores, pedido mínimo, prazo) | **Descartado** — falso positivo: estão renderizados na página do produto, no comparador e na pré-visualização de moderação |
 
 ### Segunda rodada — policies de escrita e parâmetros de RPC
@@ -805,6 +807,25 @@ rendido, agora de forma exaustiva em vez de amostral:
   parâmetros. `search_companies` deixava `_state` e `_city` de fora
   (achado 18). As demais conferem.
 
+### Terceira rodada — enums, valores de CHECK e invariantes de visibilidade
+
+- **4 enums** e **6 CHECKs de lista** (`status`, `kind`, `plan`) confrontados com
+  o que o código produz e consome. Daí saiu o achado 19: `leads.status` com duas
+  CHECKs ativas, só a nova aceitando `archived`. CHECKs valem em CONJUNTO, então
+  o valor acrescentado em 16/07/2026 era impossível de gravar — provado ao vivo
+  com `23514 ... violates check constraint "leads_status_check"`, revertido.
+- **Invariante de visibilidade** (empresa suspensa some do portal público)
+  conferido em todas as RPCs de catálogo: `search_companies`, `search_products`,
+  `get_company_stats`, `compare_suppliers_by_category` e `suggest_search_terms`
+  filtram `approved`. `match_products` não filtra — e isso é **proposital**:
+  quem resolve a visibilidade é a hidratação, pela RPC pública. Mas a hidratação
+  pedia a página 1 e cruzava os ids depois, com teto de 60 por página (achado
+  20): funciona hoje só porque a base tem 12 produtos.
+
+> Segunda lição da varredura: "funciona em produção" não prova que está certo.
+> Prova que o dado de hoje ainda não chegou no limite. Nos dois achados desta
+> rodada o código estava errado desde o primeiro dia e esperando crescimento.
+
 ### Guardas de regressão acrescentadas
 
 - `{m,n}` com `n > 255` em qualquer migration nova reprova o commit (a de 2026-07
@@ -812,11 +833,18 @@ rendido, agora de forma exaustiva em vez de amostral:
   derrubados e recriados).
 - Nenhuma migration posterior pode reintroduzir `NOT NULL` em `messages.body`.
 - O chat não pode voltar a enviar string vazia no lugar de `NULL`.
+- Nenhuma tabela/coluna pode ficar com duas CHECKs de lista de valores ao mesmo
+  tempo. A guarda replica o histórico das migrations aplicando os eventos na
+  ORDEM DO TEXTO (a primeira versão aplicava todos os `ADD` antes dos `DROP` e
+  não pegava o bug, porque a migration de 16/07 derruba antes de acrescentar) e
+  foi conferida nos dois sentidos: passa com a correção, e sem ela acusa
+  `leads.status: leads_status_check + leads_status_chk`.
 
 ### Pendência
 
-As migrations `20261218030000`, `20261218040000`, `20261218050000` e
-`20261218060000` **ainda não foram aplicadas em produção**: o classificador de
+As migrations `20261218030000`, `20261218040000`, `20261218050000`,
+`20261218060000`, `20261218070000` e `20261218080000` **ainda não foram aplicadas
+em produção**: o classificador de
 segurança da própria ferramenta barra `DROP CONSTRAINT`, e a aplicação precisa
 da autorização do dono. Até lá, as correções de banco estão versionadas mas não
 valendo em produção.
