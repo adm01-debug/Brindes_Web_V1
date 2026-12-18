@@ -156,7 +156,9 @@ describe("companySchema", () => {
     expect(companySchema.safeParse({ ...base, instagram: "@" + "a".repeat(51) }).success).toBe(
       false,
     );
-    expect(companySchema.safeParse({ ...base, instagram: "@" + "a".repeat(49) }).success).toBe(true);
+    expect(companySchema.safeParse({ ...base, instagram: "@" + "a".repeat(49) }).success).toBe(
+      true,
+    );
     // Facebook e LinkedIn seguem aceitando hífen: o CHECK deles permite.
     expect(companySchema.safeParse({ ...base, facebook: "@promo-brindes" }).success).toBe(true);
     expect(companySchema.safeParse({ ...base, linkedin: "@promo-brindes" }).success).toBe(true);
