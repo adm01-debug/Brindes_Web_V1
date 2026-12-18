@@ -307,7 +307,11 @@ function MessageThreadPage() {
     const payload = {
       conversation_id: id,
       sender_id: me,
-      body: trimmed.length > 0 ? trimmed : "",
+      // NULL, não "": `messages_body_check` exige 1..4000 caracteres quando
+      // há corpo, e `messages_body_or_attachment_chk` só aceita corpo ausente
+      // se existir anexo. String vazia viola o primeiro e inviabilizava toda
+      // mensagem só-com-anexo (o arquivo já subia e ficava órfão no bucket).
+      body: trimmed.length > 0 ? trimmed : null,
       reply_to_id: replyTo?.id ?? null,
       ...(attachment ?? {}),
     };
