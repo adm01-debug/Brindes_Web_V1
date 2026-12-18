@@ -1002,3 +1002,93 @@ describe("capa do kit", () => {
     expect(admin).toMatch(/cover_url: f\.cover_url/);
   });
 });
+
+/**
+ * Contagem de repetição em regex de CHECK.
+ *
+ * Existe por causa de uma regressão real e cara: seis CHECKs de `companies`
+ * (logo_url, banner_url, website, facebook, instagram, linkedin) nasceram com
+ * `[^\s]{3,500}` na regex. O motor do Postgres limita a contagem de repetição a
+ * 255, então `{3,500}` é regex INVÁLIDA — mas, como os CHECKs entraram como
+ * NOT VALID, nada foi compilado na criação. A expressão só explodia no primeiro
+ * valor não-nulo, com SQLSTATE 2201B, e o resultado foi que as seis colunas
+ * ficaram impossíveis de salvar desde 2026-07: formulário de perfil, upload de
+ * logo/banner e imagem de OG, tudo pronto e morto, com as colunas nulas em 100%
+ * das linhas (e a auditoria anterior registrando isso como "ninguém preencheu").
+ *
+ * Esta guarda lê o SQL versionado e falha no commit que reintroduzir o padrão.
+ */
+describe("regex de migration não passa do teto de repetição do Postgres", () => {
+  // A migration de 2026-07 que criou o padrão continua no histórico (migration
+  // aplicada não se edita) — os seis CHECKs dela foram derrubados e recriados
+  // por `20261218030000_corrige_checks_regex_invalida_companies.sql`, então o
+  // estado final do banco está correto. A guarda vale para o que vier depois.
+  const HISTORICO_JA_CORRIGIDO = "20260716143036_fb181b91-ba33-48b4-b015-61879581e913.sql";
+
+  it("nenhum {m,n} com n acima de 255", () => {
+    const arquivos = readdirSync(DIR)
+      .filter((f) => f.endsWith(".sql") && f !== HISTORICO_JA_CORRIGIDO)
+      .sort();
+
+    const excedentes: string[] = [];
+    for (const arquivo of arquivos) {
+      // Sem os comentários: este repositório documenta o bug no cabeçalho da
+      // migration que o conserta, e citar `{3,500}` em comentário não é regex.
+      const sql = readFileSync(join(DIR, arquivo), "utf8").replace(/--[^\n]*/g, "");
+      for (const [trecho, , max] of sql.matchAll(/\{\s*(\d+)\s*,\s*(\d+)\s*\}/g)) {
+        if (Number(max) > 255) excedentes.push(`${arquivo}: ${trecho}`);
+      }
+    }
+
+    expect(
+      excedentes,
+      "Postgres recusa {m,n} com n > 255 (SQLSTATE 2201B). Use char_length() para o limite.",
+    ).toEqual([]);
+  });
+});
+
+/**
+ * Guarda da mensagem só-com-anexo.
+ *
+ * `messages_body_or_attachment_chk` (23/07/2026) declara que uma mensagem é
+ * válida com texto OU com anexo. Mas a tabela nasceu com
+ * `body TEXT NOT NULL CHECK (length(btrim(body)) BETWEEN 1 AND 4000)` e
+ * ninguém afrouxou esse par: o ramo `body IS NULL` da constraint ficou
+ * inalcançável, e a tela, que libera o envio só-com-anexo e sobe o arquivo
+ * ANTES do INSERT, falhava sempre e deixava órfão no bucket.
+ *
+ * `20261218050000` removeu o NOT NULL e trocou o CHECK por
+ * `body IS NULL OR length(btrim(body)) BETWEEN 1 AND 4000`. Estas duas
+ * guardas falham no commit que desfizer qualquer uma das duas pontas.
+ */
+describe("mensagem só com anexo continua possível", () => {
+  it("nenhuma migration reintroduz NOT NULL em messages.body", () => {
+    const posteriores = readdirSync(DIR)
+      .filter((f) => f.endsWith(".sql") && f > "20261218050000")
+      .sort();
+
+    const reincidentes = posteriores.filter((arquivo) =>
+      /ALTER\s+COLUMN\s+body\s+SET\s+NOT\s+NULL/i.test(
+        readFileSync(join(DIR, arquivo), "utf8").replace(/--[^\n]*/g, ""),
+      ),
+    );
+
+    expect(
+      reincidentes,
+      "messages.body precisa aceitar NULL: é assim que 'mensagem sem texto, só anexo' se representa.",
+    ).toEqual([]);
+  });
+
+  it("o chat envia NULL, e não string vazia, quando não há texto", () => {
+    const rota = readFileSync(
+      join(process.cwd(), "src/routes/_authenticated/painel.mensagens.$id.tsx"),
+      "utf8",
+    );
+
+    expect(rota).toMatch(/body:\s*trimmed\.length\s*>\s*0\s*\?\s*trimmed\s*:\s*null/);
+    expect(
+      /body:\s*trimmed\.length\s*>\s*0\s*\?\s*trimmed\s*:\s*""/.test(rota),
+      "String vazia viola messages_body_check (exige 1..4000 quando há corpo).",
+    ).toBe(false);
+  });
+});

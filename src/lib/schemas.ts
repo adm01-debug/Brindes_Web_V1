@@ -8,32 +8,36 @@ const trimmedString = (min: number, max: number, label: string) =>
     .min(min, `${label} deve ter no mínimo ${min} caracteres.`)
     .max(max, `${label} deve ter no máximo ${max} caracteres.`);
 
+/**
+ * Espelha o CHECK `leads_phone_format_chk` no banco (8–20 caracteres,
+ * `^[0-9+\-()\s]+$`), INCLUINDO o colapso de espaços que o trigger
+ * `leads_sanitize()` faz antes da validação. Sem espelhar, o formulário
+ * aceitava telefone que o banco recusa — e o visitante recebia um erro
+ * genérico, sem saber qual campo corrigir. Compartilhado por todo formulário
+ * que grava em `leads` (lead único e carrinho de orçamento multi-empresa).
+ */
+export const leadPhoneSchema = z
+  .union([
+    z.literal(""),
+    z
+      .string()
+      .transform((v) => v.trim().replace(/\s+/g, " "))
+      .refine(
+        (v) => /^[0-9+\-()\s]+$/.test(v),
+        "Telefone: use apenas números, espaços e os sinais + - ( ).",
+      )
+      .refine((v) => v.length >= 8, "Telefone muito curto (mínimo 8 caracteres).")
+      .refine((v) => v.length <= 20, "Telefone muito longo (máximo 20 caracteres)."),
+  ])
+  .optional();
+
 export const leadSchema = z.object({
   name: trimmedString(2, 120, "Nome"),
   // `leads_email_format_chk` recusa acima de 254. Com 255 aqui, um endereço de
   // exatamente 255 caracteres passava na tela e o banco devolvia só "Valor não
   // atende às regras de validação." — o visitante não sabia qual campo corrigir.
   email: z.string().trim().email("Email inválido.").max(254, "Email muito longo."),
-  /**
-   * Espelha o CHECK de `leads.phone` no banco, INCLUINDO o colapso de espaços
-   * que o trigger `leads_sanitize()` faz antes da validação. Sem espelhar, o
-   * formulário aceitava telefone que o banco recusa — e o visitante recebia um
-   * erro genérico, sem saber qual campo corrigir.
-   */
-  phone: z
-    .union([
-      z.literal(""),
-      z
-        .string()
-        .transform((v) => v.trim().replace(/\s+/g, " "))
-        .refine(
-          (v) => /^[0-9+\-()\s]+$/.test(v),
-          "Telefone: use apenas números, espaços e os sinais + - ( ).",
-        )
-        .refine((v) => v.length >= 8, "Telefone muito curto (mínimo 8 caracteres).")
-        .refine((v) => v.length <= 20, "Telefone muito longo (máximo 20 caracteres)."),
-    ])
-    .optional(),
+  phone: leadPhoneSchema,
   quantity: z
     .number()
     .int("Quantidade deve ser um número inteiro.")
@@ -144,14 +148,21 @@ export const priceTierSchema = z
 
 export type PriceTierInput = zt.infer<typeof priceTierSchema>;
 
-/** Rede social: aceita URL http(s) ou handle, como `socialUrl()` resolve. */
-const redeSocial = (label: string) =>
+/**
+ * Rede social: aceita URL http(s) ou handle, como `socialUrl()` resolve.
+ *
+ * `handle` espelha o CHECK da coluna. O do Instagram é mais apertado que o das
+ * outras (sem hífen, até 50 caracteres) porque é a regra do próprio Instagram;
+ * sem espelhar, `@empresa-brindes` passava na tela e só o banco recusava, com
+ * mensagem genérica.
+ */
+const redeSocial = (label: string, handle = /^@?[a-zA-Z0-9._-]{1,100}$/) =>
   z
     .string()
     .trim()
     .max(200, `${label}: endereço muito longo.`)
     .refine(
-      (v) => v === "" || isHttpUrl(v) || /^@?[a-zA-Z0-9._-]{1,100}$/.test(v),
+      (v) => v === "" || isHttpUrl(v) || handle.test(v),
       `${label}: informe o usuário (ex.: @empresa) ou a URL completa.`,
     )
     .nullable();
@@ -200,7 +211,7 @@ export const companySchema = z.object({
     .max(500, "Endereço muito longo.")
     .refine((v) => v === "" || isHttpUrl(v), "Informe uma URL começando com http:// ou https://")
     .nullable(),
-  instagram: redeSocial("Instagram"),
+  instagram: redeSocial("Instagram", /^@?[a-zA-Z0-9._]{1,50}$/),
   facebook: redeSocial("Facebook"),
   linkedin: redeSocial("LinkedIn"),
   cnpj: z

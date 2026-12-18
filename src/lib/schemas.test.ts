@@ -148,6 +148,22 @@ describe("companySchema", () => {
     expect(companySchema.safeParse({ ...base, instagram: "não é handle!" }).success).toBe(false);
   });
 
+  // `companies_instagram_fmt` é mais apertado que o de Facebook/LinkedIn (sem
+  // hífen, até 50). Sem espelhar, `@promo-brindes` passava na tela e só o banco
+  // recusava, com a mensagem genérica de violação de CHECK.
+  it("handle do Instagram recusa hífen e acima de 50, como o CHECK do banco", () => {
+    expect(companySchema.safeParse({ ...base, instagram: "@promo-brindes" }).success).toBe(false);
+    expect(companySchema.safeParse({ ...base, instagram: "@" + "a".repeat(51) }).success).toBe(
+      false,
+    );
+    expect(companySchema.safeParse({ ...base, instagram: "@" + "a".repeat(49) }).success).toBe(
+      true,
+    );
+    // Facebook e LinkedIn seguem aceitando hífen: o CHECK deles permite.
+    expect(companySchema.safeParse({ ...base, facebook: "@promo-brindes" }).success).toBe(true);
+    expect(companySchema.safeParse({ ...base, linkedin: "@promo-brindes" }).success).toBe(true);
+  });
+
   it("UF tem de ter 2 letras e CNPJ 14 dígitos", () => {
     expect(companySchema.safeParse({ ...base, state: "São Paulo" }).success).toBe(false);
     expect(companySchema.safeParse({ ...base, state: "SP" }).success).toBe(true);
