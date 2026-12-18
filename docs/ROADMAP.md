@@ -960,3 +960,34 @@ correção (144 testes no arquivo, 599 no total) e, sem ela, acusa exatamente
 > Quarta lição: assinatura genérica não prova cobertura genérica. `(_bucket text)`
 > parecia servir para qualquer bucket e servia para dois — a lista estava no
 > corpo, e o `RAISE EXCEPTION` só aparece para quem chama com o nome errado.
+
+
+## Sexta rodada — rotas de API, segredos e Vercel — 18/12/2026
+
+Última fronteira: o que vive fora do Postgres.
+
+**Rotas de API (8).** Todas têm consumidor confirmado. A única sem nenhuma
+referência no frontend é `hooks/indexnow` — e ela é chamada de dentro do banco,
+por `cron_ping_indexnow` (job 28). Verificado, não inferido.
+
+**Os dois hooks funcionam de verdade em produção**, o que `net._http_response`
+prova melhor que qualquer leitura de código:
+
+| Hook | Último resultado | Resposta |
+| --- | --- | --- |
+| `/api/public/hooks/embeddings` | 17/12 04:40 | `200` · `{"indexed":0,"skipped":12,"total":12}` |
+| `/api/public/hooks/indexnow` | 17/12 04:20 | `200` · `{"ok":true,"submitted":0,...}` |
+
+O `skipped:12` de 12 é o esperado: o reindex é incremental e nenhum produto teve
+o texto indexado alterado desde a última passada. Ou seja, a pendência que o §3.1
+registrava está realmente fechada — não só agendada.
+
+**Vercel: não consegui conferir.** `api.vercel.com` responde
+`forbidden / "Trying to access resource under scope \"juca1\". You must
+re-authenticate to this scope"`, com `saml: true`. É re-autenticação SAML do
+escopo, não permissão desta sessão. Fica em aberto a conferência de que toda
+variável que o código exige (`CRAWL_BASE_URL`, `EMBEDDINGS_HOOK_SECRET`,
+`INDEXNOW_HOOK_SECRET`, `PRODUCT_VIEW_SALT`, `SUPABASE_SERVICE_ROLE_KEY`,
+`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`) está configurada lá. As
+duas que dava para conferir pelo lado do banco estão certas: o `200` dos dois
+hooks acima só acontece com o segredo correspondente no lugar.
