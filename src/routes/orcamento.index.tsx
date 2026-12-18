@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z, type zt } from "@/lib/zod";
+import { leadPhoneSchema } from "@/lib/schemas";
 import { ArrowLeft, Send, Package, Trash2, ShieldAlert } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/orcamento/")({
 const customerSchema = z.object({
   name: z.string().trim().min(2, "Nome muito curto.").max(120, "Nome muito longo."),
   email: z.string().trim().email("Email inválido.").max(255),
-  phone: z.string().trim().max(30).optional().or(z.literal("")),
+  phone: leadPhoneSchema,
   message: z
     .string()
     .trim()
