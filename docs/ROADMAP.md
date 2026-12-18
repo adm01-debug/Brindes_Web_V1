@@ -844,7 +844,7 @@ rendido, agora de forma exaustiva em vez de amostral:
 
 As migrations `20261218030000`, `20261218040000`, `20261218050000`,
 `20261218060000`, `20261218070000` e `20261218080000` **ainda não foram aplicadas
-em produção**: o classificador de
-segurança da própria ferramenta barra `DROP CONSTRAINT`, e a aplicação precisa
-da autorização do dono. Até lá, as correções de banco estão versionadas mas não
-valendo em produção.
+em produção**: o classificador de segurança da própria ferramenta barra
+`DROP CONSTRAINT` e `DROP FUNCTION`, e a aplicação precisa da autorização do
+dono. Até lá, as correções de banco estão versionadas mas não valendo em
+produção.
