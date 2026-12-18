@@ -721,3 +721,83 @@ seção 12 (10–13/12) até hoje. Prova por conteúdo, ao vivo, não por nome:
 
 **Conclusão**: a varredura exaustiva da seção 12 segue válida e completa. Nada
 do que outro agente começou ficou perdido ou pela metade nesta janela.
+
+## 15. Varredura no código vivo — 18/12/2026
+
+A varredura da seção 14 olhou o **histórico do git** (branches, PRs, commits
+soltos) e não achou nada perdido. Esta aqui olhou o **código que está rodando**,
+procurando a outra classe de trabalho pela metade: a funcionalidade que outro
+agente construiu de verdade — tabela, coluna, policy, RPC, formulário — e que
+nunca chegou a funcionar porque faltou ligar a última ponta. Nada disso aparece
+no histórico: está tudo na `main`, parecendo pronto.
+
+Método: enumeração ao vivo dos 78 CHECKs de `public`, das policies de RLS e dos
+gatilhos, confrontados um a um contra todo caminho de escrita da interface
+(schema Zod do cliente **e** RPC do servidor), mais varredura por área atrás de
+botão morto e fluxo inacabado. 16 candidatos, triados por mim um a um.
+
+### O achado que invalida a seção 13
+
+Os seis CHECKs de `companies` (`logo_url`, `banner_url`, `website`, `facebook`,
+`instagram`, `linkedin`) nasceram com `[^\s]{3,500}` na regex. **O motor do
+Postgres limita a contagem de repetição a 255**, então `{3,500}` é regex
+inválida. Como os CHECKs entraram como `NOT VALID`, nada foi compilado na
+criação: a expressão só explodia no primeiro valor não-nulo, com SQLSTATE
+`2201B`. Resultado — as seis colunas eram **impossíveis de salvar** desde
+julho/2026.
+
+Provado ao vivo, com tudo revertido por exceção deliberada:
+
+| teste | resultado |
+| --- | --- |
+| `'abc' ~* '^[a-z]{1,255}$'` | `True` |
+| `'abc' ~* '^[a-z]{1,256}$'` | `ERROR 2201B invalid repetition count(s)` |
+| `UPDATE companies SET logo_url = …` (revertido) | `2201B` |
+| por coluna (revertido) | `logo_url, banner_url, website, facebook, instagram, linkedin = FALHA(2201B)`; `tagline, description = OK` |
+
+A seção 13 registrou essas colunas como "**Ligados** — nulos porque nenhuma
+empresa preencheu". Estava errado: **o lojista não conseguia preencher**. Toda a
+funcionalidade em volta já existia e estava morta — upload em `painel.perfil.tsx`,
+prévia com URL assinada, `empresa.$slug.tsx` servindo pelo proxy `/i/`, o card
+nas listagens, `og.empresa.$slug.ts` e a listagem do admin.
+
+> Lição que fica: coluna 100% nula **não prova** que ninguém preencheu. Pode
+> provar que ninguém consegue. Numa próxima varredura de coluna vazia, tentar a
+> escrita (em transação revertida) antes de concluir qualquer coisa.
+
+### Veredicto dos 16 candidatos
+
+| # | Achado | Estado | Onde |
+| --- | --- | --- | --- |
+| 1–6 | 6 CHECKs de `companies` com regex inválida | **Corrigido** | #120 |
+| 7 | `instagram` no cliente aceitava hífen e 100 caracteres; o CHECK do banco só `[A-Za-z0-9._]{1,50}` | **Corrigido** | #120 |
+| — | `submit_quote_cart` validava e-mail com teto 255; `leads_email_format_chk` exige 254 | **Corrigido** | #120 |
+| — | `start_conversation` não tinha teto para o corpo (o CHECK é 4000) | **Corrigido** | #120 |
+| — | `handle_new_user` abortava o cadastro com nome de empresa fora de 2–150 | **Corrigido** (passa a aparar) | #120 |
+| — | `customerSchema.phone` do carrinho era mais frouxo que `leads_phone_format_chk`; `submit_quote_cart` nem validava telefone | **Corrigido** | #119 |
+| 5 | Mensagem só com anexo era impossível: `messages.body` `NOT NULL` + CHECK inline tornavam inalcançável o ramo `body IS NULL` de `messages_body_or_attachment_chk`. O arquivo subia antes do INSERT e ficava órfão | **Corrigido** | #121 |
+| 12 | `on_message_insert` ignorava `buyer_muted`/`seller_muted`: silenciar não silenciava | **Corrigido** | #121 |
+| 8 | Listagem de empresas buscava `logo_url` pela RPC e desenhava ícone genérico | **Corrigido** | #122 |
+| 9 | Página do produto selecionava `logo_url` da empresa e nunca usava | **Corrigido** | #122 |
+| 13 | `conversations.product_id` gravado pela RPC e lido por nenhuma tela | **Corrigido** | #122 |
+| 14 | `product_questions` não tinha policy de SELECT para o autor: a pergunta sumia no envio | **Corrigido** | #122 |
+| 15 | Policy `"Asker deletes own pending"` sem tela — inutilizável, porque não havia como listar | **Corrigido** | #122 |
+| 16 | Policy `"Authors update own pending reviews"` sem tela de edição | **Corrigido** | #122 |
+| 11 | Nenhum fluxo de recuperação de senha: sem link, sem rota, sem `resetPasswordForEmail` | **Corrigido** | #122 |
+| 10 | Campos de especificação do produto (material, dimensões, cores, pedido mínimo, prazo) | **Descartado** — falso positivo: estão renderizados na página do produto, no comparador e na pré-visualização de moderação |
+
+### Guardas de regressão acrescentadas
+
+- `{m,n}` com `n > 255` em qualquer migration nova reprova o commit (a de 2026-07
+  fica excluída: migration aplicada não se edita, e os seis CHECKs dela já foram
+  derrubados e recriados).
+- Nenhuma migration posterior pode reintroduzir `NOT NULL` em `messages.body`.
+- O chat não pode voltar a enviar string vazia no lugar de `NULL`.
+
+### Pendência
+
+As migrations `20261218030000`, `20261218040000`, `20261218050000` e
+`20261218060000` **ainda não foram aplicadas em produção**: o classificador de
+segurança da própria ferramenta barra `DROP CONSTRAINT`, e a aplicação precisa
+da autorização do dono. Até lá, as correções de banco estão versionadas mas não
+valendo em produção.
