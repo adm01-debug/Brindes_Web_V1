@@ -106,7 +106,7 @@ BEGIN
   END IF;
   RETURN COALESCE(NEW, OLD);
 END;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.kits_cleanup_cover()
  RETURNS trigger
@@ -147,7 +147,7 @@ BEGIN
 
   RETURN COALESCE(NEW, OLD);
 END;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.messages_cleanup_attachment()
  RETURNS trigger
@@ -184,7 +184,7 @@ BEGIN
 
   RETURN OLD;
 END;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.product_images_delete_storage()
  RETURNS trigger
@@ -219,7 +219,7 @@ BEGIN
   END;
   RETURN OLD;
 END;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.storage_cleanup_worker(_limit integer DEFAULT 100)
  RETURNS integer
@@ -286,7 +286,7 @@ BEGIN
 
   RETURN v_processed;
 END;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.storage_purge_orphans(_bucket text DEFAULT 'product-images'::text, _limit integer DEFAULT 1000)
  RETURNS integer
@@ -402,4 +402,4 @@ BEGIN
 
   RETURN v_deleted;
 END;
-$function$
+$function$;
