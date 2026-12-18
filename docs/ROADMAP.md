@@ -848,3 +848,33 @@ em produção**: o classificador de segurança da própria ferramenta barra
 `DROP CONSTRAINT` e `DROP FUNCTION`, e a aplicação precisa da autorização do
 dono. Até lá, as correções de banco estão versionadas mas não valendo em
 produção.
+
+### Ordem de merge dos cinco PRs — conferida byte a byte
+
+As cinco branches não formam uma cadeia de ancestralidade (`git merge-base
+--is-ancestor` só confirma `#119 → #120`; as demais divergiram quando cada uma
+recebeu seu próprio commit de correção do passo Lint). Isso levanta a pergunta
+que importa: mesclar uma pode desfazer o trabalho de outra?
+
+Não pode. A conferência foi feita em três níveis:
+
+1. **Divergência é só acréscimo.** Em cada arquivo compartilhado, a versão de
+   `#122` contém a de `#121`, que contém a de `#120`, que contém a de `#119`,
+   mais linhas novas. `src/lib/schema-guards.test.ts` de `#120` para `#122`:
+   `153 insertions(+), 0 deletions(-)`. Nenhuma linha some em nenhum par.
+2. **Merge sequencial real, não inferido.** Numa branch local descartável
+   (`_simula_merge`, nunca empurrada), a partir de `origin/main`, as cinco
+   foram mescladas na ordem `#119 → #120 → #121 → #122 → #118`: **as cinco
+   limpas, zero conflito**. A árvore resultante é **idêntica byte a byte** à de
+   `#122` em `src/` e `supabase/` (`git diff --name-only` vazio), e carrega as
+   sete migrations `20261218020000` a `20261218080000`.
+3. **O estado combinado passa.** Sobre essa árvore mesclada: `tsc --noEmit`
+   limpo, `eslint .` com 0 erros (6 avisos `react-refresh` pré-existentes em
+   `components/ui`) e **597/597 testes em 41 arquivos**. A CI prova cada PR
+   isoladamente; isto prova o resultado de mesclar as cinco.
+
+> Consequência prática para quem vai clicar em mesclar: como `#122` é
+> superconjunto do conteúdo das outras três, mesclá-la sozinha já leva tudo para
+> a `main`. Mas o GitHub não vai fechar `#119`, `#120` e `#121` automaticamente
+> (não são ancestrais), e elas ficariam abertas sem nada a acrescentar. O
+> caminho limpo é mesclar na ordem acima.
