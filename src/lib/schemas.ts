@@ -148,14 +148,21 @@ export const priceTierSchema = z
 
 export type PriceTierInput = zt.infer<typeof priceTierSchema>;
 
-/** Rede social: aceita URL http(s) ou handle, como `socialUrl()` resolve. */
-const redeSocial = (label: string) =>
+/**
+ * Rede social: aceita URL http(s) ou handle, como `socialUrl()` resolve.
+ *
+ * `handle` espelha o CHECK da coluna. O do Instagram é mais apertado que o das
+ * outras (sem hífen, até 50 caracteres) porque é a regra do próprio Instagram;
+ * sem espelhar, `@empresa-brindes` passava na tela e só o banco recusava, com
+ * mensagem genérica.
+ */
+const redeSocial = (label: string, handle = /^@?[a-zA-Z0-9._-]{1,100}$/) =>
   z
     .string()
     .trim()
     .max(200, `${label}: endereço muito longo.`)
     .refine(
-      (v) => v === "" || isHttpUrl(v) || /^@?[a-zA-Z0-9._-]{1,100}$/.test(v),
+      (v) => v === "" || isHttpUrl(v) || handle.test(v),
       `${label}: informe o usuário (ex.: @empresa) ou a URL completa.`,
     )
     .nullable();
@@ -204,7 +211,7 @@ export const companySchema = z.object({
     .max(500, "Endereço muito longo.")
     .refine((v) => v === "" || isHttpUrl(v), "Informe uma URL começando com http:// ou https://")
     .nullable(),
-  instagram: redeSocial("Instagram"),
+  instagram: redeSocial("Instagram", /^@?[a-zA-Z0-9._]{1,50}$/),
   facebook: redeSocial("Facebook"),
   linkedin: redeSocial("LinkedIn"),
   cnpj: z
