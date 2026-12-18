@@ -1315,3 +1315,44 @@ describe("o CHECK de messages.body aceita o que o frontend realmente envia", () 
     }
   });
 });
+
+/**
+ * Guarda nascida do resgate do PR #54 (fechado sem merge): a coluna `customer_notes`, sua UI
+ * e o contrato entre `notes` e `customer_notes` chegaram à main, mas o CHECK de comprimento
+ * ficou só em produção, sem migration que o criasse. Um banco recriado nasceria sem o teto.
+ *
+ * O teto do banco e o `maxLength` do campo no drawer precisam ser o MESMO número: se o campo
+ * aceitar mais que o banco, o comprador recebe erro cru do Postgres ao salvar; se aceitar
+ * menos, o teto do banco vira letra morta.
+ */
+describe("o teto de customer_notes existe nas migrations e bate com a UI", () => {
+  it("alguma migration cria qci_customer_notes_len", () => {
+    expect(
+      /qci_customer_notes_len/i.test(SQL),
+      "a constraint existe em produção mas nenhuma migration a cria: um banco recriado " +
+        "(CI, restauração, preview) nasce sem o teto de caracteres.",
+    ).toBe(true);
+  });
+
+  it("o teto do banco é igual ao maxLength do campo no drawer", () => {
+    const naSql = [...SQL.matchAll(/length\(customer_notes\)\s*<=\s*(\d+)/gi)].map(([, n]) =>
+      Number(n),
+    );
+    expect(naSql.length, "teto de customer_notes não encontrado nas migrations").toBeGreaterThan(0);
+    const tetoBanco = naSql[naSql.length - 1];
+
+    const drawer = readFileSync(
+      join(import.meta.dirname, "..", "components", "quote-cart-drawer.tsx"),
+      "utf8",
+    );
+    const bloco = drawer.slice(drawer.indexOf("item.customer_notes"));
+    const naUi = bloco.match(/maxLength=\{(\d+)\}/);
+    expect(naUi, "maxLength não encontrado no campo de customer_notes do drawer").toBeTruthy();
+
+    expect(
+      Number(naUi![1]),
+      `banco aceita ${tetoBanco} caracteres e o campo aceita ${naUi![1]}. ` +
+        "Divergência vira erro cru do Postgres para o comprador ou teto inútil no banco.",
+    ).toBe(tetoBanco);
+  });
+});
