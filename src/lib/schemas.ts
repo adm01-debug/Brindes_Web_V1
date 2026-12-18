@@ -8,32 +8,36 @@ const trimmedString = (min: number, max: number, label: string) =>
     .min(min, `${label} deve ter no mínimo ${min} caracteres.`)
     .max(max, `${label} deve ter no máximo ${max} caracteres.`);
 
+/**
+ * Espelha o CHECK `leads_phone_format_chk` no banco (8–20 caracteres,
+ * `^[0-9+\-()\s]+$`), INCLUINDO o colapso de espaços que o trigger
+ * `leads_sanitize()` faz antes da validação. Sem espelhar, o formulário
+ * aceitava telefone que o banco recusa — e o visitante recebia um erro
+ * genérico, sem saber qual campo corrigir. Compartilhado por todo formulário
+ * que grava em `leads` (lead único e carrinho de orçamento multi-empresa).
+ */
+export const leadPhoneSchema = z
+  .union([
+    z.literal(""),
+    z
+      .string()
+      .transform((v) => v.trim().replace(/\s+/g, " "))
+      .refine(
+        (v) => /^[0-9+\-()\s]+$/.test(v),
+        "Telefone: use apenas números, espaços e os sinais + - ( ).",
+      )
+      .refine((v) => v.length >= 8, "Telefone muito curto (mínimo 8 caracteres).")
+      .refine((v) => v.length <= 20, "Telefone muito longo (máximo 20 caracteres)."),
+  ])
+  .optional();
+
 export const leadSchema = z.object({
   name: trimmedString(2, 120, "Nome"),
   // `leads_email_format_chk` recusa acima de 254. Com 255 aqui, um endereço de
   // exatamente 255 caracteres passava na tela e o banco devolvia só "Valor não
   // atende às regras de validação." — o visitante não sabia qual campo corrigir.
   email: z.string().trim().email("Email inválido.").max(254, "Email muito longo."),
-  /**
-   * Espelha o CHECK de `leads.phone` no banco, INCLUINDO o colapso de espaços
-   * que o trigger `leads_sanitize()` faz antes da validação. Sem espelhar, o
-   * formulário aceitava telefone que o banco recusa — e o visitante recebia um
-   * erro genérico, sem saber qual campo corrigir.
-   */
-  phone: z
-    .union([
-      z.literal(""),
-      z
-        .string()
-        .transform((v) => v.trim().replace(/\s+/g, " "))
-        .refine(
-          (v) => /^[0-9+\-()\s]+$/.test(v),
-          "Telefone: use apenas números, espaços e os sinais + - ( ).",
-        )
-        .refine((v) => v.length >= 8, "Telefone muito curto (mínimo 8 caracteres).")
-        .refine((v) => v.length <= 20, "Telefone muito longo (máximo 20 caracteres)."),
-    ])
-    .optional(),
+  phone: leadPhoneSchema,
   quantity: z
     .number()
     .int("Quantidade deve ser um número inteiro.")
