@@ -1002,3 +1002,47 @@ describe("capa do kit", () => {
     expect(admin).toMatch(/cover_url: f\.cover_url/);
   });
 });
+
+/**
+ * Contagem de repetição em regex de CHECK.
+ *
+ * Existe por causa de uma regressão real e cara: seis CHECKs de `companies`
+ * (logo_url, banner_url, website, facebook, instagram, linkedin) nasceram com
+ * `[^\s]{3,500}` na regex. O motor do Postgres limita a contagem de repetição a
+ * 255, então `{3,500}` é regex INVÁLIDA — mas, como os CHECKs entraram como
+ * NOT VALID, nada foi compilado na criação. A expressão só explodia no primeiro
+ * valor não-nulo, com SQLSTATE 2201B, e o resultado foi que as seis colunas
+ * ficaram impossíveis de salvar desde 2026-07: formulário de perfil, upload de
+ * logo/banner e imagem de OG, tudo pronto e morto, com as colunas nulas em 100%
+ * das linhas (e a auditoria anterior registrando isso como "ninguém preencheu").
+ *
+ * Esta guarda lê o SQL versionado e falha no commit que reintroduzir o padrão.
+ */
+describe("regex de migration não passa do teto de repetição do Postgres", () => {
+  // A migration de 2026-07 que criou o padrão continua no histórico (migration
+  // aplicada não se edita) — os seis CHECKs dela foram derrubados e recriados
+  // por `20261218030000_corrige_checks_regex_invalida_companies.sql`, então o
+  // estado final do banco está correto. A guarda vale para o que vier depois.
+  const HISTORICO_JA_CORRIGIDO = "20260716143036_fb181b91-ba33-48b4-b015-61879581e913.sql";
+
+  it("nenhum {m,n} com n acima de 255", () => {
+    const arquivos = readdirSync(DIR)
+      .filter((f) => f.endsWith(".sql") && f !== HISTORICO_JA_CORRIGIDO)
+      .sort();
+
+    const excedentes: string[] = [];
+    for (const arquivo of arquivos) {
+      // Sem os comentários: este repositório documenta o bug no cabeçalho da
+      // migration que o conserta, e citar `{3,500}` em comentário não é regex.
+      const sql = readFileSync(join(DIR, arquivo), "utf8").replace(/--[^\n]*/g, "");
+      for (const [trecho, , max] of sql.matchAll(/\{\s*(\d+)\s*,\s*(\d+)\s*\}/g)) {
+        if (Number(max) > 255) excedentes.push(`${arquivo}: ${trecho}`);
+      }
+    }
+
+    expect(
+      excedentes,
+      "Postgres recusa {m,n} com n > 255 (SQLSTATE 2201B). Use char_length() para o limite.",
+    ).toEqual([]);
+  });
+});
