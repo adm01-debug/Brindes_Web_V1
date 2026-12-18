@@ -684,3 +684,40 @@ neste dia (#103/#104, #105 e #109).
 | `product_questions.asker_user_id` | **Ligado** — `product-qa.tsx`. |
 | `conversations.buyer_archived_at`/`muted_until` e demais flags | **Ligadas** — `painel.mensagens.index.tsx`. |
 | `product_views.ip_hash` | **Ligado** — `hooks/product-view.ts` (chave da dedupe por visitante). |
+
+## 14. Reconferência de 18/12/2026 — zero trabalho novo descartado
+
+Nova varredura pedida explicitamente (achar trabalho parcial de outro agente
+que não devesse ter sido descartado), cobrindo o período desde a varredura da
+seção 12 (10–13/12) até hoje. Prova por conteúdo, ao vivo, não por nome:
+
+- **223 refs fora da `main`** no remoto (63 `autosave/branches/*` + 117
+  `pull/*/head` + 1 `arquivo/*` antigo + tags). Comparando o nome de cada
+  branch `autosave/*` contra o `head.ref` de **todas** as PRs já abertas
+  (117, todos os estados): só `tmp-test` não tem PR nenhuma — e já estava
+  arquivada por tag (`arquivo/20261212/tmp-test`) antes mesmo da varredura da
+  seção 12. As outras 62 são apenas snapshots automáticos de branches que já
+  passaram por PR.
+- **PRs fechadas sem merge: continuam sendo só #54 e #57** (as mesmas que a
+  seção 12 já tinha resolvido) — nenhuma nova apareceu desde 13/12. Reconferi
+  a #57 ao vivo, de novo, ponto a ponto: o `GRANT EXECUTE` de `has_role`
+  (para `anon`) e de `is_conversation_participant` que ela propôs está
+  **idêntico byte a byte** em `supabase/migrations/20261209150000_grants_helpers_em_policies.sql`
+  na `main`, e os grants correspondentes já existem ao vivo em produção
+  (`anon`/`authenticated`/`service_role` com `EXECUTE` nas duas funções); o
+  passo de CI que ela propôs (`supabase/setup-cli@v1` + `supabase start`)
+  está no `ci.yml` da `main`, com retry a mais do que a PR propunha. Nada da
+  #57 ficou de fora.
+- **0 PRs abertas** no momento desta reconferência (todas as que existiram
+  foram mescladas ou fechadas e reconciliadas).
+- **6 commits `unreachable`** (`git fsck --dangling`), todos de 10/12/2026:
+  tips das branches das PRs #56/#57 (apagadas ao fechar/mesclar), o stash de
+  `admin_gestao_papeis` já documentado como subconjunto da #53, e o merge de
+  validação local desta mesma sessão. Nenhum commit de 14 a 18/12 ficou
+  dangling — nada novo se perdeu nessa janela.
+- `git status`/`git stash list` desta sessão: nenhuma mudança local não
+  commitada; o único stash (`claude_juca07/...`) já está 100% duplicado na
+  `main` (ver seção 12, PR #54) e documentado como seguro de manter.
+
+**Conclusão**: a varredura exaustiva da seção 12 segue válida e completa. Nada
+do que outro agente começou ficou perdido ou pela metade nesta janela.
