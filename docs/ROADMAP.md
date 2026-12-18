@@ -734,7 +734,7 @@ no histórico: está tudo na `main`, parecendo pronto.
 Método: enumeração ao vivo dos 78 CHECKs de `public`, das policies de RLS e dos
 gatilhos, confrontados um a um contra todo caminho de escrita da interface
 (schema Zod do cliente **e** RPC do servidor), mais varredura por área atrás de
-botão morto e fluxo inacabado. 16 candidatos, triados por mim um a um.
+botão morto e fluxo inacabado. 16 candidatos na primeira rodada, mais 2 na segunda (abaixo), triados por mim um a um.
 
 ### O achado que invalida a seção 13
 
@@ -784,7 +784,26 @@ nas listagens, `og.empresa.$slug.ts` e a listagem do admin.
 | 15 | Policy `"Asker deletes own pending"` sem tela — inutilizável, porque não havia como listar | **Corrigido** | #122 |
 | 16 | Policy `"Authors update own pending reviews"` sem tela de edição | **Corrigido** | #122 |
 | 11 | Nenhum fluxo de recuperação de senha: sem link, sem rota, sem `resetPasswordForEmail` | **Corrigido** | #122 |
+| 17 | `lead_notes` tinha policy de UPDATE e a tela usava só INSERT e DELETE: corrigir uma nota exigia apagar e redigitar, perdendo a data | **Corrigido** | #122 |
+| 18 | `search_companies` aceita `_state` e `_city` e nenhuma tela passava: filtrar empresa por estado ou cidade existia só no banco | **Corrigido** | #122 |
 | 10 | Campos de especificação do produto (material, dimensões, cores, pedido mínimo, prazo) | **Descartado** — falso positivo: estão renderizados na página do produto, no comparador e na pré-visualização de moderação |
+
+### Segunda rodada — policies de escrita e parâmetros de RPC
+
+Depois de fechar os 16, varri de novo pelas duas dimensões que mais tinham
+rendido, agora de forma exaustiva em vez de amostral:
+
+- **28 policies de escrita** (INSERT/UPDATE/DELETE, fora as de admin) em todas
+  as tabelas de `public`, cada uma confrontada com o caminho real de escrita da
+  interface. Resultado: 27 têm tela; só `lead_notes | UPDATE` não tinha
+  (achado 17). As quatro que pareciam suspeitas foram conferidas uma a uma e
+  têm caminho: `leads | UPDATE` (patch de status em `painel.leads.tsx`),
+  `messages | UPDATE` (marca lido), `notifications | UPDATE`/`DELETE`
+  (`use-notifications.ts`).
+- **29 RPCs chamáveis** com parâmetro, comparando a assinatura do banco com o
+  que cada `.rpc()` do cliente de fato passa. `search_products` passa os 14
+  parâmetros. `search_companies` deixava `_state` e `_city` de fora
+  (achado 18). As demais conferem.
 
 ### Guardas de regressão acrescentadas
 
