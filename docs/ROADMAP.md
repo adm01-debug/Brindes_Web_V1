@@ -991,3 +991,39 @@ variável que o código exige (`CRAWL_BASE_URL`, `EMBEDDINGS_HOOK_SECRET`,
 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`) está configurada lá. As
 duas que dava para conferir pelo lado do banco estão certas: o `200` dos dois
 hooks acima só acontece com o segredo correspondente no lugar.
+
+### Vercel conferida pelo outro lado
+
+A API da Vercel está fechada por SAML, mas quase toda variável deixa rastro
+observável — ou no site servido, ou no banco. Conferido de fora:
+
+| Variável | Prova | Veredito |
+| --- | --- | --- |
+| `SUPABASE_URL` + chave de serviço | `/api/public/health` → `200` `{"db":"ok"}` | configurada |
+| `VITE_SUPABASE_URL` | `styrwgbaiexckidrmnha.supabase.co` no HTML servido | configurada |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` no HTML servido | configurada |
+| `CRAWL_BASE_URL` | `sitemap.xml` emite URL absoluta do domínio | configurada |
+| `EMBEDDINGS_HOOK_SECRET` | `net._http_response` → `200` | configurada |
+| `INDEXNOW_HOOK_SECRET` | `net._http_response` → `200` | configurada |
+| `PRODUCT_VIEW_SALT` | — | **indeterminada** |
+
+As duas rotas de escrita respondem: `POST` com corpo inválido devolve `400`
+`{"error":"invalid"}` em `hooks/product-view` e em `hooks/web-vitals`, o que
+prova que estão implantadas e chegam na validação (sondagem sem efeito
+colateral: nada é gravado).
+
+**`PRODUCT_VIEW_SALT` é o único ponto cego, e é o que mais importa.** `hashIp`
+cai num `FALLBACK_SALT` fixo quando a variável não existe, então o hook funciona
+igual e nada quebra — é por isso que não dá para inferir de fora. Mas o
+comentário da própria função diz o custo: sem salt secreto o hash é reversível
+por força bruta, porque o espaço de IPv4 cabe numa tabela pré-computada. E
+`product_views` é legível por admin **e por dono de empresa**. Vale conferir no
+painel da Vercel se a variável está lá.
+
+Investigado e descartado como falso alarme: as 3 linhas de `product_views` têm
+`ip_hash` nulo, o que à primeira vista sugeria salt ausente. São anteriores a
+12/12, quando o hook passou a mandar o hash; `product_views_dedupe` trata nulo
+de propósito ("sem `ip_hash` não há como identificar o visitante: a linha
+entra"). A última visualização é de 09/12, mas isso não prova nada sobre o hook
+— são 12 produtos e tráfego baixo. Não dava para provar o caminho de escrita ao
+vivo sem inventar uma visualização na contagem de produção, e não inventei.
