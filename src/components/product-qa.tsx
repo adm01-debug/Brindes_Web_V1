@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
-import { MessageSquare, CheckCircle2 } from "lucide-react";
+import { MessageSquare, CheckCircle2, Trash2 } from "lucide-react";
 
 interface Question {
   id: string;
@@ -63,6 +63,48 @@ export function ProductQA({ productId, companyId, productName }: Props) {
     },
   });
 
+  /*
+   * As perguntas do próprio usuário que ainda não foram publicadas.
+   *
+   * A listagem pública acima filtra `status = 'answered'`, então quem
+   * perguntava via a pergunta sumir no envio: nenhuma pista de que estava em
+   * moderação, nenhuma notícia de recusa. Pior, a policy "Asker deletes own
+   * pending" existe desde a criação da tabela mas era inutilizável, porque não
+   * havia como listar o que apagar. A policy de leitura que faltava entrou em
+   * `20261218060000`; esta consulta é o outro lado dela.
+   *
+   * Só os status não publicados: os respondidos já aparecem na lista pública,
+   * e repeti-los aqui duplicaria o mesmo conteúdo na mesma tela.
+   */
+  const { data: myPending = [] } = useQuery({
+    queryKey: ["product-qa-mine", productId, user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("product_questions")
+        .select("id, asker_name, question, answer, answered_at, created_at, status")
+        .eq("product_id", productId)
+        .eq("asker_user_id", user!.id)
+        .neq("status", "answered")
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      return (data ?? []) as Question[];
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("product_questions").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Pergunta removida.");
+      qc.invalidateQueries({ queryKey: ["product-qa-mine", productId] });
+    },
+    onError: (e) => toast.error(pgErrorMessage(e, "Erro ao remover pergunta.")),
+  });
+
   const askMutation = useMutation({
     mutationFn: async (question: string) => {
       if (!user) throw new Error("Faça login para perguntar.");
@@ -82,6 +124,7 @@ export function ProductQA({ productId, companyId, productName }: Props) {
       setAskError(null);
       toast.success("Pergunta enviada! Ela aparecerá após aprovação do vendedor.");
       qc.invalidateQueries({ queryKey: ["product-qa", productId] });
+      qc.invalidateQueries({ queryKey: ["product-qa-mine", productId] });
     },
     // `pgErrorMessage` traduz código do Postgres (42501 de RLS virava
     // "new row violates row-level security policy" na cara do visitante) e
@@ -157,6 +200,43 @@ export function ProductQA({ productId, companyId, productName }: Props) {
           )}
         </CardContent>
       </Card>
+
+      {myPending.length > 0 && (
+        <div className="mb-6">
+          <h3 className="mb-2 text-sm font-semibold">Suas perguntas</h3>
+          <ul className="space-y-2">
+            {myPending.map((q) => (
+              <li
+                key={q.id}
+                className="flex items-start justify-between gap-3 rounded-md border bg-muted/30 p-3"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm text-foreground">{q.question}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {q.status === "rejected" ? "Recusada pelo vendedor" : "Em moderação"} —{" "}
+                    {fmt(q.created_at)}
+                  </p>
+                </div>
+                {/* A policy "Asker deletes own pending" só cobre pendentes:
+                    o botão existe exatamente onde o banco permite. */}
+                {q.status === "pending" && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="shrink-0"
+                    onClick={() => {
+                      if (confirm("Remover esta pergunta?")) deleteMutation.mutate(q.id);
+                    }}
+                    disabled={deleteMutation.isPending}
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" /> Remover
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Carregando perguntas...</p>

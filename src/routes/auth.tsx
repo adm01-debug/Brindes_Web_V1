@@ -5,6 +5,12 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { safeInternalPath } from "@/lib/safe-redirect";
 import { signInWithGoogle } from "@/lib/google-oauth";
+import {
+  emailSchema,
+  evaluatePasswordStrength,
+  passwordSchema,
+  translateAuthError,
+} from "@/lib/auth-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,67 +46,14 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-const emailSchema = z.string().trim().email("E-mail inválido").max(255);
-const passwordSchema = z.string().min(8, "Mínimo de 8 caracteres").max(72);
-
-type PasswordStrength = {
-  score: 0 | 1 | 2 | 3 | 4;
-  label: string;
-  colorClass: string;
-  hints: string[];
-};
-
-function evaluatePasswordStrength(pwd: string): PasswordStrength {
-  const hints: string[] = [];
-  let raw = 0;
-  if (pwd.length >= 8) raw++;
-  else hints.push("pelo menos 8 caracteres");
-  if (pwd.length >= 12) raw++;
-  if (/[A-Z]/.test(pwd) && /[a-z]/.test(pwd)) raw++;
-  else hints.push("letras maiúsculas e minúsculas");
-  if (/\d/.test(pwd)) raw++;
-  else hints.push("um número");
-  if (/[^A-Za-z0-9]/.test(pwd)) raw++;
-  else hints.push("um símbolo");
-  const score = Math.min(raw, 4) as 0 | 1 | 2 | 3 | 4;
-  const labels = ["Muito fraca", "Fraca", "Razoável", "Boa", "Forte"];
-  const colors = [
-    "bg-destructive",
-    "bg-destructive",
-    "bg-amber-500",
-    "bg-emerald-500",
-    "bg-emerald-600",
-  ];
-  return { score, label: labels[score], colorClass: colors[score], hints };
-}
-
-function translateAuthError(message: string): string {
-  const m = message.toLowerCase();
-  if (
-    m.includes("pwned") ||
-    m.includes("compromised") ||
-    m.includes("leaked") ||
-    m.includes("haveibeenpwned")
-  )
-    return "Esta senha apareceu em vazamentos públicos conhecidos. Escolha uma senha diferente e exclusiva.";
-  if (m.includes("weak") || m.includes("password should"))
-    return "Senha muito fraca. Combine letras, números e símbolos.";
-  if (m.includes("invalid login") || m.includes("invalid credentials"))
-    return "E-mail ou senha incorretos.";
-  if (m.includes("already registered") || m.includes("user already"))
-    return "Este e-mail já está cadastrado. Faça login.";
-  if (m.includes("rate limit"))
-    return "Muitas tentativas. Aguarde alguns minutos e tente novamente.";
-  if (m.includes("email not confirmed")) return "Confirme seu e-mail antes de entrar.";
-  return message;
-}
-
 function AuthPage() {
   const { mode, next } = useSearch({ from: "/auth" });
   const navigate = useNavigate();
   const goNext = () => navigate({ to: safeInternalPath(next) as "/painel" });
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [recovering, setRecovering] = useState(false);
+  const [recoveryLoading, setRecoveryLoading] = useState(false);
   const [signupPassword, setSignupPassword] = useState("");
   const strength = evaluatePasswordStrength(signupPassword);
 
@@ -146,6 +99,27 @@ function AuthPage() {
     if (error) return toast.error(translateAuthError(error.message));
     toast.success("Cadastro criado! Você já está no ar.");
     goNext();
+  };
+
+  const handleRecovery = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const email = emailSchema.safeParse(form.get("email"));
+    if (!email.success) return toast.error(email.error.issues[0].message);
+
+    setRecoveryLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.data, {
+      redirectTo: `${window.location.origin}/redefinir-senha`,
+    });
+    setRecoveryLoading(false);
+    if (error) return toast.error(translateAuthError(error.message));
+    /*
+     * Mensagem deliberadamente igual exista ou não a conta: dizer "e-mail não
+     * encontrado" transformaria a tela num verificador de cadastro (enumeração
+     * de usuários). O GoTrue já responde 200 nos dois casos.
+     */
+    toast.success("Se houver conta com esse e-mail, o link de redefinição já está a caminho.");
+    setRecovering(false);
   };
 
   const handleGoogle = async () => {
@@ -212,7 +186,20 @@ function AuthPage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="signin-password">Senha</Label>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <Label htmlFor="signin-password">Senha</Label>
+                      {/* Não havia nenhuma saída para quem esquecia a senha:
+                          nem link, nem rota, nem chamada a
+                          `resetPasswordForEmail`. A única alternativa era
+                          criar outra conta. */}
+                      <button
+                        type="button"
+                        className="text-xs text-muted-foreground underline-offset-2 hover:text-primary hover:underline"
+                        onClick={() => setRecovering((v) => !v)}
+                      >
+                        Esqueci minha senha
+                      </button>
+                    </div>
                     <Input
                       id="signin-password"
                       name="password"
@@ -226,6 +213,38 @@ function AuthPage() {
                     Entrar
                   </Button>
                 </form>
+
+                {recovering && (
+                  <form
+                    onSubmit={handleRecovery}
+                    className="space-y-2 rounded-md border bg-muted/30 p-3"
+                  >
+                    <Label htmlFor="recovery-email" className="text-sm">
+                      Enviar link de redefinição para
+                    </Label>
+                    <Input
+                      id="recovery-email"
+                      name="email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      placeholder="seu@email.com"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Você receberá um e-mail com um link para cadastrar uma nova senha. O link vale
+                      por uma hora e só pode ser usado uma vez.
+                    </p>
+                    <Button
+                      type="submit"
+                      variant="secondary"
+                      className="w-full"
+                      disabled={recoveryLoading}
+                    >
+                      {recoveryLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      Enviar link
+                    </Button>
+                  </form>
+                )}
               </TabsContent>
 
               <TabsContent value="signup" className="mt-4 space-y-4">

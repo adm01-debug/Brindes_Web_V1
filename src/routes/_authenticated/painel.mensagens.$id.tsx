@@ -17,6 +17,7 @@ import {
   Reply,
   Search,
   Send,
+  Package,
   SmilePlus,
   X,
 } from "lucide-react";
@@ -58,6 +59,15 @@ type Conversation = {
   subject: string | null;
   buyer_id: string;
   company: { id: string; name: string; slug: string; owner_id: string } | null;
+  /*
+   * `conversations.product_id` é gravado pela RPC `start_conversation` desde
+   * sempre (o botão "Conversar com o vendedor" vive na página do produto e
+   * passa o id), mas nenhuma tela chegava a lê-lo: o vendedor recebia um
+   * "Olá, tenho interesse" sem a menor pista de qual produto. Junção à
+   * esquerda de propósito — a conversa pode não ter produto (contato geral
+   * pela página da empresa) e o produto pode ter sido despublicado depois.
+   */
+  product: { id: string; name: string } | null;
 };
 
 function MessageThreadPage() {
@@ -93,7 +103,9 @@ function MessageThreadPage() {
     queryFn: async (): Promise<Conversation | null> => {
       const { data, error } = await supabase
         .from("conversations")
-        .select("id, subject, buyer_id, company:companies!inner(id, name, slug, owner_id)")
+        .select(
+          "id, subject, buyer_id, company:companies!inner(id, name, slug, owner_id), product:products(id, name)",
+        )
         .eq("id", id)
         .maybeSingle();
       if (error) throw error;
@@ -307,7 +319,11 @@ function MessageThreadPage() {
     const payload = {
       conversation_id: id,
       sender_id: me,
-      body: trimmed.length > 0 ? trimmed : "",
+      // NULL, não "": `messages_body_check` exige 1..4000 caracteres quando
+      // há corpo, e `messages_body_or_attachment_chk` só aceita corpo ausente
+      // se existir anexo. String vazia viola o primeiro e inviabilizava toda
+      // mensagem só-com-anexo (o arquivo já subia e ficava órfão no bucket).
+      body: trimmed.length > 0 ? trimmed : null,
       reply_to_id: replyTo?.id ?? null,
       ...(attachment ?? {}),
     };
@@ -354,6 +370,16 @@ function MessageThreadPage() {
           <div className="truncate font-semibold">{conv?.company?.name ?? "Conversa"}</div>
           {conv?.subject && (
             <div className="truncate text-xs text-muted-foreground">{conv.subject}</div>
+          )}
+          {conv?.product && (
+            <Link
+              to="/produto/$id"
+              params={{ id: conv.product.id }}
+              className="flex items-center gap-1 truncate text-xs text-primary hover:underline"
+            >
+              <Package className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">Sobre: {conv.product.name}</span>
+            </Link>
           )}
         </div>
         <Button

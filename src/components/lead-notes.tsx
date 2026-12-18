@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { pgErrorMessage } from "@/lib/pg-errors";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { MessageSquare, Trash2, Loader2 } from "lucide-react";
+import { MessageSquare, Trash2, Loader2, Pencil } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
@@ -53,6 +53,32 @@ export function LeadNotes({
       setDraft("");
       queryClient.invalidateQueries({ queryKey: ["lead-notes", leadId] });
       toast.success("Nota adicionada");
+    },
+    onError: (e) => toast.error(pgErrorMessage(e)),
+  });
+
+  /*
+   * Edição da própria nota.
+   *
+   * A policy "Author can update own note" existe desde que a tabela nasceu, ao
+   * lado das de inserir e apagar, mas a tela só usava duas das três: corrigir
+   * um erro de digitação no histórico do lead exigia apagar e redigitar, o que
+   * perde a data do registro — justamente o que uma nota de follow-up serve
+   * para guardar.
+   */
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState("");
+
+  const updateNote = useMutation({
+    mutationFn: async ({ id, body }: { id: string; body: string }) => {
+      const { error } = await supabase.from("lead_notes").update({ body }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setEditingId(null);
+      setEditDraft("");
+      queryClient.invalidateQueries({ queryKey: ["lead-notes", leadId] });
+      toast.success("Nota atualizada");
     },
     onError: (e) => toast.error(pgErrorMessage(e)),
   });
@@ -118,20 +144,73 @@ export function LeadNotes({
           <ul className="space-y-2">
             {notes.map((n) => (
               <li key={n.id} className="rounded-md border bg-muted/30 p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="whitespace-pre-line text-sm">{n.body}</p>
-                  {n.author_user_id === currentUserId && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6 text-muted-foreground hover:text-destructive"
-                      onClick={() => deleteNote.mutate(n.id)}
-                      aria-label="Excluir nota"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
-                  )}
-                </div>
+                {editingId === n.id ? (
+                  <div className="space-y-2">
+                    <Textarea
+                      value={editDraft}
+                      onChange={(e) => setEditDraft(e.target.value)}
+                      rows={3}
+                      maxLength={4000}
+                      className="resize-none text-sm"
+                      aria-label="Editar nota"
+                    />
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground">{editDraft.length}/4000</span>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setEditingId(null);
+                            setEditDraft("");
+                          }}
+                          disabled={updateNote.isPending}
+                        >
+                          Cancelar
+                        </Button>
+                        <Button
+                          size="sm"
+                          disabled={!editDraft.trim() || updateNote.isPending}
+                          onClick={() => updateNote.mutate({ id: n.id, body: editDraft.trim() })}
+                        >
+                          {updateNote.isPending && (
+                            <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+                          )}
+                          Salvar
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="whitespace-pre-line text-sm">{n.body}</p>
+                    {n.author_user_id === currentUserId && (
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 text-muted-foreground hover:text-foreground"
+                          onClick={() => {
+                            setEditingId(n.id);
+                            setEditDraft(n.body);
+                          }}
+                          aria-label="Editar nota"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                          onClick={() => deleteNote.mutate(n.id)}
+                          aria-label="Excluir nota"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
                 <p className="mt-1 text-[11px] text-muted-foreground">
                   {formatDistanceToNow(new Date(n.created_at), { addSuffix: true, locale: ptBR })}
                 </p>

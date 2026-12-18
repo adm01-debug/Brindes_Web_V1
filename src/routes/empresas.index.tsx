@@ -2,6 +2,15 @@ import { SITE_URL } from "@/lib/site-url";
 import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "@/lib/zod";
+import { UFS, ufSchema } from "@/lib/ufs";
+import { FilterChip } from "@/components/filter-chip";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,7 +18,8 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Building2, ChevronLeft, ChevronRight, MapPin, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, Search } from "lucide-react";
+import { CompanyLogo } from "@/components/company-logo";
 import { PlanBadge } from "@/components/plan-badge";
 import { CompanyCardSkeleton } from "@/components/product-card-skeleton";
 import { useEffect, useState } from "react";
@@ -36,14 +46,19 @@ const EMPRESAS_URL = `${SITE_URL}/empresas`;
  */
 const PAGE_SIZE = 24;
 
-const companiesQO = (q: string, page: number) =>
+const companiesQO = (q: string, page: number, uf: string, cidade: string) =>
   queryOptions({
-    queryKey: ["companies", q, page],
+    queryKey: ["companies", q, page, uf, cidade],
     staleTime: 60_000,
     placeholderData: keepPreviousData,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("search_companies", {
         _q: q || null,
+        // `_state` e `_city` existiam na RPC desde sempre e nenhuma tela
+        // passava: filtrar empresa por estado ou cidade estava pronto no banco
+        // e não existia na interface, mesmo com cada card exibindo a cidade.
+        _state: uf || null,
+        _city: cidade || null,
         _sort: "plan",
         _page: page,
         _page_size: PAGE_SIZE,
@@ -60,12 +75,22 @@ const companiesQO = (q: string, page: number) =>
   });
 
 export const Route = createFileRoute("/empresas/")({
-  validateSearch: z.object({ page: z.coerce.number().int().min(1).optional() }),
-  loaderDeps: ({ search }) => ({ page: search.page ?? 1 }),
+  validateSearch: z.object({
+    page: z.coerce.number().int().min(1).optional(),
+    // Na URL para que o filtro seja compartilhável e chegue ao SSR: a lista
+    // é pré-carregada no servidor, e estado em `useState` não chegaria lá.
+    uf: ufSchema.optional(),
+    cidade: z.string().trim().max(120).optional(),
+  }),
+  loaderDeps: ({ search }) => ({
+    page: search.page ?? 1,
+    uf: search.uf ?? "",
+    cidade: search.cidade ?? "",
+  }),
   // Pré-carrega no servidor: o HTML já sai com a lista de empresas, e uma falha
   // de banco vira erro de rota (503) em vez de lista vazia com 200.
   loader: async ({ context, deps }) => {
-    await context.queryClient.ensureQueryData(companiesQO("", deps.page));
+    await context.queryClient.ensureQueryData(companiesQO("", deps.page, deps.uf, deps.cidade));
   },
   head: () => ({
     meta: [
@@ -109,7 +134,7 @@ export const Route = createFileRoute("/empresas/")({
 });
 
 function CompaniesPage() {
-  const { page = 1 } = Route.useSearch();
+  const { page = 1, uf = "", cidade = "" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [q, setQ] = useState("");
   // Debounce: antes cada tecla disparava uma consulta. 300 ms é o suficiente
@@ -123,10 +148,24 @@ function CompaniesPage() {
   // Buscar volta para a primeira página: a página 3 do resultado anterior
   // provavelmente não existe no novo.
   useEffect(() => {
-    if (termo !== "" && page !== 1) navigate({ search: { page: undefined } });
+    if (termo !== "" && page !== 1)
+      // Atualizador funcional: `{ page: undefined }` substituiria o search
+      // inteiro e apagaria os filtros de estado e cidade.
+      navigate({ search: (atual) => ({ ...atual, page: undefined }) });
   }, [termo, page, navigate]);
 
-  const { data, isFetching, isError, error } = useQuery(companiesQO(termo, page));
+  const aplicaCidade = (valor: string) => {
+    const limpo = valor.trim().slice(0, 120);
+    if (limpo === cidade) return;
+    navigate({
+      search: (atual) => ({ ...atual, cidade: limpo || undefined, page: undefined }),
+    });
+  };
+
+  const limpa = (campo: "uf" | "cidade") =>
+    navigate({ search: (atual) => ({ ...atual, [campo]: undefined, page: undefined }) });
+
+  const { data, isFetching, isError, error } = useQuery(companiesQO(termo, page, uf, cidade));
   const companies = data?.items;
   const total = data?.total ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -156,15 +195,66 @@ function CompaniesPage() {
               </>
             )}
           </p>
-          <div className="relative mt-6 max-w-md">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="relative sm:col-span-2">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Buscar por nome..."
+                className="pl-9"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+            </div>
+            <Select
+              value={uf || "all"}
+              onValueChange={(v) =>
+                navigate({
+                  search: (atual) => ({
+                    ...atual,
+                    uf: v === "all" ? undefined : v,
+                    // Filtrar volta para a primeira página: a página 3 do
+                    // resultado anterior provavelmente não existe no novo.
+                    page: undefined,
+                  }),
+                })
+              }
+            >
+              <SelectTrigger aria-label="Filtrar empresas por estado (UF)">
+                <SelectValue placeholder="Estado (UF)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os estados</SelectItem>
+                {UFS.map((sigla) => (
+                  <SelectItem key={sigla} value={sigla}>
+                    {sigla}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Input
-              placeholder="Buscar por nome..."
-              className="pl-9"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
+              placeholder="Cidade"
+              defaultValue={cidade}
+              maxLength={120}
+              aria-label="Filtrar empresas por cidade"
+              // Aplica no Enter ou ao sair do campo, não a cada tecla: cada
+              // mudança aqui reescreve a URL e refaz a consulta.
+              onBlur={(e) => aplicaCidade(e.currentTarget.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  aplicaCidade(e.currentTarget.value);
+                }
+              }}
             />
           </div>
+
+          {(uf || cidade) && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-muted-foreground">Filtros:</span>
+              {uf && <FilterChip label={`Estado: ${uf}`} onClear={() => limpa("uf")} />}
+              {cidade && <FilterChip label={`Cidade: ${cidade}`} onClear={() => limpa("cidade")} />}
+            </div>
+          )}
 
           <div
             className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
@@ -179,9 +269,10 @@ function CompaniesPage() {
                 <Card className="h-full transition-all hover:border-primary/50 hover:shadow-md">
                   <CardContent className="p-5">
                     <div className="flex items-start gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                        <Building2 className="h-6 w-6" />
-                      </div>
+                      {/* O logotipo vem da própria RPC (`search_companies`
+                          devolve `logo_url`); antes a coluna era buscada e
+                          descartada, e todo card mostrava o mesmo ícone. */}
+                      <CompanyLogo path={c.logo_url} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <h3 className="truncate font-semibold">{c.name}</h3>

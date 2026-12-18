@@ -28,7 +28,13 @@ export const Route = createFileRoute("/_authenticated/painel/leads")({
   component: LeadsPage,
 });
 
-type LeadStatus = "new" | "contacted" | "won" | "lost";
+/*
+ * `archived` existe no banco desde 16/07/2026 (`leads_status_chk`), mas a
+ * constraint antiga `leads_status_check` nunca foi derrubada e as duas
+ * valiam em conjunto, então arquivar era impossível e o estado nunca
+ * chegou à tela. `20261218070000` derruba a antiga.
+ */
+type LeadStatus = "new" | "contacted" | "won" | "lost" | "archived";
 type LeadKind = "quote" | "sample";
 
 type LeadRow = {
@@ -60,7 +66,30 @@ const STATUS_META: Record<LeadStatus, { label: string; className: string }> = {
     className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
   },
   lost: { label: "Perdido", className: "bg-muted text-muted-foreground border-border" },
+  archived: {
+    label: "Arquivado",
+    className: "bg-muted/60 text-muted-foreground border-dashed border-border",
+  },
 };
+
+/*
+ * Nunca indexe STATUS_META direto. `leads.status` vem do banco, e o banco
+ * aceita o que a constraint permitir: `leads_status_chk` já aceita cinco
+ * valores, e um sexto entra por migration sem passar por esta tela. Sem
+ * fallback, um status desconhecido vira `undefined.className`, e como o
+ * router define `defaultErrorComponent` sem errorComponent por rota, a
+ * página inteira de leads é trocada pela tela de erro. Foi exatamente o que
+ * `20261218070000` revelou ao liberar `archived`: o banco passou a aceitar
+ * um estado que o frontend publicado não sabia desenhar.
+ */
+function statusMeta(status: string): { label: string; className: string } {
+  return (
+    STATUS_META[status as LeadStatus] ?? {
+      label: status,
+      className: "bg-muted text-muted-foreground border-border",
+    }
+  );
+}
 
 const KIND_META: Record<LeadKind, { label: string; className: string }> = {
   quote: {
@@ -158,17 +187,21 @@ function LeadsPage() {
 
   const filtered = useMemo(() => {
     if (!data) return [];
+    // Arquivado sai da visão padrão — senão arquivar não serviria para nada.
+    // Continua acessível pelo próprio filtro "Arquivados", como no painel de
+    // mensagens, que já trata conversa arquivada assim.
+    const base = statusFilter === "all" ? data.filter((l) => l.status !== "archived") : data;
     const q = search.trim().toLowerCase();
-    if (!q) return data;
-    return data.filter((l) =>
+    if (!q) return base;
+    return base.filter((l) =>
       [l.name, l.email, l.phone ?? "", l.message, l.product?.name ?? ""].some((f) =>
         f.toLowerCase().includes(q),
       ),
     );
-  }, [data, search]);
+  }, [data, search, statusFilter]);
 
   const counts = useMemo(() => {
-    const c = { total: data?.length ?? 0, new: 0, contacted: 0, won: 0, lost: 0 };
+    const c = { total: data?.length ?? 0, new: 0, contacted: 0, won: 0, lost: 0, archived: 0 };
     data?.forEach((l) => {
       c[l.status] += 1;
     });
@@ -193,7 +226,7 @@ function LeadsPage() {
         l.phone ?? "",
         l.quantity ?? "",
         l.product?.name ?? "",
-        STATUS_META[l.status].label,
+        statusMeta(l.status).label,
         l.message.replace(/\s+/g, " ").trim(),
       ]
         .map(escape)
@@ -250,6 +283,7 @@ function LeadsPage() {
               <SelectItem value="contacted">Em contato ({counts.contacted})</SelectItem>
               <SelectItem value="won">Ganhos ({counts.won})</SelectItem>
               <SelectItem value="lost">Perdidos ({counts.lost})</SelectItem>
+              <SelectItem value="archived">Arquivados ({counts.archived})</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -286,7 +320,7 @@ function LeadsPage() {
 
       <div className="space-y-3">
         {filtered.map((lead) => {
-          const meta = STATUS_META[lead.status];
+          const meta = statusMeta(lead.status);
           const isUnread = !lead.read_at;
           return (
             <Card key={lead.id} className={isUnread ? "border-primary/40 shadow-sm" : ""}>
@@ -330,6 +364,7 @@ function LeadsPage() {
                       <SelectItem value="contacted">Em contato</SelectItem>
                       <SelectItem value="won">Ganho</SelectItem>
                       <SelectItem value="lost">Perdido</SelectItem>
+                      <SelectItem value="archived">Arquivado</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

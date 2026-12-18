@@ -8,32 +8,36 @@ const trimmedString = (min: number, max: number, label: string) =>
     .min(min, `${label} deve ter no mínimo ${min} caracteres.`)
     .max(max, `${label} deve ter no máximo ${max} caracteres.`);
 
+/**
+ * Espelha o CHECK `leads_phone_format_chk` no banco (8–20 caracteres,
+ * `^[0-9+\-()\s]+$`), INCLUINDO o colapso de espaços que o trigger
+ * `leads_sanitize()` faz antes da validação. Sem espelhar, o formulário
+ * aceitava telefone que o banco recusa — e o visitante recebia um erro
+ * genérico, sem saber qual campo corrigir. Compartilhado por todo formulário
+ * que grava em `leads` (lead único e carrinho de orçamento multi-empresa).
+ */
+export const leadPhoneSchema = z
+  .union([
+    z.literal(""),
+    z
+      .string()
+      .transform((v) => v.trim().replace(/\s+/g, " "))
+      .refine(
+        (v) => /^[0-9+\-()\s]+$/.test(v),
+        "Telefone: use apenas números, espaços e os sinais + - ( ).",
+      )
+      .refine((v) => v.length >= 8, "Telefone muito curto (mínimo 8 caracteres).")
+      .refine((v) => v.length <= 20, "Telefone muito longo (máximo 20 caracteres)."),
+  ])
+  .optional();
+
 export const leadSchema = z.object({
   name: trimmedString(2, 120, "Nome"),
   // `leads_email_format_chk` recusa acima de 254. Com 255 aqui, um endereço de
   // exatamente 255 caracteres passava na tela e o banco devolvia só "Valor não
   // atende às regras de validação." — o visitante não sabia qual campo corrigir.
   email: z.string().trim().email("Email inválido.").max(254, "Email muito longo."),
-  /**
-   * Espelha o CHECK de `leads.phone` no banco, INCLUINDO o colapso de espaços
-   * que o trigger `leads_sanitize()` faz antes da validação. Sem espelhar, o
-   * formulário aceitava telefone que o banco recusa — e o visitante recebia um
-   * erro genérico, sem saber qual campo corrigir.
-   */
-  phone: z
-    .union([
-      z.literal(""),
-      z
-        .string()
-        .transform((v) => v.trim().replace(/\s+/g, " "))
-        .refine(
-          (v) => /^[0-9+\-()\s]+$/.test(v),
-          "Telefone: use apenas números, espaços e os sinais + - ( ).",
-        )
-        .refine((v) => v.length >= 8, "Telefone muito curto (mínimo 8 caracteres).")
-        .refine((v) => v.length <= 20, "Telefone muito longo (máximo 20 caracteres)."),
-    ])
-    .optional(),
+  phone: leadPhoneSchema,
   quantity: z
     .number()
     .int("Quantidade deve ser um número inteiro.")
@@ -144,15 +148,53 @@ export const priceTierSchema = z
 
 export type PriceTierInput = zt.infer<typeof priceTierSchema>;
 
-/** Rede social: aceita URL http(s) ou handle, como `socialUrl()` resolve. */
-const redeSocial = (label: string) =>
+/**
+ * Rede social: aceita URL http(s) ou handle, como `socialUrl()` resolve.
+ *
+ * `handle` espelha o CHECK da coluna. O do Instagram é mais apertado que o das
+ * outras (sem hífen, até 50 caracteres) porque é a regra do próprio Instagram;
+ * sem espelhar, `@empresa-brindes` passava na tela e só o banco recusava, com
+ * mensagem genérica.
+ */
+/*
+ * Espelha os CHECKs de URL de `companies`. Eles julgam o texto LITERAL que
+ * será gravado, não a URL normalizada:
+ *
+ *   companies_website_url   -> len 3..500, `website !~ '\s'`, `website ~* '^https?://'`
+ *   companies_instagram_fmt -> len 1..500, sem espaço, `^https?://` OU `^@?[A-Za-z0-9._]{1,50}$`
+ *   companies_facebook_fmt  -> idem, handle `^@?[A-Za-z0-9._-]{1,100}$`
+ *   companies_linkedin_fmt  -> idem facebook
+ *
+ * `isHttpUrl` sozinho NÃO espelha isso: ele julga pelo construtor `URL`, que
+ * normaliza antes de julgar. Medido nesta versão do Chrome:
+ *
+ *     isHttpUrl("https:/exemplo.com.br")   -> true,  CHECK recusa
+ *     isHttpUrl("https:exemplo.com.br")    -> true,  CHECK recusa
+ *     isHttpUrl("https://exemplo.com/a b") -> true,  CHECK recusa
+ *
+ * O que o `.update()` grava é o texto cru, então o CHECK recusa depois de a
+ * tela ter aprovado. E como o painel envia as 13 colunas num único update, o
+ * perfil INTEIRO morre com 23514 e `pgErrorMessage` só sabe dizer "Valor não
+ * atende às regras de validação." — o dono não descobre qual campo errou.
+ *
+ * `type="url"` no input não salva: o Chrome não canonicaliza o valor do campo,
+ * e o formulário não usa `pattern` nem desliga a validação nativa.
+ */
+const SEM_ESPACO = /^\S*$/;
+const PREFIXO_HTTP = /^https?:\/\//i;
+
+/** `true` quando o texto CRU passa nos CHECKs de URL do banco. */
+const urlComoOBancoExige = (v: string) =>
+  SEM_ESPACO.test(v) && PREFIXO_HTTP.test(v) && isHttpUrl(v);
+
+const redeSocial = (label: string, handle = /^@?[a-zA-Z0-9._-]{1,100}$/) =>
   z
     .string()
     .trim()
     .max(200, `${label}: endereço muito longo.`)
     .refine(
-      (v) => v === "" || isHttpUrl(v) || /^@?[a-zA-Z0-9._-]{1,100}$/.test(v),
-      `${label}: informe o usuário (ex.: @empresa) ou a URL completa.`,
+      (v) => v === "" || urlComoOBancoExige(v) || handle.test(v),
+      `${label}: informe o usuário (ex.: @empresa) ou a URL completa começando com http:// ou https://, sem espaços.`,
     )
     .nullable();
 
@@ -198,9 +240,12 @@ export const companySchema = z.object({
     .string()
     .trim()
     .max(500, "Endereço muito longo.")
-    .refine((v) => v === "" || isHttpUrl(v), "Informe uma URL começando com http:// ou https://")
+    .refine(
+      (v) => v === "" || urlComoOBancoExige(v),
+      "Informe uma URL completa começando com http:// ou https://, sem espaços.",
+    )
     .nullable(),
-  instagram: redeSocial("Instagram"),
+  instagram: redeSocial("Instagram", /^@?[a-zA-Z0-9._]{1,50}$/),
   facebook: redeSocial("Facebook"),
   linkedin: redeSocial("LinkedIn"),
   cnpj: z

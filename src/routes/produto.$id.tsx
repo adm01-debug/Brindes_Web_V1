@@ -10,10 +10,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { mediaUrl, formatBRL } from "@/lib/portal";
+import { CompanyLogo } from "@/components/company-logo";
 
 import {
   MessageCircle,
-  Building2,
   Package,
   ChevronLeft,
   Ruler,
@@ -484,7 +484,13 @@ function ProductPage() {
                 params={{ slug: product.company!.slug }}
                 className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"
               >
-                <Building2 className="h-4 w-4" />
+                {/* `logo_url` já vinha no select da empresa e era descartado:
+                    o link mostrava sempre o ícone genérico. */}
+                <CompanyLogo
+                  path={product.company!.logo_url}
+                  boxClassName="h-6 w-6 rounded"
+                  className="h-3.5 w-3.5"
+                />
                 {product.company!.name}
               </Link>
               <div className="mt-2 flex items-start justify-between gap-3">

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Star, MessageSquare, Trash2, Loader2 } from "lucide-react";
+import { Star, MessageSquare, Trash2, Loader2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "@/lib/zod";
 
@@ -217,6 +217,48 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
     },
   });
 
+  /*
+   * Edição da própria avaliação enquanto ela está em moderação.
+   *
+   * A policy "Authors update own pending reviews" existe desde que a tabela
+   * nasceu (`auth.uid() = author_id AND status = 'pending'` nas duas pontas),
+   * mas nunca houve tela: corrigir um erro de digitação ou mudar a nota só era
+   * possível removendo e reenviando, o que perde a data de envio e joga a
+   * avaliação para o fim da fila de moderação. Agora o botão existe e usa
+   * exatamente o que a policy permite — por isso aparece só com `pending`.
+   */
+  const [editing, setEditing] = useState(false);
+
+  const updateMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const parsed = reviewSchema.parse({ rating, title: title || undefined, comment });
+      const { error } = await supabase
+        .from("company_reviews")
+        .update({
+          rating: parsed.rating,
+          title: parsed.title ?? null,
+          comment: parsed.comment,
+        })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Avaliação atualizada. Continua em moderação.");
+      setReviewError(null);
+      setEditing(false);
+      qc.invalidateQueries({ queryKey: ["company-reviews", companyId] });
+    },
+    onError: (e: unknown) => {
+      const msg =
+        e instanceof z.ZodError ? (e.issues[0]?.message ?? "Dados inválidos") : pgErrorMessage(e);
+      setReviewError({
+        campo: e instanceof z.ZodError && e.issues[0]?.path[0] === "rating" ? "rating" : "comment",
+        mensagem: msg,
+      });
+      toast.error(msg);
+    },
+  });
+
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("company_reviews").delete().eq("id", id);
@@ -264,7 +306,7 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
                 </Link>
               </Button>
             </div>
-          ) : myReview ? (
+          ) : myReview && !editing ? (
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -285,16 +327,33 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
                         : "Em moderação"}
                   </Badge>
                 </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    if (confirm("Remover sua avaliação?")) deleteMutation.mutate(myReview.id);
-                  }}
-                  disabled={deleteMutation.isPending}
-                >
-                  <Trash2 className="mr-2 h-4 w-4" /> Remover
-                </Button>
+                <div className="flex shrink-0 items-center gap-1">
+                  {myReview.status === "pending" && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setRating(myReview.rating);
+                        setTitle(myReview.title ?? "");
+                        setComment(myReview.comment);
+                        setReviewError(null);
+                        setEditing(true);
+                      }}
+                    >
+                      <Pencil className="mr-2 h-4 w-4" /> Editar
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      if (confirm("Remover sua avaliação?")) deleteMutation.mutate(myReview.id);
+                    }}
+                    disabled={deleteMutation.isPending}
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" /> Remover
+                  </Button>
+                </div>
               </div>
               {myReview.title && <p className="text-sm font-medium">{myReview.title}</p>}
               <p className="text-sm text-muted-foreground whitespace-pre-line">
@@ -305,7 +364,8 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                createMutation.mutate();
+                if (editing && myReview) updateMutation.mutate(myReview.id);
+                else createMutation.mutate();
               }}
               className="space-y-4"
             >
@@ -368,10 +428,33 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
                   </p>
                 )}
               </div>
-              <Button type="submit" disabled={createMutation.isPending || rating === 0}>
-                {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Enviar avaliação
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="submit"
+                  disabled={createMutation.isPending || updateMutation.isPending || rating === 0}
+                >
+                  {(createMutation.isPending || updateMutation.isPending) && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
+                  {editing ? "Salvar alterações" : "Enviar avaliação"}
+                </Button>
+                {editing && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      setEditing(false);
+                      setReviewError(null);
+                      setRating(0);
+                      setTitle("");
+                      setComment("");
+                    }}
+                    disabled={updateMutation.isPending}
+                  >
+                    Cancelar
+                  </Button>
+                )}
+              </div>
             </form>
           )}
         </CardContent>

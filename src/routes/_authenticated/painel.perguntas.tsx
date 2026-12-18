@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { pgErrorMessage } from "@/lib/pg-errors";
 import { useAuth } from "@/hooks/use-auth";
+import { useMyCompanyId } from "@/hooks/use-my-company";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
@@ -71,6 +72,7 @@ function fmt(d: string) {
 
 function PerguntasPage() {
   const { user } = useAuth();
+  const { companyId } = useMyCompanyId();
   const qc = useQueryClient();
   const [filter, setFilter] = useState<Status>("pending");
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -81,14 +83,20 @@ function PerguntasPage() {
     isError: questionsErro,
     error: questionsError,
   } = useQuery({
-    queryKey: ["painel-questions", user?.id, filter],
-    enabled: !!user,
+    queryKey: ["painel-questions", companyId, filter],
+    enabled: !!user && !!companyId,
     queryFn: async () => {
+      // A fila de moderação é da EMPRESA, não do usuário. Sem este filtro a tela
+      // dependia só do RLS; desde que o asker passou a poder ler a própria
+      // pergunta (migration 20261218060000), a pergunta que o próprio dono fez
+      // em outra loja apareceria na fila dele. O recorte por company_id é a
+      // regra de negócio real da tela.
       let q = supabase
         .from("product_questions")
         .select(
           "id, product_id, company_id, asker_name, question, answer, status, created_at, answered_at, product:products(id, name, slug)",
         )
+        .eq("company_id", companyId!)
         .order("created_at", { ascending: false })
         .limit(200);
       if (filter !== "all") q = q.eq("status", filter);
