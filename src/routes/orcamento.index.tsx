@@ -41,6 +41,9 @@ export const Route = createFileRoute("/orcamento/")({
 
 const customerSchema = z.object({
   name: z.string().trim().min(2, "Nome muito curto.").max(120, "Nome muito longo."),
+  // 254, não 255: é o teto de `leads_email_format_chk`. Com 255 aqui, um
+  // endereço de exatamente 255 caracteres passava na tela e o banco devolvia
+  // só a mensagem genérica de violação de CHECK.
   email: z.string().trim().email("Email inválido.").max(254, "Email muito longo."),
   phone: leadPhoneSchema,
   message: z

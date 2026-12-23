@@ -1046,3 +1046,49 @@ describe("regex de migration não passa do teto de repetição do Postgres", () 
     ).toEqual([]);
   });
 });
+
+/**
+ * Guarda da mensagem só-com-anexo.
+ *
+ * `messages_body_or_attachment_chk` (23/07/2026) declara que uma mensagem é
+ * válida com texto OU com anexo. Mas a tabela nasceu com
+ * `body TEXT NOT NULL CHECK (length(btrim(body)) BETWEEN 1 AND 4000)` e
+ * ninguém afrouxou esse par: o ramo `body IS NULL` da constraint ficou
+ * inalcançável, e a tela, que libera o envio só-com-anexo e sobe o arquivo
+ * ANTES do INSERT, falhava sempre e deixava órfão no bucket.
+ *
+ * `20261218050000` removeu o NOT NULL e trocou o CHECK por
+ * `body IS NULL OR length(btrim(body)) BETWEEN 1 AND 4000`. Estas duas
+ * guardas falham no commit que desfizer qualquer uma das duas pontas.
+ */
+describe("mensagem só com anexo continua possível", () => {
+  it("nenhuma migration reintroduz NOT NULL em messages.body", () => {
+    const posteriores = readdirSync(DIR)
+      .filter((f) => f.endsWith(".sql") && f > "20261218050000")
+      .sort();
+
+    const reincidentes = posteriores.filter((arquivo) =>
+      /ALTER\s+COLUMN\s+body\s+SET\s+NOT\s+NULL/i.test(
+        readFileSync(join(DIR, arquivo), "utf8").replace(/--[^\n]*/g, ""),
+      ),
+    );
+
+    expect(
+      reincidentes,
+      "messages.body precisa aceitar NULL: é assim que 'mensagem sem texto, só anexo' se representa.",
+    ).toEqual([]);
+  });
+
+  it("o chat envia NULL, e não string vazia, quando não há texto", () => {
+    const rota = readFileSync(
+      join(process.cwd(), "src/routes/_authenticated/painel.mensagens.$id.tsx"),
+      "utf8",
+    );
+
+    expect(rota).toMatch(/body:\s*trimmed\.length\s*>\s*0\s*\?\s*trimmed\s*:\s*null/);
+    expect(
+      /body:\s*trimmed\.length\s*>\s*0\s*\?\s*trimmed\s*:\s*""/.test(rota),
+      "String vazia viola messages_body_check (exige 1..4000 quando há corpo).",
+    ).toBe(false);
+  });
+});

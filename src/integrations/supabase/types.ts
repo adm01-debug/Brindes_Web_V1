@@ -757,7 +757,7 @@ export type Database = {
           attachment_size: number | null;
           attachment_type: string | null;
           attachment_url: string | null;
-          body: string;
+          body: string | null;
           conversation_id: string;
           created_at: string;
           id: string;
@@ -770,7 +770,7 @@ export type Database = {
           attachment_size?: number | null;
           attachment_type?: string | null;
           attachment_url?: string | null;
-          body: string;
+          body: string | null;
           conversation_id: string;
           created_at?: string;
           id?: string;
@@ -783,7 +783,7 @@ export type Database = {
           attachment_size?: number | null;
           attachment_type?: string | null;
           attachment_url?: string | null;
-          body?: string;
+          body?: string | null;
           conversation_id?: string;
           created_at?: string;
           id?: string;
