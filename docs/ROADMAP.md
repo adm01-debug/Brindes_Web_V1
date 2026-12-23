@@ -684,3 +684,572 @@ neste dia (#103/#104, #105 e #109).
 | `product_questions.asker_user_id` | **Ligado** — `product-qa.tsx`. |
 | `conversations.buyer_archived_at`/`muted_until` e demais flags | **Ligadas** — `painel.mensagens.index.tsx`. |
 | `product_views.ip_hash` | **Ligado** — `hooks/product-view.ts` (chave da dedupe por visitante). |
+
+## 14. Reconferência de 18/12/2026 — zero trabalho novo descartado
+
+Nova varredura pedida explicitamente (achar trabalho parcial de outro agente
+que não devesse ter sido descartado), cobrindo o período desde a varredura da
+seção 12 (10–13/12) até hoje. Prova por conteúdo, ao vivo, não por nome:
+
+- **223 refs fora da `main`** no remoto (63 `autosave/branches/*` + 117
+  `pull/*/head` + 1 `arquivo/*` antigo + tags). Comparando o nome de cada
+  branch `autosave/*` contra o `head.ref` de **todas** as PRs já abertas
+  (117, todos os estados): só `tmp-test` não tem PR nenhuma — e já estava
+  arquivada por tag (`arquivo/20261212/tmp-test`) antes mesmo da varredura da
+  seção 12. As outras 62 são apenas snapshots automáticos de branches que já
+  passaram por PR.
+- **PRs fechadas sem merge: continuam sendo só #54 e #57** (as mesmas que a
+  seção 12 já tinha resolvido) — nenhuma nova apareceu desde 13/12. Reconferi
+  a #57 ao vivo, de novo, ponto a ponto: o `GRANT EXECUTE` de `has_role`
+  (para `anon`) e de `is_conversation_participant` que ela propôs está
+  **idêntico byte a byte** em `supabase/migrations/20261209150000_grants_helpers_em_policies.sql`
+  na `main`, e os grants correspondentes já existem ao vivo em produção
+  (`anon`/`authenticated`/`service_role` com `EXECUTE` nas duas funções); o
+  passo de CI que ela propôs (`supabase/setup-cli@v1` + `supabase start`)
+  está no `ci.yml` da `main`, com retry a mais do que a PR propunha. Nada da
+  #57 ficou de fora.
+- **0 PRs abertas** no momento desta reconferência (todas as que existiram
+  foram mescladas ou fechadas e reconciliadas).
+- **6 commits `unreachable`** (`git fsck --dangling`), todos de 10/12/2026:
+  tips das branches das PRs #56/#57 (apagadas ao fechar/mesclar), o stash de
+  `admin_gestao_papeis` já documentado como subconjunto da #53, e o merge de
+  validação local desta mesma sessão. Nenhum commit de 14 a 18/12 ficou
+  dangling — nada novo se perdeu nessa janela.
+- `git status`/`git stash list` desta sessão: nenhuma mudança local não
+  commitada; o único stash (`claude_juca07/...`) já está 100% duplicado na
+  `main` (ver seção 12, PR #54) e documentado como seguro de manter.
+
+**Conclusão**: a varredura exaustiva da seção 12 segue válida e completa. Nada
+do que outro agente começou ficou perdido ou pela metade nesta janela.
+
+## 15. Varredura no código vivo — 18/12/2026
+
+A varredura da seção 14 olhou o **histórico do git** (branches, PRs, commits
+soltos) e não achou nada perdido. Esta aqui olhou o **código que está rodando**,
+procurando a outra classe de trabalho pela metade: a funcionalidade que outro
+agente construiu de verdade — tabela, coluna, policy, RPC, formulário — e que
+nunca chegou a funcionar porque faltou ligar a última ponta. Nada disso aparece
+no histórico: está tudo na `main`, parecendo pronto.
+
+Método: enumeração ao vivo dos 78 CHECKs de `public`, das policies de RLS e dos
+gatilhos, confrontados um a um contra todo caminho de escrita da interface
+(schema Zod do cliente **e** RPC do servidor), mais varredura por área atrás de
+botão morto e fluxo inacabado. 16 candidatos na primeira rodada, mais 2 na segunda e 2 na terceira (abaixo), triados por mim um a um.
+
+### O achado que invalida a seção 13
+
+Os seis CHECKs de `companies` (`logo_url`, `banner_url`, `website`, `facebook`,
+`instagram`, `linkedin`) nasceram com `[^\s]{3,500}` na regex. **O motor do
+Postgres limita a contagem de repetição a 255**, então `{3,500}` é regex
+inválida. Como os CHECKs entraram como `NOT VALID`, nada foi compilado na
+criação: a expressão só explodia no primeiro valor não-nulo, com SQLSTATE
+`2201B`. Resultado — as seis colunas eram **impossíveis de salvar** desde
+julho/2026.
+
+Provado ao vivo, com tudo revertido por exceção deliberada:
+
+| teste | resultado |
+| --- | --- |
+| `'abc' ~* '^[a-z]{1,255}$'` | `True` |
+| `'abc' ~* '^[a-z]{1,256}$'` | `ERROR 2201B invalid repetition count(s)` |
+| `UPDATE companies SET logo_url = …` (revertido) | `2201B` |
+| por coluna (revertido) | `logo_url, banner_url, website, facebook, instagram, linkedin = FALHA(2201B)`; `tagline, description = OK` |
+
+A seção 13 registrou essas colunas como "**Ligados** — nulos porque nenhuma
+empresa preencheu". Estava errado: **o lojista não conseguia preencher**. Toda a
+funcionalidade em volta já existia e estava morta — upload em `painel.perfil.tsx`,
+prévia com URL assinada, `empresa.$slug.tsx` servindo pelo proxy `/i/`, o card
+nas listagens, `og.empresa.$slug.ts` e a listagem do admin.
+
+> Lição que fica: coluna 100% nula **não prova** que ninguém preencheu. Pode
+> provar que ninguém consegue. Numa próxima varredura de coluna vazia, tentar a
+> escrita (em transação revertida) antes de concluir qualquer coisa.
+
+### Veredicto dos 16 candidatos
+
+| # | Achado | Estado | Onde |
+| --- | --- | --- | --- |
+| 1–6 | 6 CHECKs de `companies` com regex inválida | **Corrigido** | #120 |
+| 7 | `instagram` no cliente aceitava hífen e 100 caracteres; o CHECK do banco só `[A-Za-z0-9._]{1,50}` | **Corrigido** | #120 |
+| — | `submit_quote_cart` validava e-mail com teto 255; `leads_email_format_chk` exige 254 | **Corrigido** | #120 |
+| — | `start_conversation` não tinha teto para o corpo (o CHECK é 4000) | **Corrigido** | #120 |
+| — | `handle_new_user` abortava o cadastro com nome de empresa fora de 2–150 | **Corrigido** (passa a aparar) | #120 |
+| — | `customerSchema.phone` do carrinho era mais frouxo que `leads_phone_format_chk`; `submit_quote_cart` nem validava telefone | **Corrigido** | #119 |
+| 5 | Mensagem só com anexo era impossível: `messages.body` `NOT NULL` + CHECK inline tornavam inalcançável o ramo `body IS NULL` de `messages_body_or_attachment_chk`. O arquivo subia antes do INSERT e ficava órfão | **Corrigido** | #121 |
+| 12 | `on_message_insert` ignorava `buyer_muted`/`seller_muted`: silenciar não silenciava | **Corrigido** | #121 |
+| 8 | Listagem de empresas buscava `logo_url` pela RPC e desenhava ícone genérico | **Corrigido** | #122 |
+| 9 | Página do produto selecionava `logo_url` da empresa e nunca usava | **Corrigido** | #122 |
+| 13 | `conversations.product_id` gravado pela RPC e lido por nenhuma tela | **Corrigido** | #122 |
+| 14 | `product_questions` não tinha policy de SELECT para o autor: a pergunta sumia no envio | **Corrigido** | #122 |
+| 15 | Policy `"Asker deletes own pending"` sem tela — inutilizável, porque não havia como listar | **Corrigido** | #122 |
+| 16 | Policy `"Authors update own pending reviews"` sem tela de edição | **Corrigido** | #122 |
+| 11 | Nenhum fluxo de recuperação de senha: sem link, sem rota, sem `resetPasswordForEmail` | **Corrigido** | #122 |
+| 17 | `lead_notes` tinha policy de UPDATE e a tela usava só INSERT e DELETE: corrigir uma nota exigia apagar e redigitar, perdendo a data | **Corrigido** | #122 |
+| 18 | `search_companies` aceita `_state` e `_city` e nenhuma tela passava: filtrar empresa por estado ou cidade existia só no banco | **Corrigido** | #122 |
+| 19 | `leads.status` tinha duas CHECKs ativas e só a nova aceitava `archived`: arquivar lead era impossível, e o estado nunca chegou à tela | **Corrigido** | #122 |
+| 20 | Busca semântica hidratava os ids pedindo a página 1 de `search_products` (teto de 60): funcionava só porque o catálogo tem 12 produtos | **Corrigido** | #122 |
+| 10 | Campos de especificação do produto (material, dimensões, cores, pedido mínimo, prazo) | **Descartado** — falso positivo: estão renderizados na página do produto, no comparador e na pré-visualização de moderação |
+
+### Segunda rodada — policies de escrita e parâmetros de RPC
+
+Depois de fechar os 16, varri de novo pelas duas dimensões que mais tinham
+rendido, agora de forma exaustiva em vez de amostral:
+
+- **28 policies de escrita** (INSERT/UPDATE/DELETE, fora as de admin) em todas
+  as tabelas de `public`, cada uma confrontada com o caminho real de escrita da
+  interface. Resultado: 27 têm tela; só `lead_notes | UPDATE` não tinha
+  (achado 17). As quatro que pareciam suspeitas foram conferidas uma a uma e
+  têm caminho: `leads | UPDATE` (patch de status em `painel.leads.tsx`),
+  `messages | UPDATE` (marca lido), `notifications | UPDATE`/`DELETE`
+  (`use-notifications.ts`).
+- **29 RPCs chamáveis** com parâmetro, comparando a assinatura do banco com o
+  que cada `.rpc()` do cliente de fato passa. `search_products` passa os 14
+  parâmetros. `search_companies` deixava `_state` e `_city` de fora
+  (achado 18). As demais conferem.
+
+### Terceira rodada — enums, valores de CHECK e invariantes de visibilidade
+
+- **4 enums** e **6 CHECKs de lista** (`status`, `kind`, `plan`) confrontados com
+  o que o código produz e consome. Daí saiu o achado 19: `leads.status` com duas
+  CHECKs ativas, só a nova aceitando `archived`. CHECKs valem em CONJUNTO, então
+  o valor acrescentado em 16/07/2026 era impossível de gravar — provado ao vivo
+  com `23514 ... violates check constraint "leads_status_check"`, revertido.
+- **Invariante de visibilidade** (empresa suspensa some do portal público)
+  conferido em todas as RPCs de catálogo: `search_companies`, `search_products`,
+  `get_company_stats`, `compare_suppliers_by_category` e `suggest_search_terms`
+  filtram `approved`. `match_products` não filtra — e isso é **proposital**:
+  quem resolve a visibilidade é a hidratação, pela RPC pública. Mas a hidratação
+  pedia a página 1 e cruzava os ids depois, com teto de 60 por página (achado
+  20): funciona hoje só porque a base tem 12 produtos.
+
+> Segunda lição da varredura: "funciona em produção" não prova que está certo.
+> Prova que o dado de hoje ainda não chegou no limite. Nos dois achados desta
+> rodada o código estava errado desde o primeiro dia e esperando crescimento.
+
+### Guardas de regressão acrescentadas
+
+- `{m,n}` com `n > 255` em qualquer migration nova reprova o commit (a de 2026-07
+  fica excluída: migration aplicada não se edita, e os seis CHECKs dela já foram
+  derrubados e recriados).
+- Nenhuma migration posterior pode reintroduzir `NOT NULL` em `messages.body`.
+- O chat não pode voltar a enviar string vazia no lugar de `NULL`.
+- Nenhuma tabela/coluna pode ficar com duas CHECKs de lista de valores ao mesmo
+  tempo. A guarda replica o histórico das migrations aplicando os eventos na
+  ORDEM DO TEXTO (a primeira versão aplicava todos os `ADD` antes dos `DROP` e
+  não pegava o bug, porque a migration de 16/07 derruba antes de acrescentar) e
+  foi conferida nos dois sentidos: passa com a correção, e sem ela acusa
+  `leads.status: leads_status_check + leads_status_chk`.
+
+### Pendência
+
+As migrations `20261218030000`, `20261218040000`, `20261218050000`,
+`20261218060000`, `20261218070000` e `20261218080000` **ainda não foram aplicadas
+em produção**: o classificador de segurança da própria ferramenta barra
+`DROP CONSTRAINT` e `DROP FUNCTION`, e a aplicação precisa da autorização do
+dono. Até lá, as correções de banco estão versionadas mas não valendo em
+produção.
+
+### Ordem de merge dos cinco PRs — conferida byte a byte
+
+As cinco branches não formam uma cadeia de ancestralidade (`git merge-base
+--is-ancestor` só confirma `#119 → #120`; as demais divergiram quando cada uma
+recebeu seu próprio commit de correção do passo Lint). Isso levanta a pergunta
+que importa: mesclar uma pode desfazer o trabalho de outra?
+
+Não pode. A conferência foi feita em três níveis:
+
+1. **Divergência é só acréscimo.** Em cada arquivo compartilhado, a versão de
+   `#122` contém a de `#121`, que contém a de `#120`, que contém a de `#119`,
+   mais linhas novas. `src/lib/schema-guards.test.ts` de `#120` para `#122`:
+   `153 insertions(+), 0 deletions(-)`. Nenhuma linha some em nenhum par.
+2. **Merge sequencial real, não inferido.** Numa branch local descartável
+   (`_simula_merge`, nunca empurrada), a partir de `origin/main`, as cinco
+   foram mescladas na ordem `#119 → #120 → #121 → #122 → #118`: **as cinco
+   limpas, zero conflito**. A árvore resultante é **idêntica byte a byte** à de
+   `#122` em `src/` e `supabase/` (`git diff --name-only` vazio), e carrega as
+   sete migrations `20261218020000` a `20261218080000`.
+3. **O estado combinado passa.** Sobre essa árvore mesclada: `tsc --noEmit`
+   limpo, `eslint .` com 0 erros (6 avisos `react-refresh` pré-existentes em
+   `components/ui`) e **597/597 testes em 41 arquivos**. A CI prova cada PR
+   isoladamente; isto prova o resultado de mesclar as cinco.
+
+> Consequência prática para quem vai clicar em mesclar: como `#122` é
+> superconjunto do conteúdo das outras três, mesclá-la sozinha já leva tudo para
+> a `main`. Mas o GitHub não vai fechar `#119`, `#120` e `#121` automaticamente
+> (não são ancestrais), e elas ficariam abertas sem nada a acrescentar. O
+> caminho limpo é mesclar na ordem acima.
+
+## Quarta rodada — deriva entre produção e as migrations — 18/12/2026
+
+As três primeiras rodadas perguntaram "o que está no banco e não tem tela?". Esta
+pergunta é a inversa e vale mais para o seu medo de perder trabalho: **existe no
+banco de produção algum objeto que nenhuma migration declara?** Se existir, foi
+alguém mexendo direto no painel do Supabase, e some na primeira reconstrução do
+banco — inclusive na que a CI faz a cada PR.
+
+| Dimensão | Produção | Declarado nas migrations | Veredito |
+| --- | --- | --- | --- |
+| Edge Functions | 0 implantadas | 0 (não há `supabase/functions/`) | nada a perder; nenhuma chamada `functions.invoke` no código |
+| Triggers | 54 (53 em `public` + `on_auth_user_created` em `auth.users`) | 55 | **paridade total** |
+| Policies de RLS | 91 em `public` | 91 citadas pelo nome | **paridade total** |
+
+Dois nomes aparecem nas migrations sem par em produção, e os dois são esperados:
+
+- `metrics_daily_set_updated_at` — ficava em `metrics_daily`, tabela derrubada de
+  propósito em `20261212140100_dropa_tabela_metrics_daily.sql`.
+- `on_auth_user_created` — **falso positivo da primeira consulta**, que filtrava
+  `nspname = 'public'`. O gatilho vive em `auth.users` (é ele que chama
+  `handle_new_user`) e está ativo (`tgenabled = 'O'`). Conferido antes de
+  reportar: um gatilho de cadastro ausente derrubaria todo signup, e teria sido
+  um alarme falso grave.
+
+> Terceira lição: consulta de catálogo com filtro de schema não prova ausência,
+> prova ausência *naquele schema*. O objeto mais crítico do sistema mora fora do
+> `public`.
+
+## Quinta rodada — buckets e cron — 18/12/2026
+
+As rodadas anteriores olharam tabela, função, policy, gatilho e enum. Faltavam
+os dois objetos que não aparecem em `information_schema`: **buckets de storage**
+e **agendamentos de `pg_cron`**. É ali que estava o trabalho parcial mais caro
+desta sessão.
+
+Produção tem **4 buckets** e **15 jobs ativos**. Cruzando os dois:
+
+| Bucket | Objetos | Gatilho de remoção | Varredura de órfãos | Agendada |
+| --- | --- | --- | --- | --- |
+| `product-images` | 12 | sim | sim | 04:35 dom |
+| `company-assets` | 0 | sim | sim | 04:50 dom |
+| `kit-assets` | 4 | **não** | **não** | **não** |
+| `chat-attachments` | 0 | **não** | **não** | **não** |
+
+`storage_purge_orphans` nasceu **genérica na assinatura e específica no corpo**:
+aceita `_bucket text`, e a primeira coisa que faz é
+`IF _bucket NOT IN ('product-images','company-assets') THEN RAISE EXCEPTION`.
+Outro agente montou o ciclo inteiro — gatilho apaga, `storage_cleanup_enqueue`
+guarda o que falhou, worker drena de 5 em 5 minutos, varredura semanal pega o
+resto — e aplicou em metade dos buckets.
+
+O custo real de cada metade que faltou:
+
+- **`kit-assets`** — `kits` tem policy "Admins manage kits" com `cmd = ALL`, ou
+  seja o admin apaga kit de verdade, e trocar a capa é edição corriqueira. Nos
+  dois casos o PNG antigo ficava no bucket. Os 4 objetos de lá nunca teriam como
+  sair.
+- **`chat-attachments`** — `messages` não tem policy de DELETE, o que à primeira
+  vista dispensaria gatilho. Mas `messages_conversation_id_fkey` e
+  `messages_sender_id_fkey` são `ON DELETE CASCADE` (`confdeltype = 'c'`), e
+  gatilho de linha dispara em cascata: apagar a conversa ou a conta levava a
+  mensagem e deixava o anexo. E como o upload acontece **antes** do INSERT, o
+  bucket guardava o rastro de toda tentativa falhada — entre 23/07 e 18/12 a
+  mensagem só-com-anexo era impossível, então *toda* tentativa falhava.
+
+Fechado em `20261218090000_limpeza_storage_kits_e_anexos.sql`: dois gatilhos
+novos espelhando `companies_cleanup_assets`, dois ramos novos na varredura (os
+dois existentes ficam **byte a byte intactos**, mesma assinatura `(text, integer)`
+— substituição, não sobrecarga) e as duas linhas de `cron.schedule`, porque sem
+agendamento a função seria só uma promessa.
+
+### Guarda acrescentada
+
+Todo bucket criado em migration precisa de ramo em `storage_purge_orphans` **e**
+de um `cron.schedule` que o cite. Conferida nos dois sentidos: passa com a
+correção (144 testes no arquivo, 599 no total) e, sem ela, acusa exatamente
+`['chat-attachments', 'kit-assets']`.
+
+> Quarta lição: assinatura genérica não prova cobertura genérica. `(_bucket text)`
+> parecia servir para qualquer bucket e servia para dois — a lista estava no
+> corpo, e o `RAISE EXCEPTION` só aparece para quem chama com o nome errado.
+
+
+## Sexta rodada — rotas de API, segredos e Vercel — 18/12/2026
+
+Última fronteira: o que vive fora do Postgres.
+
+**Rotas de API (8).** Todas têm consumidor confirmado. A única sem nenhuma
+referência no frontend é `hooks/indexnow` — e ela é chamada de dentro do banco,
+por `cron_ping_indexnow` (job 28). Verificado, não inferido.
+
+**Os dois hooks funcionam de verdade em produção**, o que `net._http_response`
+prova melhor que qualquer leitura de código:
+
+| Hook | Último resultado | Resposta |
+| --- | --- | --- |
+| `/api/public/hooks/embeddings` | 17/12 04:40 | `200` · `{"indexed":0,"skipped":12,"total":12}` |
+| `/api/public/hooks/indexnow` | 17/12 04:20 | `200` · `{"ok":true,"submitted":0,...}` |
+
+O `skipped:12` de 12 é o esperado: o reindex é incremental e nenhum produto teve
+o texto indexado alterado desde a última passada. Ou seja, a pendência que o §3.1
+registrava está realmente fechada — não só agendada.
+
+**Vercel: não consegui conferir.** `api.vercel.com` responde
+`forbidden / "Trying to access resource under scope \"juca1\". You must
+re-authenticate to this scope"`, com `saml: true`. É re-autenticação SAML do
+escopo, não permissão desta sessão. Fica em aberto a conferência de que toda
+variável que o código exige (`CRAWL_BASE_URL`, `EMBEDDINGS_HOOK_SECRET`,
+`INDEXNOW_HOOK_SECRET`, `PRODUCT_VIEW_SALT`, `SUPABASE_SERVICE_ROLE_KEY`,
+`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`) está configurada lá. As
+duas que dava para conferir pelo lado do banco estão certas: o `200` dos dois
+hooks acima só acontece com o segredo correspondente no lugar.
+
+### Vercel conferida pelo outro lado
+
+A API da Vercel está fechada por SAML, mas quase toda variável deixa rastro
+observável — ou no site servido, ou no banco. Conferido de fora:
+
+| Variável | Prova | Veredito |
+| --- | --- | --- |
+| `SUPABASE_URL` + chave de serviço | `/api/public/health` → `200` `{"db":"ok"}` | configurada |
+| `VITE_SUPABASE_URL` | `styrwgbaiexckidrmnha.supabase.co` no HTML servido | configurada |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` no HTML servido | configurada |
+| `CRAWL_BASE_URL` | `sitemap.xml` emite URL absoluta do domínio | configurada |
+| `EMBEDDINGS_HOOK_SECRET` | `net._http_response` → `200` | configurada |
+| `INDEXNOW_HOOK_SECRET` | `net._http_response` → `200` | configurada |
+| `PRODUCT_VIEW_SALT` | — | **indeterminada** |
+
+As duas rotas de escrita respondem: `POST` com corpo inválido devolve `400`
+`{"error":"invalid"}` em `hooks/product-view` e em `hooks/web-vitals`, o que
+prova que estão implantadas e chegam na validação (sondagem sem efeito
+colateral: nada é gravado).
+
+**`PRODUCT_VIEW_SALT` é o único ponto cego, e é o que mais importa.** `hashIp`
+cai num `FALLBACK_SALT` fixo quando a variável não existe, então o hook funciona
+igual e nada quebra — é por isso que não dá para inferir de fora. Mas o
+comentário da própria função diz o custo: sem salt secreto o hash é reversível
+por força bruta, porque o espaço de IPv4 cabe numa tabela pré-computada. E
+`product_views` é legível por admin **e por dono de empresa**. Vale conferir no
+painel da Vercel se a variável está lá.
+
+Investigado e descartado como falso alarme: as 3 linhas de `product_views` têm
+`ip_hash` nulo, o que à primeira vista sugeria salt ausente. São anteriores a
+12/12, quando o hook passou a mandar o hash; `product_views_dedupe` trata nulo
+de propósito ("sem `ip_hash` não há como identificar o visitante: a linha
+entra"). A última visualização é de 09/12, mas isso não prova nada sobre o hook
+— são 12 produtos e tráfego baixo. Não dava para provar o caminho de escrita ao
+vivo sem inventar uma visualização na contagem de produção, e não inventei.
+
+## Sétima rodada — as migrations aplicadas em produção, e a regressão que isso revelou
+
+As sete migrations pendentes (`20261218030000` a `20261218090000`) foram aplicadas em produção
+e registradas em `supabase_migrations.schema_migrations`. Cada uma foi verificada ao vivo no
+catálogo e, mais importante, por teste de comportamento dentro de um bloco que termina em
+`RAISE EXCEPTION`, de modo que toda escrita de teste é revertida. Oito comportamentos conferidos,
+oito corretos: o perfil da empresa volta a gravar (e lixo continua recusado), mensagem só com
+anexo entra, mensagem vazia continua recusada, `leads` aceita `archived` (e recusa status
+inventado), `search_products` aceita o recorte por ids, e a varredura de órfãos aceita os quatro
+buckets. O mute foi testado em três estados — sem mute notifica, com mute silencia, mute expirado
+volta a notificar — e o preview de uma mensagem só com anexo mostra o nome do arquivo.
+Ao final, uma consulta confirmou zero resíduo de teste em produção.
+
+### A lição cara: o banco não pode chegar antes do frontend
+
+A migration `20261218050000` trocou o CHECK de `messages.body` por
+`body IS NULL OR length(btrim(body)) BETWEEN 1 AND 4000`. Correto para a UI corrigida, que envia
+`NULL`. Mas a UI **publicada** envia `body: ""` ao anexar arquivo
+(`painel.mensagens.$id.tsx`, `body: trimmed.length > 0 ? trimmed : ""`), e `btrim('')` tem
+comprimento 0 — fora do intervalo. Como o banco foi migrado antes de o PR do frontend ser
+mesclado e publicado, anexar arquivo no chat quebrou em produção com `check_violation`.
+A falha foi reproduzida ao vivo, com o payload exato da UI publicada, antes de qualquer correção.
+
+O erro de raciocínio não foi o CHECK: foi tratar migration e frontend como se fossem publicados
+juntos. Eles não são. **Toda migration tem de ser compatível com o frontend que já está no ar,
+não só com o que vai subir junto dela.** O CHECK corrigido (`20261218100000`) expressa a regra de
+negócio literal — texto de verdade (1..4000) **ou** anexo — e por isso aceita as duas formas de
+corpo vazio, `NULL` e `''`, desde que haja anexo. Não existe mais janela de regressão entre
+aplicar o banco e publicar o código.
+
+Três guardas novas em `schema-guards.test.ts` fecham a classe inteira do erro: o CHECK de
+`messages.body` precisa citar `attachment_url` (sem isso ele não distingue "vazio com anexo" de
+"vazio sem nada", e necessariamente proíbe um ou libera o outro), precisa tolerar string vazia e
+não só `NULL`, e precisa aceitar o corpo que a tela de chat de fato atribui — esta última lê o
+`src/` e compara com a última definição do CHECK nas migrations. Verificadas nos dois sentidos:
+sem a migration corretiva as três falham; com ela, 147/147 no arquivo e 602/602 na suíte.
+
+### Compatibilidade das demais migrations com o frontend publicado, conferida uma a uma
+
+Depois dessa falha, as outras seis foram reexaminadas sob o mesmo critério:
+
+- `030000` (CHECKs de `companies`) — estritamente mais permissiva: antes **nenhuma** gravação de
+  perfil com link passava, porque a regex excedia o teto de repetição do Postgres. Só corrige.
+- `040000` (validações server-side) — `start_conversation` passa a recusar acima de 4000
+  caracteres. A UI publicada não tem contador (vem no PR do chat), então um texto gigante recebe
+  erro em vez de passar. É a regra de negócio correta e o caso é raro; não quebra fluxo normal.
+- `060000` (política de leitura do autor da pergunta) — só adiciona SELECT: mais permissiva.
+- `070000` (`leads` aceita `archived`) — só remove um CHECK conjuntivo redundante: mais permissiva.
+- `080000` (`search_products` com `_ids`) — o parâmetro novo tem `DEFAULT NULL`. As **cinco**
+  formas de chamada presentes no código publicado foram testadas contra a nova assinatura de 15
+  argumentos, e as cinco resolvem. Confirmado também de ponta a ponta pelo PostgREST, que já
+  reconhece a assinatura nova: HTTP 200 com linhas reais, inclusive no recorte por ids.
+- `090000` (limpeza de `kit-assets` e `chat-attachments`) — só adiciona gatilhos e agendamentos
+  que removem arquivo órfão. Nenhum caminho do frontend depende de o arquivo continuar lá.
+
+Os atributos de segurança de todas as funções tocadas foram reconferidos: as de gatilho e de cron
+(`kits_cleanup_cover`, `messages_cleanup_attachment`, `storage_purge_orphans`, `on_message_insert`,
+`handle_new_user`) são `SECURITY DEFINER` com `search_path` fixo e **sem** permissão para `anon`
+nem `authenticated`; `search_products` e `submit_quote_cart` seguem executáveis por `anon`, como a
+parte pública exige; `start_conversation` só por `authenticated`. Nenhum `GRANT` se perdeu no
+`DROP FUNCTION` de `080000`.
+
+## Oitava rodada — as 19 branches remotas, uma a uma
+
+Até aqui a varredura olhou PRs abertos. Esta rodada olhou **todas as 19 branches remotas**,
+inclusive as sem PR e as de PR fechado sem merge — o caso que mais ameaça perder trabalho.
+
+Contagem de commits não prova nada: merge por squash deixa a branch "à frente" da `main` mesmo
+com o conteúdo já incorporado. O teste usado foi `git cherry` (equivalência por patch-id) e,
+onde ele acusou divergência, comparação de conteúdo arquivo a arquivo contra a `main`.
+
+**Sete branches com zero commits não incorporados** (`fix-pendentes-261206-1730`,
+`fix-cross-spawn-critico-261201-0748`, `fix-cross-spawn-bunlock-261201-0810`,
+`fix-company-skeleton-2612081820`, `feat-busca-semantica-261206-2030`,
+`feat-backfill-facetas-261208-1430`, `docs-regra-pastas-locais-261130-1000`) e
+**duas idênticas à `main`** (`docs-numeros-migracoes-e-testes-261214-2320`, `computador_local`).
+**Duas de PR mesclado**: #52 (`a11y-dedup-e-correcoes-261209`) e #53 (`admin-gestao-papeis-261210`).
+
+### O PR #54 foi fechado SEM merge — e levava correções de segurança reais
+
+`claude/resgate-stash-form-validation-261210` tinha 32 commits não incorporados por patch-id e
+onze arquivos que não existem na `main`, entre eles cinco migrations com peso de verdade: RLS do
+Storage **por objeto** em vez de por bucket (sem ela, foto de produto reprovado e logo de empresa
+ainda `pending` ficam acessíveis a quem tem a chave publicável, que vai no bundle do navegador),
+`featured_until` valendo na ordenação (destaque vencido continuava à frente para sempre), teto de
+escrita anônima em `web_vitals_events`, policy que finalmente deixa o relatório de CSP gravar, e a
+coluna `customer_notes` do carrinho.
+
+Verificado item a item contra a produção: **os efeitos das cinco estão todos lá** —
+`storage_object_is_public`, `plan_rank`, `web_vitals_rate_limit`, `customer_notes`, a policy de
+Storage por objeto, a policy `security_events_insert_csp_anon` e o `search_companies` já usando
+`plan_rank`. E, olhando as migrations da `main`, o motivo: outro agente **já havia resgatado**
+esse trabalho sob outros nomes — `20261206120000_storage_rls_por_objeto`,
+`20261206120100_featured_until_ordenacao`, `20261206120300_reconcilia_150000_160000` e
+`20261208210000_restaura_objetos_fora_de_migration`. O PR foi fechado porque virou redundante,
+não porque o trabalho foi jogado fora.
+
+Os demais arquivos da branch estão **superados, não perdidos**: `robots.txt`, `opensearch.xml` e
+`security.txt` estáticos deram lugar a rotas dinâmicas na `main` (`src/routes/robots[.]txt.ts`,
+`opensearch[.]xml.ts`, `security[.]txt.ts` e `src/lib/security-txt.ts`) — melhores, e o arquivo
+estático ainda apontava para o domínio antigo da Lovable. O `src/lib/supabase-env.ts` resolvia
+sitemap vazio e `db: down` em produção; os dois estão resolvidos na `main` por outro caminho,
+confirmado hoje com navegador real: `/api/public/health` devolve `db: ok` e `/sitemap.xml` sai
+com URLs absolutas.
+
+### O fragmento que de fato tinha ficado para trás
+
+Uma peça escapou do resgate: a constraint `qci_customer_notes_len` existe em produção e
+**nenhuma migration da `main` a criava**. A coluna, a UI e o contrato entre `notes` (automática,
+guarda a referência de preço de tabela) e `customer_notes` (texto livre do comprador) chegaram
+todos à `main` — só o teto de 500 caracteres ficou órfão no banco.
+
+Isso não aparecia em produção justamente porque lá a constraint existe. Aparece em qualquer banco
+recriado a partir das migrations: a CI monta um banco limpo a cada execução, e uma restauração,
+um ambiente novo ou um preview nasceriam **sem teto** num campo de texto livre preenchido por
+visitante anônimo. `20261218110000_resgata_limite_customer_notes.sql` fecha isso de forma
+idempotente e sem `DROP`, então em produção não faz nada.
+
+Duas guardas novas amarram as camadas: alguma migration precisa criar a constraint, e o teto do
+banco precisa ser **o mesmo número** do `maxLength` do campo no drawer do carrinho (hoje 500 nos
+dois). Se o campo aceitar mais que o banco, o comprador recebe erro cru do Postgres ao salvar; se
+aceitar menos, o teto do banco vira letra morta. Verificadas nos dois sentidos.
+
+### As duas branches sem PR nenhum
+
+`claude_juca07/youthful-turing-yh1x7z` é **ancestral** de `resgate-stash-form-validation-261210`,
+então seu conteúdo está contido no que já foi auditado acima. `autosave-tmp-test` não é ancestral
+e difere em 46 arquivos da `main` e da outra branch, o que à primeira vista parece trabalho único —
+mas é defasagem: é de 06/12 e a `main` andou muito desde então. Seus cinco commits foram
+conferidos um a um **pelo conteúdo da `main`**, não pela mensagem: as versões do TanStack são
+idênticas (`react-router` 1.170.41, `react-start` 1.168.60), `@tanstack/zod-adapter` não existe
+em nenhuma das duas, `product_images.alt_text` é usado no card e na página do produto,
+`isomorphic-dompurify` já saiu do `package.json`, e `/buscar` tem `loader` com `ensureQueryData`
+(o SSR que o commit prometia). Tudo incorporado.
+
+**Conclusão: nenhuma das 19 branches guarda trabalho que a `main` não tenha**, feito o resgate do
+teto de `customer_notes`. As branches de PR fechado ou mesclado e as idênticas à `main` podem ser
+apagadas com segurança; as cinco de PR aberto, só depois do merge.
+
+### PRs fechados sem merge cuja branch já sumiu
+
+Branch apagada é o caso em que trabalho some sem deixar rastro na lista de branches, então os
+PRs fechados foram varridos à parte. São **dois** no repositório inteiro: o #54, auditado acima,
+e o **#57** (`claude/infra-ci-banco-descartavel-261210-1230`), cuja branch não existe mais no
+remoto — "infra: CI roda a suíte num banco montado pelas migrations".
+
+Ele mexeu em um único arquivo, `.github/workflows/ci.yml` (+27/−0). Cada linha que o PR
+adicionou foi comparada com a `ci.yml` da `main`: **todas estão lá**, e a `main` ainda foi além,
+com nova tentativa de `supabase start` quando ele falha de forma transitória. Trabalho
+incorporado e melhorado, não descartado. É por causa desse PR que uma CI verde hoje prova que as
+migrations aplicam limpas e em ordem num banco do zero — a garantia que sustentou todas as
+decisões de banco desta sessão.
+
+## Nona rodada — a revisão adversarial das migrations, e o que ela provou
+
+As oito migrations de 18/12 foram aplicadas em produção e verificadas pelo catálogo e por teste
+comportamental. Isso não bastava, porque verificar uma migration contra o código da **branch**
+responde a pergunta errada: banco e frontend não sobem juntos. Depois de a correção do CHECK de
+`messages.body` ter revelado exatamente esse erro de raciocínio, cada migration foi revista por um
+agente comparando o efeito no banco contra o código que está **publicado** (`origin/main`), com um
+segundo agente tentando refutar cada achado.
+
+Resultado: **seis achados confirmados, dois refutados, uma migration limpa**. Os confirmados foram
+reverificados à mão contra produção antes de qualquer correção.
+
+### O achado maior: o storage parou de apagar em agosto
+
+Em 16/08/2026 a plataforma instalou a trigger `storage.protect_objects_delete` (linha 55 de
+`storage.migrations`, `prevent-direct-deletes`), que recusa `DELETE` direto em `storage.objects`
+com `42501` a menos que a GUC `storage.allow_delete_query` esteja em `'true'`. **Nenhuma das seis
+funções de limpeza define essa GUC.** O `EXCEPTION WHEN OTHERS` engolia o erro e só enfileirava o
+arquivo, e o `storage_cleanup_worker` falhava do mesmo jeito — então a fila nunca drenava. Desde
+agosto, nenhum arquivo foi apagado de fato.
+
+O mecanismo e a correção foram provados com teste protegido por rollback: sem a GUC, `RECUSADO`;
+com `set_config('storage.allow_delete_query','true',true)`, `APAGOU(1 linha)`; e, o que decide o
+caso, chamado como `authenticated` através de uma função `SECURITY DEFINER`, `APAGOU(1 linha)` com
+`guc_apos=[false]`. `ALTER FUNCTION ... SET` não serve: o banco recusa com `42501 permission denied
+to set parameter`. O reset vai **depois** do `GET DIAGNOSTICS`, porque `PERFORM` sobrescreve
+`ROW_COUNT` — a primeira versão do gerador errava isso e faria a função concluir o contrário do que
+aconteceu.
+
+### Os outros cinco
+
+- **`submit_quote_cart` estourava `leads.message`.** A função validava `v_msg` em 10..2000 mas
+  gravava `v_full_msg`, que soma nome do item, quantidade, observação e até 500 caracteres de
+  `customer_notes`. Os três CHECKs conjuntivos de `leads.message` dão teto efetivo de 2000, então
+  a mensagem passava na validação e o `INSERT` morria com `23514` **no fim do envio**, depois de o
+  comprador ter preenchido tudo. Corrigido em `20261218130000`: aplicado, registrado e provado em
+  produção com rollback — mensagem longa agora devolve `22023` dizendo quantos caracteres cortar e
+  nomeando o item, e a mensagem curta segue gravando (`leads_created=1`).
+
+- **A tela de leads morria inteira por causa de um lead.** `20261218070000` liberou `archived`,
+  que o frontend publicado não sabe desenhar: `STATUS_META[lead.status].className` virava
+  `undefined.className` e, como o router define `defaultErrorComponent` sem `errorComponent` por
+  rota, a página inteira era trocada pela tela de erro. O dono consegue gravar `archived` por
+  PATCH com o próprio token — o `WITH CHECK` da policy não restringe coluna nem valor, e
+  `trg_leads_sanitize` não toca em status. `statusMeta()` recebe `string`, não o union, de
+  propósito: com o union o TypeScript apaga justamente o caso que quebra.
+
+- **Os campos de URL da empresa aprovavam o que o banco recusa.** Os CHECKs julgam o texto
+  **literal** gravado; `isHttpUrl` julga pelo construtor `URL`, que normaliza antes de julgar.
+  Medido: `https:/exemplo.com.br`, `https:exemplo.com.br` e `https://exemplo.com/a b` passavam na
+  tela. Como o painel envia as 13 colunas num único `.update()`, o perfil **inteiro** era perdido
+  com `23514` e `pgErrorMessage` só sabia dizer "Valor não atende às regras de validação.", sem
+  dizer qual campo. `type="url"` não salva: o Chrome não canonicaliza o valor do campo e o
+  formulário não usa `pattern` nem desliga a validação nativa. Nota honesta: antes de
+  `20261218030000` **qualquer** site não nulo morria com `2201B`, então aquela migration estreitou
+  a falha em vez de criá-la.
+
+- **A fila de perguntas passou a caber pergunta de outra empresa.** A tela dependia só do RLS.
+  Desde que `20261218060000` deu ao autor o direito de ler a própria pergunta, a pergunta que o
+  dono fez na loja de outra empresa cabia no `SELECT` dele e apareceria na fila de moderação dele,
+  sem que ele pudesse respondê-la. Agora a consulta recorta por `company_id`.
+
+- **`20261218080000` saiu limpa**: nenhum overload sobrando, `GRANT`s reemitidos, lista e ordem das
+  colunas do `RETURNS TABLE` inalteradas.
+
+### O que isso muda no jeito de trabalhar
+
+A lição não é sobre nenhum CHECK em particular: é que **uma migration tem que ser verificada contra
+o código publicado, não contra a branch**. Toda correção desta rodada ganhou guarda de regressão,
+cada uma provada nos dois sentidos — sem a correção ela falha, com a correção passa. Uma delas lê o
+`src/` e compara com a última definição do CHECK nas migrations, para que a próxima divergência
+entre banco e tela apareça no commit em que nasce.
