@@ -1093,7 +1093,6 @@ describe("mensagem só com anexo continua possível", () => {
     ).toBe(false);
   });
 });
-<<<<<<< HEAD
 
 /**
  * Guarda das CHECKs duplicadas sobre a mesma coluna.
@@ -1564,5 +1563,3 @@ describe("a fila de perguntas é recortada pela empresa, não só pelo RLS", () 
     ).toBe(true);
   });
 });
-=======
->>>>>>> origin/main
