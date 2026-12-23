@@ -55,15 +55,24 @@ export const semanticSearchProducts = createServerFn({ method: "GET" })
     const productIds = (matches ?? []).map((m) => m.product_id);
     if (productIds.length === 0) return [];
 
-    // Hidrata com a RPC pública: garante os mesmos filtros de visibilidade
-    // (produto aprovado, empresa aprovada) que a busca textual aplica — nenhum
-    // vetor pode expor produto que a `/buscar` esconderia.
-    // `_q` vazio devolve por relevância; o recorte pelos IDs vem depois.
+    /*
+     * Hidrata com a RPC pública: garante os mesmos filtros de visibilidade
+     * (produto aprovado, empresa aprovada) que a busca textual aplica — nenhum
+     * vetor pode expor produto que a `/buscar` esconderia.
+     *
+     * O recorte vai NA RPC, por `_ids`. Antes esta chamada pedia a página 1 e
+     * cruzava o resultado com os ids depois — e a RPC limita `_page_size` a 60,
+     * então só eram encontrados os ids que por acaso estivessem entre os 60
+     * primeiros produtos do catálogo inteiro. Com 12 produtos na base isso
+     * passava despercebido; a partir do 61º a busca semântica passaria a
+     * devolver menos resultados do que encontrou, e depois nenhum, sem erro.
+     */
     const { data: rows, error } = await supabase.rpc("search_products", {
       _q: undefined as unknown as string,
       _sort: "relevance",
       _page: 1,
-      _page_size: Math.max(productIds.length, 24),
+      _page_size: Math.min(Math.max(productIds.length, 1), 60),
+      _ids: productIds,
     });
 
     if (error) {

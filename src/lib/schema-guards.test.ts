@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FACET_AXES, FACET_AXIS_HUB, FACET_AXIS_TERM_PATH } from "@/lib/facets";
+import { companySchema } from "@/lib/schemas";
 
 /**
  * Lint estático das migrations — roda sem banco.
@@ -1090,5 +1091,475 @@ describe("mensagem só com anexo continua possível", () => {
       /body:\s*trimmed\.length\s*>\s*0\s*\?\s*trimmed\s*:\s*""/.test(rota),
       "String vazia viola messages_body_check (exige 1..4000 quando há corpo).",
     ).toBe(false);
+  });
+});
+
+/**
+ * Guarda das CHECKs duplicadas sobre a mesma coluna.
+ *
+ * `leads.status` ficou cinco meses com duas CHECKs ativas: a inline da criação
+ * da tabela (que o Postgres nomeia `leads_status_check`, sem `archived`) e a de
+ * 16/07/2026 (`leads_status_chk`, com `archived`). Toda CHECK vale em CONJUNTO,
+ * então o estado novo passava numa e morria na outra — arquivar um lead era
+ * impossível, e o trabalho de quem acrescentou o estado ficou pela metade no
+ * mesmo commit em que foi feito. A causa: o `DROP CONSTRAINT IF EXISTS` do topo
+ * da migration derrubou só o próprio nome novo.
+ *
+ * Por isso a guarda não olha migration por migration — olha o ESTADO FINAL. Ela
+ * replica o histórico (o que cada migration acrescenta e o que derruba) e exige
+ * que sobre no máximo uma CHECK de lista de valores por coluna. Rodada contra o
+ * histórico anterior a `20261218070000`, ela acusa `leads.status`.
+ */
+describe("estado final não tem duas CHECKs de lista sobre a mesma coluna", () => {
+  it("sobra no máximo uma CHECK de `coluna IN (...)` por tabela e coluna", () => {
+    const arquivos = readdirSync(DIR)
+      .filter((f) => f.endsWith(".sql"))
+      .sort();
+
+    /** Tabela do último CREATE/ALTER TABLE antes desta posição do arquivo. */
+    const tabelaEm = (sql: string, posicao: number): string | undefined =>
+      [
+        ...sql
+          .slice(0, posicao)
+          .matchAll(/(?:CREATE|ALTER)\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?(\w+)/gi),
+      ]
+        .at(-1)?.[1]
+        ?.toLowerCase();
+
+    // "tabela.coluna" -> nomes de constraint ainda vivas
+    const vivas = new Map<string, Set<string>>();
+    const registra = (chave: string, nome: string) => {
+      if (!vivas.has(chave)) vivas.set(chave, new Set());
+      vivas.get(chave)!.add(nome.toLowerCase());
+    };
+
+    for (const arquivo of arquivos) {
+      const sql = readFileSync(join(DIR, arquivo), "utf8").replace(/--[^\n]*/g, "");
+
+      /*
+       * Os eventos são aplicados na ORDEM EM QUE APARECEM no arquivo, e não
+       * todos os ADD e depois todos os DROP. É isso que faz a guarda enxergar
+       * o bug: a migration de 16/07 começa com
+       * `DROP CONSTRAINT IF EXISTS leads_status_chk` e só então a acrescenta —
+       * processar fora de ordem cancelaria o próprio ADD e a coluna pareceria
+       * ter só uma CHECK.
+       */
+      type Evento = { pos: number; tipo: "add" | "drop"; chave?: string; nome: string };
+      const eventos: Evento[] = [];
+
+      // Nomeada: ADD CONSTRAINT <nome> CHECK (<coluna> IN (...))
+      for (const achado of sql.matchAll(
+        /ADD\s+CONSTRAINT\s+(\w+)\s+CHECK\s*\(\s*\(?\s*(\w+)\s+IN\s*\(/gi,
+      )) {
+        const tabela = tabelaEm(sql, achado.index ?? 0);
+        if (tabela)
+          eventos.push({
+            pos: achado.index ?? 0,
+            tipo: "add",
+            chave: `${tabela}.${achado[2].toLowerCase()}`,
+            nome: achado[1],
+          });
+      }
+
+      // Inline na criação da tabela: <coluna> ... CHECK (<coluna> IN (...)).
+      // O Postgres nomeia `<tabela>_<coluna>_check` — que é o nome que um DROP
+      // posterior precisa usar, por isso a guarda o reconstrói.
+      for (const achado of sql.matchAll(
+        /^\s*(\w+)\s+[A-Za-z]+[^,;()]*\bCHECK\s*\(\s*\1\s+IN\s*\(/gim,
+      )) {
+        const coluna = achado[1].toLowerCase();
+        const tabela = tabelaEm(sql, achado.index ?? 0);
+        if (tabela)
+          eventos.push({
+            pos: achado.index ?? 0,
+            tipo: "add",
+            chave: `${tabela}.${coluna}`,
+            nome: `${tabela}_${coluna}_check`,
+          });
+      }
+
+      // Removidas (o nome de constraint é único na tabela, e aqui no banco todo).
+      for (const achado of sql.matchAll(/DROP\s+CONSTRAINT\s+(?:IF\s+EXISTS\s+)?(\w+)/gi)) {
+        eventos.push({ pos: achado.index ?? 0, tipo: "drop", nome: achado[1] });
+      }
+
+      for (const evento of eventos.sort((x, y) => x.pos - y.pos)) {
+        if (evento.tipo === "add") registra(evento.chave!, evento.nome);
+        else for (const nomes of vivas.values()) nomes.delete(evento.nome.toLowerCase());
+      }
+    }
+
+    const duplicadas = [...vivas.entries()]
+      .filter(([, nomes]) => nomes.size > 1)
+      .map(([chave, nomes]) => `${chave}: ${[...nomes].sort().join(" + ")}`)
+      .sort();
+
+    expect(
+      duplicadas,
+      "CHECKs valem em conjunto: duas listas de valores sobre a mesma coluna tornam impossível todo valor que só uma delas aceita.",
+    ).toEqual([]);
+  });
+});
+
+describe("todo bucket de storage tem limpeza de órfãos e agendamento", () => {
+  /**
+   * `storage_purge_orphans` nasceu genérica na assinatura e específica no
+   * corpo: aceitava `_bucket text` mas recusava com `RAISE EXCEPTION` tudo que
+   * não fosse `product-images` ou `company-assets`. Os outros dois buckets
+   * (`kit-assets` e `chat-attachments`) ficaram sem varredura nenhuma, e sem
+   * gatilho de remoção também — acumulavam arquivo para sempre.
+   *
+   * Pior: `chat-attachments` recebe o upload ANTES do INSERT da mensagem, então
+   * toda tentativa falhada deixava rastro. Entre 23/07 e 18/12 a mensagem
+   * só-com-anexo era impossível, ou seja, *toda* tentativa falhava.
+   *
+   * A guarda vale para o bucket seguinte: criar bucket sem fechar o ciclo
+   * (ramo na varredura + linha no cron) reprova aqui, no commit em que
+   * acontece.
+   */
+  it("cada bucket criado em migration aparece na varredura e no cron", () => {
+    const sql = sqlConcatenado();
+
+    const buckets = new Set<string>();
+    const insercao = /INSERT\s+INTO\s+storage\.buckets[\s\S]*?;/gi;
+    for (const bloco of sql.match(insercao) ?? []) {
+      for (const [, id] of bloco.matchAll(/\(\s*'([a-z0-9-]+)'\s*,\s*'\1'\s*,/gi)) {
+        buckets.add(id);
+      }
+    }
+    expect(buckets.size, "nenhum bucket encontrado nas migrations").toBeGreaterThan(0);
+
+    // Último corpo da função é o que vale: ela é substituída, não sobrecarregada.
+    const corpos = sql.match(
+      /CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.storage_purge_orphans[\s\S]*?\$function\$;/gi,
+    );
+    expect(corpos, "storage_purge_orphans não encontrada nas migrations").toBeTruthy();
+    const varredura = corpos![corpos!.length - 1];
+
+    const semVarredura: string[] = [];
+    const semCron: string[] = [];
+    for (const bucket of [...buckets].sort()) {
+      if (!varredura.includes(`'${bucket}'`)) semVarredura.push(bucket);
+      // Basta que ALGUM agendamento cite o bucket junto de storage_purge_orphans.
+      const agendado = [...sql.matchAll(/cron\.schedule\([\s\S]*?\);/gi)].some(
+        ([trecho]) => trecho.includes("storage_purge_orphans") && trecho.includes(`'${bucket}'`),
+      );
+      if (!agendado) semCron.push(bucket);
+    }
+
+    expect(
+      semVarredura,
+      "bucket sem ramo em storage_purge_orphans: a função recusa o nome e os órfãos ficam para sempre.",
+    ).toEqual([]);
+    expect(
+      semCron,
+      "bucket com ramo na varredura mas sem cron.schedule: a varredura existe e ninguém a chama.",
+    ).toEqual([]);
+  });
+});
+
+/**
+ * Guarda nascida de uma regressão real: o CHECK de `messages.body` passou a exigir
+ * `body IS NULL OR length(btrim(body)) BETWEEN 1 AND 4000`, mas a UI publicada envia
+ * `body: ""` ao anexar arquivo. O banco foi para produção antes do frontend corrigido
+ * e anexar arquivo no chat quebrou com check_violation.
+ *
+ * A regra de negócio é "texto de verdade OU anexo". O CHECK precisa expressá-la aceitando
+ * as duas formas de corpo vazio que o frontend usa — NULL e string vazia — desde que haja anexo.
+ */
+describe("o CHECK de messages.body aceita o que o frontend realmente envia", () => {
+  function ultimoCheckDeBody(sql: string): string {
+    const todos = [
+      ...sql.matchAll(/ADD\s+CONSTRAINT\s+messages_body_check\s+CHECK\s*\(([\s\S]*?)\)\s*;/gi),
+    ];
+    expect(todos.length, "messages_body_check não encontrado nas migrations").toBeGreaterThan(0);
+    return todos[todos.length - 1][1];
+  }
+
+  it("mensagem só com anexo é expressável: o CHECK cita attachment_url", () => {
+    const check = ultimoCheckDeBody(SQL);
+    expect(
+      check.toLowerCase(),
+      "sem citar attachment_url o CHECK não distingue 'vazio com anexo' de 'vazio sem nada', " +
+        "então ou proíbe mensagem só com anexo ou libera mensagem totalmente vazia.",
+    ).toContain("attachment_url");
+  });
+
+  it("o CHECK tolera string vazia, não só NULL", () => {
+    const check = ultimoCheckDeBody(SQL).toLowerCase().replace(/\s+/g, " ");
+    const toleraVazio = check.includes("coalesce(body, '')") || check.includes("btrim(body) = ''");
+    expect(
+      toleraVazio,
+      'a UI publicada envia body = "" ao anexar arquivo. Um CHECK que só admite NULL ' +
+        "quebra o chat em produção enquanto o frontend corrigido não é publicado.",
+    ).toBe(true);
+  });
+
+  it("todo corpo que a tela de chat envia é aceito pelo CHECK", () => {
+    const tela = readFileSync(
+      join(import.meta.dirname, "..", "routes", "_authenticated", "painel.mensagens.$id.tsx"),
+      "utf8",
+    );
+    const atribuicao = tela.match(/body:\s*([^,\n]+)/);
+    expect(atribuicao, "atribuição de `body` não encontrada na tela de chat").toBeTruthy();
+    const enviado = atribuicao![1];
+
+    // A tela pode mandar o texto digitado, NULL ou string vazia. Só as duas últimas
+    // dependem do ramo de anexo do CHECK; se ela manda alguma delas, o ramo precisa existir.
+    const mandaVazio = /""|''|null/i.test(enviado);
+    if (mandaVazio) {
+      const check = ultimoCheckDeBody(SQL).toLowerCase();
+      expect(
+        check.includes("attachment_url"),
+        `a tela envia \`body: ${enviado.trim()}\`, que só é válido pelo ramo de anexo do CHECK.`,
+      ).toBe(true);
+    }
+  });
+});
+
+/**
+ * Guarda nascida do resgate do PR #54 (fechado sem merge): a coluna `customer_notes`, sua UI
+ * e o contrato entre `notes` e `customer_notes` chegaram à main, mas o CHECK de comprimento
+ * ficou só em produção, sem migration que o criasse. Um banco recriado nasceria sem o teto.
+ *
+ * O teto do banco e o `maxLength` do campo no drawer precisam ser o MESMO número: se o campo
+ * aceitar mais que o banco, o comprador recebe erro cru do Postgres ao salvar; se aceitar
+ * menos, o teto do banco vira letra morta.
+ */
+describe("o teto de customer_notes existe nas migrations e bate com a UI", () => {
+  it("alguma migration cria qci_customer_notes_len", () => {
+    expect(
+      /qci_customer_notes_len/i.test(SQL),
+      "a constraint existe em produção mas nenhuma migration a cria: um banco recriado " +
+        "(CI, restauração, preview) nasce sem o teto de caracteres.",
+    ).toBe(true);
+  });
+
+  it("o teto do banco é igual ao maxLength do campo no drawer", () => {
+    const naSql = [...SQL.matchAll(/length\(customer_notes\)\s*<=\s*(\d+)/gi)].map(([, n]) =>
+      Number(n),
+    );
+    expect(naSql.length, "teto de customer_notes não encontrado nas migrations").toBeGreaterThan(0);
+    const tetoBanco = naSql[naSql.length - 1];
+
+    const drawer = readFileSync(
+      join(import.meta.dirname, "..", "components", "quote-cart-drawer.tsx"),
+      "utf8",
+    );
+    const bloco = drawer.slice(drawer.indexOf("item.customer_notes"));
+    const naUi = bloco.match(/maxLength=\{(\d+)\}/);
+    expect(naUi, "maxLength não encontrado no campo de customer_notes do drawer").toBeTruthy();
+
+    expect(
+      Number(naUi![1]),
+      `banco aceita ${tetoBanco} caracteres e o campo aceita ${naUi![1]}. ` +
+        "Divergência vira erro cru do Postgres para o comprador ou teto inútil no banco.",
+    ).toBe(tetoBanco);
+  });
+});
+
+/**
+ * Guarda nascida de um defeito que ficou QUATRO MESES em silêncio: em 16/08/2026 a plataforma
+ * Supabase passou a recusar todo `DELETE` direto em `storage.objects` a menos que a GUC
+ * `storage.allow_delete_query` esteja em 'true'. Nenhuma das funções de limpeza deste projeto
+ * setava a GUC, então nenhum arquivo foi removido desde então — e ninguém percebeu, porque o
+ * erro cai num `EXCEPTION WHEN OTHERS` e a operação do usuário completa normalmente.
+ *
+ * Qualquer `DELETE` novo em `storage.objects` precisa do mesmo par de `set_config` em volta,
+ * e o reset precisa vir DEPOIS de um eventual `GET DIAGNOSTICS ... ROW_COUNT`, porque `PERFORM`
+ * sobrescreve `ROW_COUNT` e a função passaria a ler a contagem errada.
+ */
+describe("todo DELETE em storage.objects libera a GUC da plataforma", () => {
+  /**
+   * Último trecho de cada função, por nome. Segmenta por fronteira de `CREATE OR REPLACE
+   * FUNCTION` em vez de casar até um delimitador de corpo: as migrations usam ora `$$`, ora
+   * `$function$`, e um regex que procura um único delimitador atravessa funções vizinhas.
+   * Como os arquivos são lidos em ordem, a última gravação de cada nome é a que vale no banco.
+   */
+  function trechosFinais(): Map<string, string> {
+    const porNome = new Map<string, string>();
+    for (const arquivo of readdirSync(DIR)
+      .filter((f) => f.endsWith(".sql"))
+      .sort()) {
+      const texto = readFileSync(join(DIR, arquivo), "utf8");
+      const inicios = [...texto.matchAll(/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.(\w+)/gi)];
+      inicios.forEach((m, i) => {
+        const fim = i + 1 < inicios.length ? inicios[i + 1].index! : texto.length;
+        porNome.set(m[1], texto.slice(m.index!, fim));
+      });
+    }
+    return porNome;
+  }
+
+  it("nenhuma função apaga objeto sem setar storage.allow_delete_query", () => {
+    const semGuc: string[] = [];
+    for (const [nome, trecho] of trechosFinais()) {
+      const sites = (trecho.match(/\bDELETE\s+FROM\s+storage\.objects\b/gi) ?? []).length;
+      if (!sites) continue;
+      const libera = (
+        trecho.match(/set_config\(\s*'storage\.allow_delete_query'\s*,\s*'true'/gi) ?? []
+      ).length;
+      if (libera < sites) semGuc.push(`${nome} (${sites} DELETE, ${libera} liberações)`);
+    }
+    expect(
+      semGuc,
+      "a plataforma recusa DELETE direto em storage.objects sem a GUC; sem ela o apagamento " +
+        "falha calado e o arquivo fica órfão para sempre.",
+    ).toEqual([]);
+  });
+
+  it("o reset da GUC nunca vem antes de um GET DIAGNOSTICS ROW_COUNT", () => {
+    const ordemErrada: string[] = [];
+    for (const [nome, trecho] of trechosFinais()) {
+      if (!/\bDELETE\s+FROM\s+storage\.objects\b/i.test(trecho)) continue;
+      if (
+        /set_config\(\s*'storage\.allow_delete_query'\s*,\s*'false'[\s\S]{0,80}?GET\s+DIAGNOSTICS[^;]*ROW_COUNT/i.test(
+          trecho,
+        )
+      ) {
+        ordemErrada.push(nome);
+      }
+    }
+    expect(
+      ordemErrada,
+      "PERFORM sobrescreve ROW_COUNT: com o reset antes do GET DIAGNOSTICS a função lê a " +
+        "contagem do set_config, não a do DELETE, e conclui o contrário do que aconteceu.",
+    ).toEqual([]);
+  });
+});
+
+describe("os campos de URL da empresa espelham os CHECKs do banco", () => {
+  /*
+   * `isHttpUrl` julga pelo construtor `URL`, que NORMALIZA antes de julgar; o
+   * CHECK julga o texto cru que será gravado. Essas quatro formas passavam na
+   * tela e morriam no banco com 23514 — e como o painel manda as 13 colunas
+   * num único `.update()`, o perfil inteiro era perdido com uma mensagem
+   * genérica, sem dizer qual campo errou.
+   */
+  const RECUSADAS = [
+    "https:/exemplo.com.br",
+    "https:exemplo.com.br",
+    "https://exemplo.com/a b",
+    "exemplo.com.br",
+  ];
+  const ACEITAS = ["https://exemplo.com.br", "HTTPS://EXEMPLO.COM", "http://exemplo.com/a%20b"];
+
+  it("website recusa o que o CHECK companies_website_url recusa", () => {
+    for (const v of RECUSADAS) {
+      expect(
+        companySchema.shape.website.safeParse(v).success,
+        `website aceitou ${JSON.stringify(v)}, que o CHECK do banco recusa — o salvar do ` +
+          'perfil morre com 23514 e o dono só vê "Valor não atende às regras de validação.".',
+      ).toBe(false);
+    }
+  });
+
+  it("website aceita URL que o CHECK aceita", () => {
+    for (const v of ACEITAS) {
+      expect(
+        companySchema.shape.website.safeParse(v).success,
+        `website recusou ${JSON.stringify(v)}, que o banco aceita — a tela ficou mais ` +
+          "restrita que a regra real e bloqueia um endereço válido.",
+      ).toBe(true);
+    }
+  });
+
+  it("as redes sociais recusam URL malformada mas seguem aceitando handle", () => {
+    for (const campo of ["instagram", "facebook", "linkedin"] as const) {
+      const field = companySchema.shape[campo];
+      for (const v of RECUSADAS.filter((x) => x.includes(":") || x.includes(" "))) {
+        expect(
+          field.safeParse(v).success,
+          `${campo} aceitou ${JSON.stringify(v)}, que o CHECK do banco recusa.`,
+        ).toBe(false);
+      }
+      expect(
+        field.safeParse("@empresa").success,
+        `${campo} recusou o handle @empresa, que o CHECK aceita de propósito — quem digita ` +
+          "só o usuário não conseguiria salvar.",
+      ).toBe(true);
+    }
+  });
+
+  it("o espelho não aceita espaço em branco em nenhuma das formas", () => {
+    // O CHECK usa `!~ '\s'`, que pega tab e quebra de linha, não só espaço.
+    for (const v of ["https://exemplo.com\tx", "https://exemplo.com\nx", "@emp resa"]) {
+      expect(
+        companySchema.shape.instagram.safeParse(v).success,
+        `instagram aceitou ${JSON.stringify(v)} com espaço em branco; o CHECK recusa.`,
+      ).toBe(false);
+    }
+  });
+});
+
+describe("a tela de leads sobrevive a um status que ela não conhece", () => {
+  const leads = readFileSync(
+    join(import.meta.dirname, "..", "routes", "_authenticated", "painel.leads.tsx"),
+    "utf8",
+  );
+
+  it("nenhum acesso indexa STATUS_META direto", () => {
+    /*
+     * `leads.status` vem do banco, e o banco aceita o que a constraint
+     * permitir. `20261218070000` liberou `archived`, que o frontend publicado
+     * não sabia desenhar: `STATUS_META[lead.status].className` virava
+     * `undefined.className`, e como o router define `defaultErrorComponent`
+     * sem errorComponent por rota, a página inteira de leads era trocada pela
+     * tela de erro — por causa de UM lead. O próximo status novo repetiria
+     * isso, então o acesso tem que passar sempre pelo fallback.
+     */
+    const diretos = [...leads.matchAll(/STATUS_META\s*\[/g)].length;
+    const naDefinicao = [...leads.matchAll(/STATUS_META\[status as LeadStatus\]/g)].length;
+    expect(
+      diretos - naDefinicao,
+      "painel.leads.tsx voltou a indexar STATUS_META direto; use statusMeta(), que tem " +
+        "fallback para status que a tela ainda não conhece.",
+    ).toBe(0);
+  });
+
+  it("o fallback existe e não depende do union de tipos", () => {
+    expect(
+      /function statusMeta\(status: string\)/.test(leads),
+      "statusMeta precisa receber `string`, não LeadStatus: tipar com o union faz o TypeScript " +
+        "achar que o acesso é seguro e apaga justamente o caso que quebra em produção.",
+    ).toBe(true);
+    expect(
+      /STATUS_META\[status as LeadStatus\]\s*\?\?/.test(leads),
+      "statusMeta perdeu o `??` — sem ele um status desconhecido volta a virar undefined.",
+    ).toBe(true);
+  });
+});
+
+describe("a fila de perguntas é recortada pela empresa, não só pelo RLS", () => {
+  const perguntas = readFileSync(
+    join(import.meta.dirname, "..", "routes", "_authenticated", "painel.perguntas.tsx"),
+    "utf8",
+  );
+
+  it("a consulta filtra por company_id", () => {
+    /*
+     * A tela dependia só do RLS. Desde que `20261218060000` deu ao autor da
+     * pergunta o direito de ler a própria pergunta, o RLS deixou de ser o
+     * recorte certo: a pergunta que o próprio dono fez na loja de outra
+     * empresa passou a caber no SELECT dele e apareceria na fila de moderação
+     * dele, sem que ele possa respondê-la.
+     */
+    expect(
+      /\.eq\("company_id", companyId!\)/.test(perguntas),
+      "painel.perguntas.tsx não recorta product_questions por company_id; a fila de " +
+        "moderação passa a mostrar pergunta de outra empresa.",
+    ).toBe(true);
+  });
+
+  it("a consulta espera o companyId antes de rodar", () => {
+    expect(
+      /enabled: !!user && !!companyId/.test(perguntas),
+      "sem `enabled` esperando companyId, a primeira execução manda company_id=null e a " +
+        "fila aparece vazia antes de carregar.",
+    ).toBe(true);
+    expect(
+      /queryKey: \["painel-questions", companyId, filter\]/.test(perguntas),
+      "a queryKey precisa conter companyId, senão o cache de uma empresa é servido para outra.",
+    ).toBe(true);
   });
 });

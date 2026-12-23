@@ -4,6 +4,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { z, type zt } from "@/lib/zod";
+import { UFS } from "@/lib/ufs";
+import { FilterChip } from "@/components/filter-chip";
 import { supabase } from "@/integrations/supabase/client";
 import { SearchAutocomplete } from "@/components/search-autocomplete";
 import { SiteHeader } from "@/components/site-header";
@@ -19,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AlertCircle, ChevronLeft, ChevronRight, History, Package, Search, X } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, History, Package, Search } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SearchFacetFilter, MAX_SEARCH_FACETS } from "@/components/search-facet-filter";
 import { searchPatch } from "@/lib/search-state";
@@ -125,36 +127,6 @@ function parseFacets(csv: string): string[] {
     ),
   ).slice(0, MAX_SEARCH_FACETS);
 }
-
-const UFS = [
-  "AC",
-  "AL",
-  "AP",
-  "AM",
-  "BA",
-  "CE",
-  "DF",
-  "ES",
-  "GO",
-  "MA",
-  "MT",
-  "MS",
-  "MG",
-  "PA",
-  "PB",
-  "PR",
-  "PE",
-  "PI",
-  "RJ",
-  "RN",
-  "RS",
-  "RO",
-  "RR",
-  "SC",
-  "SP",
-  "SE",
-  "TO",
-];
 
 /** Mesmo tamanho de página usado no loader (fonte única). */
 const PAGE_SIZE = SEARCH_PAGE_SIZE;
@@ -605,16 +577,7 @@ function SearchPage() {
             <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Filtros ativos">
               <span className="text-sm text-muted-foreground">Filtros ativos:</span>
               {activeChips.map((chip) => (
-                <button
-                  key={chip.key}
-                  type="button"
-                  onClick={chip.clear}
-                  className="inline-flex items-center gap-1 rounded-full border bg-card px-3 py-1 text-xs font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label={`Remover filtro ${chip.label}`}
-                >
-                  {chip.label}
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </button>
+                <FilterChip key={chip.key} label={chip.label} onClear={chip.clear} />
               ))}
               <Button type="button" size="sm" variant="ghost" onClick={clearAll}>
                 Limpar tudo

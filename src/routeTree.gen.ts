@@ -27,6 +27,7 @@ import { Route as OpensearchDotxmlRouteImport } from './routes/opensearch[.]xml'
 import { Route as OrcamentoRouteImport } from './routes/orcamento'
 import { Route as PlanosRouteImport } from './routes/planos'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SecurityDottxtRouteImport } from './routes/security[.]txt'
 import { Route as SitemapConteudoDotxmlRouteImport } from './routes/sitemap-conteudo[.]xml'
@@ -179,6 +180,11 @@ const PlanosRoute = PlanosRouteImport.update({
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
   id: '/privacidade',
   path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
+  id: '/redefinir-senha',
+  path: '/redefinir-senha',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
@@ -544,6 +550,7 @@ export interface FileRoutesByFullPath {
   '/orcamento': typeof OrcamentoRouteWithChildren
   '/planos': typeof PlanosRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/security.txt': typeof SecurityDottxtRoute
   '/sitemap-conteudo.xml': typeof SitemapConteudoDotxmlRoute
@@ -626,6 +633,7 @@ export interface FileRoutesByTo {
   '/opensearch.xml': typeof OpensearchDotxmlRoute
   '/planos': typeof PlanosRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/security.txt': typeof SecurityDottxtRoute
   '/sitemap-conteudo.xml': typeof SitemapConteudoDotxmlRoute
@@ -710,6 +718,7 @@ export interface FileRoutesById {
   '/orcamento': typeof OrcamentoRouteWithChildren
   '/planos': typeof PlanosRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/security.txt': typeof SecurityDottxtRoute
   '/sitemap-conteudo.xml': typeof SitemapConteudoDotxmlRoute
@@ -795,6 +804,7 @@ export interface FileRouteTypes {
     | '/orcamento'
     | '/planos'
     | '/privacidade'
+    | '/redefinir-senha'
     | '/robots.txt'
     | '/security.txt'
     | '/sitemap-conteudo.xml'
@@ -877,6 +887,7 @@ export interface FileRouteTypes {
     | '/opensearch.xml'
     | '/planos'
     | '/privacidade'
+    | '/redefinir-senha'
     | '/robots.txt'
     | '/security.txt'
     | '/sitemap-conteudo.xml'
@@ -960,6 +971,7 @@ export interface FileRouteTypes {
     | '/orcamento'
     | '/planos'
     | '/privacidade'
+    | '/redefinir-senha'
     | '/robots.txt'
     | '/security.txt'
     | '/sitemap-conteudo.xml'
@@ -1045,6 +1057,7 @@ export interface RootRouteChildren {
   OrcamentoRoute: typeof OrcamentoRouteWithChildren
   PlanosRoute: typeof PlanosRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
+  RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SecurityDottxtRoute: typeof SecurityDottxtRoute
   SitemapConteudoDotxmlRoute: typeof SitemapConteudoDotxmlRoute
@@ -1215,6 +1228,13 @@ declare module '@tanstack/react-router' {
       path: '/privacidade'
       fullPath: '/privacidade'
       preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/redefinir-senha': {
+      id: '/redefinir-senha'
+      path: '/redefinir-senha'
+      fullPath: '/redefinir-senha'
+      preLoaderRoute: typeof RedefinirSenhaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/robots.txt': {
@@ -1778,6 +1798,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrcamentoRoute: OrcamentoRouteWithChildren,
   PlanosRoute: PlanosRoute,
   PrivacidadeRoute: PrivacidadeRoute,
+  RedefinirSenhaRoute: RedefinirSenhaRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SecurityDottxtRoute: SecurityDottxtRoute,
   SitemapConteudoDotxmlRoute: SitemapConteudoDotxmlRoute,
