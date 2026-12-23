@@ -41,7 +41,7 @@ export const Route = createFileRoute("/orcamento/")({
 
 const customerSchema = z.object({
   name: z.string().trim().min(2, "Nome muito curto.").max(120, "Nome muito longo."),
-  email: z.string().trim().email("Email inválido.").max(255),
+  email: z.string().trim().email("Email inválido.").max(254, "Email muito longo."),
   phone: leadPhoneSchema,
   message: z
     .string()
