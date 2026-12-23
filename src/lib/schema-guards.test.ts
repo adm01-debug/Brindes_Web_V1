@@ -1046,6 +1046,7 @@ describe("regex de migration não passa do teto de repetição do Postgres", () 
     ).toEqual([]);
   });
 });
+<<<<<<< HEAD
 
 /**
  * Guarda da mensagem só-com-anexo.
@@ -1092,3 +1093,5 @@ describe("mensagem só com anexo continua possível", () => {
     ).toBe(false);
   });
 });
+=======
+>>>>>>> origin/main
