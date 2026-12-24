@@ -78,9 +78,17 @@ e `ae2fdb1`.
 
 ```bash
 cd <worktree na main>
-vercel link --yes --project brindes-web-v1 --scope promo-brindes-2027
+# o alvo é o id do projeto (VERCEL_PROJECT_ID), não o nome: nome errado responde
+# "You do not have access to the specified account" mesmo com token válido.
+vercel link --project prj_vyHt1KF1jCzHuwrAiD3cGgK9jypM </dev/null
 vercel deploy --prod --yes      # build remoto, ~45 s
 ```
+
+O CLI 59 ignora `--yes` no `link`; stdin fechado (`</dev/null`) faz as perguntas
+caírem no padrão. A forma anterior — `--project brindes-web-v1 --scope
+promo-brindes-2027` — depende do apelido do time e falha com `You do not have
+access to the specified account` quando o nome não confere, mesmo com token
+válido.
 
 **Automático desde 10/12/2026.** O workflow [`Deploy de produção`](../.github/workflows/deploy-producao.yml)
 roda a cada push na `main` (`link` → `deploy --prod`) e termina com um

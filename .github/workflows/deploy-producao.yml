@@ -83,12 +83,11 @@ jobs:
           # "You do not have access to the specified account" — mensagem que
           # aparece mesmo com token válido, levando a acusar o token errado.
           #
-          # O CLI 59 recusa `--yes` ("unknown option '--yes'") e, sem terminal,
-          # encerra com "Command failed: Unknown prompt error". O que ele aceita
-          # é stdin fechado, que faz toda pergunta cair no padrão: `.env.local`
-          # = não (as variáveis do projeto vêm de `vercel env pull`), `--environment`
-          # = não (aqui o build é `vercel build --prod`).
-          saida=$(vercel link --project "$VERCEL_PROJECT_ID" --token "$VERCEL_TOKEN" </dev/null 2>&1) || {
+          # `--yes` responde "não" às perguntas do CLI (criar `.env.local`,
+          # sobrescrever `.env`): as variáveis do projeto vêm de `vercel env
+          # pull`, e um `.env.local` no repositório seria commitado com
+          # conteúdo sensível.
+          saida=$(vercel link --yes --project "$VERCEL_PROJECT_ID" --token "$VERCEL_TOKEN" 2>&1) || {
             printf '%s\n' "$saida" >&2
             if printf '%s' "$saida" | grep -qiE "do not have access to the specified account|not authorized|invalid token"; then
               echo "::error::VERCEL_TOKEN não tem acesso ao projeto $VERCEL_PROJECT_ID e a integração Git não publicou este commit — a produção está congelada. Renove o secret VERCEL_TOKEN com um token da conta dona do projeto."
