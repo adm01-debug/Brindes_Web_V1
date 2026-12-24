@@ -2,12 +2,18 @@ name: Vígia de branches no remoto
 
 # Branch remota que ninguém apaga fica meses no repo e o trabalho dela só é
 # descoberto por acaso (foi o caso da `resgate/20261223/...`, achada semanas
-# depois). Esta varredura semanal avisa antes de virar perda — só abre uma
-# issue, nunca apaga nada.
+# depois). Esta varredura avisa antes de virar perda — só abre uma issue,
+# nunca apaga nada.
+#
+# Roda todo dia e não só na segunda porque a janela do script é "sem movimento
+# há 7 dias" contada do relógio de agora: uma branch que pára no sábado só
+# apareceria na segunda seguinte, 9 dias depois. Diário também tira o cron do
+# horário de pico (o GitHub atrasa ou descarta agendamento em `.00`/`:30`) e
+# deixa a segunda como dia garantido, já que o `cron` diário inclui a segunda.
 
 on:
   schedule:
-    - cron: "17 11 * * 1" # segunda, 08:17 em Brasília
+    - cron: "17 11 * * *" # todo dia, 08:17 em Brasília (fecha a janela de 7 dias)
   workflow_dispatch:
     inputs:
       dias:
