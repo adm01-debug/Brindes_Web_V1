@@ -93,8 +93,7 @@ jobs:
               echo "::error::VERCEL_TOKEN não tem acesso ao projeto $VERCEL_PROJECT_ID e a integração Git não publicou este commit — a produção está congelada. Renove o secret VERCEL_TOKEN com um token da conta dona do projeto."
             fi
             exit 1
-          }
-          printf '%s\n' "$saida"
+          }          printf '%s\n' "$saida"
 
       # Mesmo comando verificado à mão em 10/12/2026: build local (~45 s) e
       # alias automático em `brindes-web-v1.vercel.app`.
@@ -133,7 +132,8 @@ jobs:
           saida=$(vercel deploy --prod 2>&1) || {
             printf '%s\n' "$saida" >&2
             exit 1
-          }          printf '%s\n' "$saida"
+          }
+          printf '%s\n' "$saida"
           # O CLI pode terminar com código 0 e não publicar nada. Publicação em
           # produção é o que aparece na URL devolvida; URL de branch ou de
           # preview não serve.
