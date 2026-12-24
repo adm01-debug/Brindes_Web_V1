@@ -2,17 +2,20 @@
 // Varredura de branches remotas sem PR.
 //
 // Regra do dono (§5): nenhum trabalho de outro agente pode se perder. Uma
-// branch remota sem PR aberta e sem merge recente é trabalho parado — ou já
+// branch remota sem PR aberta e sem movimento é trabalho parado — ou já
 // absorvido pela main e ninguém apagou, ou abandonado no meio. Este script não
 // decide nem apaga nada: lista o que precisa de olho humano e abre (ou
 // atualiza) uma issue com o resultado.
 //
 // Uso: node scripts/vigia-branches.mjs   (precisa de `gh` autenticado)
-//      VARIANTE=1 node scripts/vigia-branches.mjs  -> só imprime, não abre issue
+//      DIAS=0 VARIANTE=1 node scripts/vigia-branches.mjs  -> imprime, não abre issue
 
 import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
-const DIAS_CARENCIA = 7;
+const DIAS_CARENCIA = Number(process.env.DIAS ?? 7);
 const TITULO_ISSUE = 'Vigia: branches no remoto que precisam de conferência';
 
 function git(...args) {
@@ -24,35 +27,28 @@ function gh(...args) {
 }
 
 function diasDesde(iso) {
-  const ms = Date.now() - new Date(iso).getTime();
-  return Math.floor(ms / 86_400_000);
+  return Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
 }
 
-/** Commits que a branch tem e a main não tem. */
-function commitsExclusivos(branch, base) {
-  const saida = git('rev-list', '--count', `${base}..origin/${branch}`);
-  return Number(saida) || 0;
+function commitsExclusivos(branch) {
+  return Number(git('rev-list', '--count', `origin/main..origin/${branch}`)) || 0;
 }
 
-/** Arquivos em que a branch difere da main, já descartando docs. */
-function arquivosDeCodigo(branch, base) {
+function arquivosDeCodigo(branch) {
   const saida = git(
     'diff',
     '--name-only',
-    `${base}...origin/${branch}`,
+    'origin/main...origin/' + branch,
     '--',
     '.',
     ':!docs',
     ':!*.md',
     ':!graphify-out',
   );
-  return saida ? saida.split('\n') : [];
+  return saida ? saida.split('\n').filter(Boolean) : [];
 }
 
 function main() {
-  const base = 'origin/main';
-  const padrao = /^(claude|codex|copilot|devin|cursor|gemini|resgate)\//;
-
   const linhas = git(
     'for-each-ref',
     '--format=%(refname:short)|%(committerdate:iso-strict)',
@@ -60,13 +56,13 @@ function main() {
   )
     .split('\n')
     .map((l) => l.split('|'))
-    .filter(([ref]) => ref !== 'origin' && ref !== 'origin/HEAD' && ref !== 'origin/main')
-    .map(([ref, data]) => ({ nome: ref.replace('origin/', ''), data }));
+    .filter(([ref]) => !['origin', 'origin/HEAD', 'origin/main'].includes(ref))
+    .map(([ref, data]) => ({ nome: ref.replace(/^origin\//, ''), data }));
 
   const comPR = new Set(
-    JSON.parse(
-      gh('pr', 'list', '--state', 'all', '--limit', '200', '--json', 'headRefName'),
-    ).map((p) => p.headRefName),
+    JSON.parse(gh('pr', 'list', '--state', 'all', '--limit', '200', '--json', 'headRefName')).map(
+      (p) => p.headRefName,
+    ),
   );
 
   const orfas = linhas
@@ -74,8 +70,8 @@ function main() {
     .map((b) => ({
       ...b,
       idade: diasDesde(b.data),
-      commits: commitsExclusivos(b.nome, base),
-      codigo: arquivosDeCodigo(b.nome, base),
+      commits: commitsExclusivos(b.nome),
+      codigo: arquivosDeCodigo(b.nome),
     }))
     .filter((b) => b.idade >= DIAS_CARENCIA)
     .sort((a, b) => b.idade - a.idade);
@@ -93,7 +89,7 @@ function main() {
     '| --- | --- | --- | --- |',
     ...orfas.map(
       (b) =>
-        `| \`${b.nome}\`${padrao.test(b.nome) ? '' : ' _(sem prefixo de agente)_'} | ${b.idade} | ${b.commits} | ${
+        `| \`${b.nome}\` | ${b.idade} | ${b.commits} | ${
           b.codigo.length ? `sim (${b.codigo.length} arquivo[s])` : 'não, só doc'
         } |`,
     ),
@@ -107,12 +103,12 @@ function main() {
   }
 
   const existente = JSON.parse(
-    gh('issue', 'list', '--state', 'open', '--limit', '50', '--json', 'number,title').trim(),
+    gh('issue', 'list', '--state', 'open', '--limit', '50', '--json', 'number,title'),
   ).find((i) => i.title === TITULO_ISSUE);
 
-  const repo = process.env.REPO ?? process.env.GITHUB_REPOSITORY;
-  const arquivo = `${process.env.RUNNER_TEMP ?? '/tmp'}/vigia-branches.md`;
-  execFileSync('bash', ['-c', `cat > ${JSON.stringify(arquivo)} <<'FIM'\n${corpo}\nFIM`]);
+  const repo = process.env.GITHUB_REPOSITORY ?? process.env.REPO;
+  const arquivo = join(tmpdir(), 'vigia-branches.md');
+  writeFileSync(arquivo, `${corpo}\n`);
 
   if (existente) {
     gh('issue', 'edit', String(existente.number), '--repo', repo, '--body-file', arquivo);
