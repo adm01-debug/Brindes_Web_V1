@@ -78,10 +78,19 @@ jobs:
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
         run: |
-          saida=$(vercel link --yes --project brindes-web-v1 --scope promo-brindes-2027 --token "$VERCEL_TOKEN" 2>&1) || {
+          # O alvo do link é o id (`VERCEL_PROJECT_ID`), não o nome escrito à mão:
+          # o nome só existe como apelido do time e qualquer divergência vira
+          # "You do not have access to the specified account" — mensagem que
+          # aparece mesmo com token válido, levando a acusar o token errado.
+          #
+          # `--yes` responde "não" às perguntas do CLI (criar `.env.local`,
+          # sobrescrever `.env`): as variáveis do projeto vêm de `vercel env
+          # pull`, e um `.env.local` no repositório seria commitado com
+          # conteúdo sensível.
+          saida=$(vercel link --yes --project "$VERCEL_PROJECT_ID" --token "$VERCEL_TOKEN" 2>&1) || {
             printf '%s\n' "$saida" >&2
             if printf '%s' "$saida" | grep -qiE "do not have access to the specified account|not authorized|invalid token"; then
-              echo "::error::VERCEL_TOKEN inválido e a integração Git não publicou este commit — a produção está congelada. Renove o secret VERCEL_TOKEN com um token permanente da conta promo-brindes-2027."
+              echo "::error::VERCEL_TOKEN não tem acesso ao projeto $VERCEL_PROJECT_ID e a integração Git não publicou este commit — a produção está congelada. Renove o secret VERCEL_TOKEN com um token da conta dona do projeto."
             fi
             exit 1
           }
@@ -95,7 +104,22 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-        run: vercel deploy --prod --yes --token "$VERCEL_TOKEN"
+        run: |
+          # Sem `--token` na linha de comando: argumento aparece no `ps`. A CLI
+          # lê `VERCEL_TOKEN` do ambiente.
+          saida=$(vercel deploy --prod --token "$VERCEL_TOKEN" 2>&1) || {
+            printf '%s\n' "$saida" >&2
+            exit 1
+          }
+          printf '%s\n' "$saida"
+          # O CLI pode terminar com código 0 e não publicar nada (build de PR ou
+          # de preview). Publicação em produção é o que aparece sem `target` no
+          # fim da URL devolvida.
+          url=$(printf '%s' "$saida" | grep -oE '^https://[a-z0-9.-]+\.vercel\.app' | tail -1)
+          case "$url" in
+            *-git-*|*-preview-*|"") echo "::error::o CLI não devolveu URL de produção — a produção segue na versão anterior." >&2; exit 1 ;;
+          esac
+          echo "CLI publicou em produção: $url"
 
       - name: Confirmar que a produção está no ar
         run: |
