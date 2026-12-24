@@ -105,7 +105,35 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-        run: vercel deploy --prod --yes --token "$VERCEL_TOKEN"
+        run: |
+          # Sem redirecionar `--token` na linha de comando: argumento é visível
+          # em log de processo. A CLI lê `VERCEL_TOKEN` do ambiente.
+          #
+          # Depois do build, confirmar no CLI que a produção ESTE comando
+          # publicou ficou pronta. Sem isto o workflow ficava verde com uma
+          # versão antiga no ar (`/api/public/health` responde 200 sempre,
+          # não importa a versão) — foi assim que o congelamento de dezembro
+          # passou despercebido.
+          saida=$(vercel deploy --prod --token "$VERCEL_TOKEN" 2>&1) || {
+            printf '%s\n' "$saida" >&2
+            exit 1
+          }
+          printf '%s\n' "$saida"
+          url=$(printf '%s' "$saida" | grep -oE 'https://[a-z0-9.-]+\.vercel\.app' | tail -1)
+          if [ -z "$url" ]; then
+            echo "::error::o deploy não devolveu URL — não dá para confirmar que este commit subiu."
+            exit 1
+          fi
+          inspecao=$(vercel inspect "$url" --token "$VERCEL_TOKEN" 2>&1) || {
+            printf '%s\n' "$inspecao" >&2
+            exit 1
+          }
+          printf '%s\n' "$inspecao"
+          if ! printf '%s' "$inspecao" | grep -q "${GITHUB_SHA:0:7}"; then
+            echo "::error::o deploy do CLI não é o commit ${GITHUB_SHA:0:7} — a produção continua na versão anterior."
+            exit 1
+          fi
+          echo "confirmado: ${GITHUB_SHA:0:7} publicado pelo CLI em $url"
 
       - name: Confirmar que a produção está no ar
         run: |
