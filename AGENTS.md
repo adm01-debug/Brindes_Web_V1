@@ -45,9 +45,15 @@ Exemplo: branch `claude/fix-view-visitante-261212-1408` →
   está na `main` (`git diff --stat origin/main..<branch>` vazio, ou cada linha
   exclusiva justificada). A tag é a rede de segurança, não a autorização.
 
-As 43 tags anteriores a esta regra convivem com dois formatos antigos
-(`2026-12-12/` e `20261223/`) e por isso não servem de exemplo — leia esta
-seção, não as tags existentes.
+As tags anteriores a esta regra não servem de exemplo — leia esta seção, não
+as tags existentes. Hoje há **64 no total (63 `arquivo/` + a tag `backup/`)**: 42
+já no formato canônico (`20261206/`, `20261210/`, `20261212/`, `20261213/`,
+`20261223/`, `20261224/`) e 21 ainda com hífen (`2026-12-12/`, `2026-12-13/`,
+`2026-12-14/`). Em 24/12/2026 as 19 tags com hífen de `2026-12-12/` e
+`2026-12-13/` foram **duplicadas** para o formato canônico — mesmo commit,
+mesma mensagem nas anotadas — sem apagar as originais; a paridade foi conferida
+par a par contra o remoto. Se algum dia houver divergência entre o par, a
+canônica não pode ser apagada antes de comparar com a antiga.
 
 ## Ignored Build Step do Vercel — a saída é invertida
 
