@@ -142,16 +142,35 @@ jobs:
           esac
           echo "CLI publicou em produção: $url"
 
+      # A checagem anterior só olhava o `/api/public/health`, então qualquer
+      # falha de infraestrutura virava "o banco não respondeu" — foi assim que
+      # um projeto inteiro pausado no Vercel (503 `DEPLOYMENT_PAUSED`) passou
+      # como problema de banco em 24/12/2026. O motivo real (projeto pausado,
+      # deployment pausado, integração do Git parada) tem de aparecer no log.
       - name: Confirmar que a produção está no ar
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
         run: |
           for tentativa in $(seq 1 6); do
-            corpo=$(curl -fsS --max-time 30 https://brindes-web-v1.vercel.app/api/public/health || true)
-            if printf '%s' "$corpo" | grep -q '"db":"ok"'; then
+            resp=$(curl -sS --max-time 30 -o /tmp/corpo -w '%{http_code}' \
+                     https://brindes-web-v1.vercel.app/api/public/health || echo 000)
+            corpo=$(cat /tmp/corpo 2>/dev/null || true)
+            if [ "$resp" = "200" ] && printf '%s' "$corpo" | grep -q '"db":"ok"'; then
               echo "produção saudável: $corpo"
               exit 0
             fi
-            echo "tentativa $tentativa: $corpo"
+            echo "tentativa $tentativa: HTTP $resp — $corpo"
             sleep 10
           done
-          echo "produção não respondeu com o banco ok" >&2
+          echo "::error::produção não respondeu 200 com o banco ok (último HTTP $resp)" >&2
+          projeto=$(curl -sS --max-time 30 -H "Authorization: Bearer $VERCEL_TOKEN" \
+                      "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID" || true)
+          if printf '%s' "$projeto" | grep -q '"paused":true'; then
+            echo "::error::o projeto brindes-web-v1 está PAUSADO no Vercel — nenhum deploy fica no ar até despausar em Vercel › Project › Settings." >&2
+          elif printf '%s' "$corpo" | grep -q 'DEPLOYMENT_PAUSED'; then
+            echo "::error::o deployment de produção está pausado no Vercel (DEPLOYMENT_PAUSED)." >&2
+          else
+            echo "::error::projeto não está pausado; a falha está no deployment ou no próprio app." >&2
+          fi
           exit 1
