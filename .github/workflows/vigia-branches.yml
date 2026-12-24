@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: "17 11 * * 1" # segunda, 08:17 em Brasília
   workflow_dispatch:
+    inputs:
+      dias:
+        description: "Idade mínima em dias (0 = tudo, inclusive branch de ontem)"
+        required: false
+        default: "7"
 
 concurrency:
   group: vigia-branches
@@ -31,4 +36,6 @@ jobs:
       - name: Varrer
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DIAS: ${{ inputs.dias || '7' }}
+          # No cron não existe `inputs.dias`; o script cai no padrão 7.
         run: node scripts/vigia-branches.mjs
