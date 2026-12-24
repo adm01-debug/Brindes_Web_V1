@@ -99,21 +99,23 @@ jobs:
       # Mesmo comando verificado à mão em 10/12/2026: build local (~45 s) e
       # alias automático em `brindes-web-v1.vercel.app`.
       - name: Publicar
+        # Em 24/12/2026 este passo ficou 10 min em silêncio e o job foi
+        # cancelado sem publicar, porque o projeto está PAUSADO no Vercel:
+        # toda tentativa de deploy sai `BLOCKED` e o CLI fica esperando. Com
+        # timeout curto a causa aparece como falha, não como cancelamento.
+        timeout-minutes: 15
         if: steps.integracao.outputs.publicado != '1'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
         run: |
-          # Este job só entra quando a integração Git não publicou o commit —
-          # ou seja, quando a produção está mesmo parada. Aí o deploy tem de
-          # acontecer, independentemente do "Ignored Build Step" do projeto,
-          # que existe para poupar build de commit que só mexeu em doc. O CLI
-          # não tem flag para pular essa checagem: apagar o comando pela API é
-          # o único caminho, e ele volta no fim do passo.
-          #
-          # `--token` fora da linha de comando: argumento é visível em log de
-          # processo. A CLI lê `VERCEL_TOKEN` do ambiente.
+          # O CLI da Vercel trata o Ignored Build Step como um GATE do deploy
+          # feito por CLI: se o comando decidir pular o build, o deployment
+          # nasce BLOCKED e o `vercel deploy` fica esperando em vez de terminar.
+          # Por isso apagamos o campo ANTES — `vercel link`/`deploy` já o leem
+          # na hora — e restauramos no fim. Apagar no meio do `deploy` não
+          # serve, e deixar o campo vazio é seguro: vazio = buildar sempre.
           api="https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID"
           ignore=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "$api" \
                      | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin).get("commandForIgnoringBuildStep") or ""))')
