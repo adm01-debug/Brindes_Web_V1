@@ -305,12 +305,14 @@ no reindex seguinte, sem ação manual.
 >   exibido no painel).
 > - `products.weight_grams` → **está em uso**: 12/12 produtos preenchidos.
 
-O único campo de banco realmente sem escritor é `quote_cart_items.customer_notes`
-(ver `AUDITORIA-2026-12.md`): `submit_quote_cart` lê do payload JSON, mas o app
-grava a observação em `notes` — o mesmo campo da referência automática de
-preço de tabela, que a observação do comprador sobrescrevia sem aviso. Correção
-aberta na [PR #52](https://github.com/adm01-debug/Brindes_Web_V1/pull/52); não
-dropa a coluna.
+`quote_cart_items.customer_notes` **não é mais campo sem escritor** — a nota
+acima é de 08/12. O campo está ligado de ponta a ponta desde a
+[PR #52](https://github.com/adm01-debug/Brindes_Web_V1/pull/52): o drawer lê e
+grava `customer_notes` (`use-quote-cart.ts:290-316`, `quote-cart-drawer.tsx:100`),
+`orcamento.index.tsx:127` envia ao `submit_quote_cart`, a migration
+`20261218110000` põe o teto de 500, e `quote-cart-notes-contract.test.ts` mais
+`schema-guards.test.ts:1329` travam o contrato `notes` × `customer_notes` contra
+regressão. Detalhes em `AUDITORIA-2026-12.md`.
 
 ## 5. PRs abertos aguardando CI/revisão
 
