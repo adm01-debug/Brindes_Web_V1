@@ -48,3 +48,34 @@ Exemplo: branch `claude/fix-view-visitante-261212-1408` →
 As 43 tags anteriores a esta regra convivem com dois formatos antigos
 (`2026-12-12/` e `20261223/`) e por isso não servem de exemplo — leia esta
 seção, não as tags existentes.
+
+## Ignored Build Step do Vercel — a saída é invertida
+
+O campo **Ignored Build Step** do projeto Vercel é um script de shell cuja saída
+diz o contrário do que a intuição sugere:
+
+| Saída | Efeito |
+| --- | --- |
+| `exit 0` | **Pula** o build (deploy `CANCELED` com `#ignored-build-step`) |
+| `exit 1` | **Builda** |
+
+`exit 0` é "sucesso" para o shell e por isso é o valor que se escreve sem
+pensar — e é exatamente o que cancela o deploy. Foi assim que a produção ficou
+parada de 23/12 a 24/12: uma regra "não buildar commit só de documentação"
+retornava 0 e o Vercel cancelou **todos** os deploys, não só os de documentação.
+A causa e a correção estão no item 0.6 do `docs/ROADMAP.md`.
+
+A regra vigente é `doc-only` (só doc = pula; qualquer código = build) e tem uma
+consequência que não é óbvia: **o `commandForIgnoringBuildStep` é respeitado
+também no caminho de emergência**, quando a integração Git do Vercel não publica
+e o workflow `.github/workflows/deploy-producao.yml` cai no
+`vercel deploy --prod` via CLI. Um commit que a regra classifique como doc é
+cancelado até nesse caminho. Por isso o passo "Publicar" do workflow **apaga o
+campo pela API antes do deploy e restaura no `trap EXIT`**. Se for mexer nesse
+passo, mantenha esse par: sem ele o fallback volta a ser inútil justamente no
+caso em que é necessário.
+
+Antes de gravar ou alterar a regra, teste com pares reais de commits:
+`git diff --quiet <commit-anterior> <commit> -- . ':!docs' ':!*.md'` dentro de um
+`if`. `git diff --quiet` com um SHA sozinho compara o **worktree**, não o commit
+com o pai, e dá resultado enganoso.

@@ -38,7 +38,7 @@ function arquivosDeCodigo(branch) {
   const saida = git(
     'diff',
     '--name-only',
-    'origin/main...origin/' + branch,
+    `origin/main...origin/${branch}`,
     '--',
     '.',
     ':!docs',
