@@ -212,7 +212,7 @@ Auditoria de 08/12/2026 comparou cinco catálogos do banco com o texto de
 | policies (`pg_policy`)            | 93    | 2 — `security_events_insert_csp_anon`, `Users can view messages in their conversations`   |
 | triggers (não internos)           | 68    | 2 de app (os 13 restantes são do Supabase: `protect_buckets_delete`, `tr_check_filters`…) |
 | índices (`pg_indexes`)            | 143   | 1 — `product_embeddings_embedding_idx` (HNSW) — o resto é PK/UNIQUE implícita             |
-| colunas (`information_schema`)    | 319   | 1 — `quote_cart_items.customer_notes`                                                     |
+| colunas (`information_schema`)    | 319   | 1 — `quote_cart_items.customer_notes` *(restaurada na PR #29; ligada de ponta a ponta desde a #52 — ver nota abaixo)* |
 
 Por que importa: banco novo nascido só de migrations perde o freio de volume de
 CSP/Web Vitals, o índice de similaridade (busca vira varredura), o relatório de
@@ -225,19 +225,37 @@ espaço e comentário, e procurados no texto concatenado das migrations. O mesmo
 método provou que **127 migrations do repo = 127 aplicadas** em
 `schema_migrations`, sem diferença nas duas direções.
 
-`quote_cart_items.customer_notes` segue **sem escritor na `main`**:
-`submit_quote_cart` lê `customer_notes` do payload JSON, mas
-`getQuoteCart`/`syncQuoteCart` só movem `notes`. Pior do que parecia: o campo
-que a PR #30 ligou na interface (08/12) escreve em `notes` — o MESMO campo
-onde `AddToQuoteCartButton` grava a referência automática de preço de tabela
-("Preço de tabela para a quantidade: R$ X/un."). Qualquer observação que o
-comprador digitasse sobrescrevia essa referência sem aviso, e o vendedor
-deixava de receber o preço que o comprador viu na vitrine. Confirmado em
-navegador real: adicionar produto com faixa de preço, escrever observação no
-drawer, e `notes` perdia o valor automático. Correção aberta na
-**[PR #52](https://github.com/adm01-debug/Brindes_Web_V1/pull/52)**: o drawer
-passa a mostrar `notes` como texto e a editar só `customer_notes`; não dropa a
-coluna.
+`quote_cart_items.customer_notes` — **CONCLUÍDO, texto original mantido abaixo
+só como histórico.**
+
+> **Atualização de 24/12/2026.** A frase "segue sem escritor na `main`" valia
+> em 08/12 e **não vale mais**. O campo está ligado de ponta a ponta:
+>
+> - **leitura/normalização**: `src/hooks/use-quote-cart.ts:49-53`
+> - **gravação do comprador**: `updateNotes` grava em `customer_notes`
+>   (`use-quote-cart.ts:290-316`), e o campo editável do drawer lê
+>   `item.customer_notes` (`src/components/quote-cart-drawer.tsx:100`)
+> - **envio ao `submit_quote_cart`**: `src/routes/orcamento.index.tsx:127` e
+>   `src/lib/quote-cart.functions.ts:11`
+> - **teto de 500 no banco**: migration `20261218110000_resgata_limite_customer_notes.sql`
+> - **contrato travado contra regressão**: `src/lib/quote-cart-notes-contract.test.ts`
+>   e `src/lib/schema-guards.test.ts:1329`
+>
+> A separação `notes` (referência automática de preço de tabela, gravada por
+> `AddToQuoteCartButton`) × `customer_notes` (texto livre do comprador) está
+> funcionando: nenhum dos dois sobrescreve o outro.
+
+Histórico (o problema que existia em 08/12): `submit_quote_cart` lê
+`customer_notes` do payload JSON, mas `getQuoteCart`/`syncQuoteCart` só moviam
+`notes`. Pior do que parecia: o campo que a PR #30 ligou na interface (08/12)
+escrevia em `notes` — o MESMO campo onde `AddToQuoteCartButton` grava a
+referência automática de preço de tabela ("Preço de tabela para a quantidade:
+R$ X/un."). Qualquer observação que o comprador digitasse sobrescrevia essa
+referência sem aviso, e o vendedor deixava de receber o preço que o comprador
+viu na vitrine. Confirmado em navegador real na época. Corrigido na
+**[PR #52](https://github.com/adm01-debug/Brindes_Web_V1/pull/52)** (mesclada):
+o drawer mostra `notes` como texto e edita só `customer_notes`; a coluna não
+foi removida.
 
 ---
 
