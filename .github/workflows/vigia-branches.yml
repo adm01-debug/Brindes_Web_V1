@@ -1,0 +1,36 @@
+name: Vígia de branches no remoto
+
+# Branch remota que ninguém apaga fica meses no repo e o trabalho dela só é
+# descoberto por acaso (foi o caso da `resgate/20261223/...`, achada semanas
+# depois). Esta varredura semanal avisa antes de virar perda — só abre uma
+# issue, nunca apaga nada.
+
+on:
+  schedule:
+    - cron: "17 11 * * 1" # segunda, 08:17 em Brasília
+  workflow_dispatch:
+
+concurrency:
+  group: vigia-branches
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  varrer:
+    name: Procurar branch órfã
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Varrer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: node scripts/vigia-branches.mjs
