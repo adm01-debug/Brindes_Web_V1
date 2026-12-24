@@ -78,10 +78,18 @@ jobs:
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
         run: |
-          saida=$(vercel link --yes --project brindes-web-v1 --scope promo-brindes-2027 --token "$VERCEL_TOKEN" 2>&1) || {
+          # `--scope` sai daqui, não do nome escrito à mão. Com o slug
+          # (`promo-brindes-2027`) o CLI respondia "You do not have access to the
+          # specified account" enquanto a MESMA conta lia a API normalmente — e
+          # o workflow acusava token inválido. A forma que não depende de nome de
+          # time é o link direto pelo id, que o CLI já recebe em `VERCEL_PROJECT_ID`.
+          # `--yes` responde "não" às perguntas de `.env.local` e de `--environment`:
+          # as variáveis deste projeto precisam ir para o build, e um `.env.local`
+          # criado por engano no repositório seria commitado com conteúdo sensível.
+          saida=$(vercel link --yes --project "$VERCEL_PROJECT_ID" --token "$VERCEL_TOKEN" 2>&1) || {
             printf '%s\n' "$saida" >&2
             if printf '%s' "$saida" | grep -qiE "do not have access to the specified account|not authorized|invalid token"; then
-              echo "::error::VERCEL_TOKEN inválido e a integração Git não publicou este commit — a produção está congelada. Renove o secret VERCEL_TOKEN com um token permanente da conta promo-brindes-2027."
+              echo "::error::VERCEL_TOKEN não tem acesso ao projeto $VERCEL_PROJECT_ID e a integração Git não publicou este commit — a produção está congelada. Renove o secret VERCEL_TOKEN com um token da conta dona do projeto."
             fi
             exit 1
           }
