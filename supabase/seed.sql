@@ -3,11 +3,23 @@
 -- Os contratos de RLS em src/lib/rls-contract.test.ts precisam de uma empresa
 -- aprovada para medir o canal público de lead: sem a empresa, o INSERT anônimo
 -- é barrado pela policy por outro motivo e a falta de GRANT passaria batido.
--- Id fixo; a mesma linha existe em produção e é usada pelas provas de leitura.
+-- Id fixo; a mesma empresa existe em produção e é usada pelas provas de leitura.
+-- O dono é um usuário de auth que só existe aqui (companies.owner_id é NOT NULL
+-- com FK para auth.users).
 
-INSERT INTO public.companies (id, name, slug, status)
+INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at)
+VALUES (
+  '00000000-0000-4000-8000-00000000d0e0',
+  'dono-de-teste@promobrindes.invalid',
+  crypt('senha-de-teste', gen_salt('bf')),
+  now()
+)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.companies (id, owner_id, name, slug, status)
 VALUES (
   '39446c22-5c84-4218-a2c1-fc824920d9e4',
+  '00000000-0000-4000-8000-00000000d0e0',
   'Promo Brindes',
   'promo-brindes',
   'approved'
