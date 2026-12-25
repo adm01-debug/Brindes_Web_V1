@@ -109,8 +109,13 @@ describe("canal público de lead — INSERT de anon em leads sobrevive ao laço 
   });
 
   it("o laço que revoga escrita de anon não inclui leads", () => {
-    const inicio = SQL.indexOf("REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.%I FROM anon");
-    expect(inicio, "a revogação em massa de anon sumiu das migrations — confira se ainda existe").toBeGreaterThan(-1);
+    const inicio = SQL.indexOf(
+      "REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.%I FROM anon",
+    );
+    expect(
+      inicio,
+      "a revogação em massa de anon sumiu das migrations — confira se ainda existe",
+    ).toBeGreaterThan(-1);
     const laco = SQL.slice(Math.max(0, inicio - 1200), inicio);
     expect(
       laco,
