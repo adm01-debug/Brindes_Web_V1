@@ -107,6 +107,33 @@ describe("guardas de UPDATE nas migrations", () => {
   }
 });
 
+describe("canal público de lead — INSERT de anon em leads sobrevive ao laço de revogação", () => {
+  it("o último GRANT INSERT em leads vem depois do último REVOKE em anon", () => {
+    const grant = SQL.lastIndexOf("GRANT INSERT ON public.leads TO anon");
+    expect(
+      grant,
+      "nenhuma migration devolve INSERT em leads para anon: contato, amostra e orçamento voltam a dar 401",
+    ).toBeGreaterThan(-1);
+    const revoga = SQL.lastIndexOf("FROM anon");
+    expect(grant).toBeGreaterThan(revoga);
+  });
+
+  it("o laço que revoga escrita de anon não inclui leads", () => {
+    const inicio = SQL.indexOf(
+      "REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.%I FROM anon",
+    );
+    expect(
+      inicio,
+      "a revogação em massa de anon sumiu das migrations — confira se ainda existe",
+    ).toBeGreaterThan(-1);
+    const laco = SQL.slice(Math.max(0, inicio - 1200), inicio);
+    expect(
+      laco,
+      "o laço revoga INSERT de anon em TODA tabela de public, inclusive leads (o único INSERT anônimo direto). Exclua leads do SELECT do laço.",
+    ).toMatch(/relname\s*<>\s*'leads'|relname\s*NOT\s+IN\s*\([^)]*'leads'/);
+  });
+});
+
 describe("admin_set_user_role / admin_list_user_roles — gestão de papéis", () => {
   const corpoLista = corpoDaUltimaDefinicao(SQL, "admin_list_user_roles");
   const corpoSet = corpoDaUltimaDefinicao(SQL, "admin_set_user_role");
