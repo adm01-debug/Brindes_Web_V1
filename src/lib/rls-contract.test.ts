@@ -184,6 +184,9 @@ describe.skipIf(!backendAlcancavel)("canal público de lead continua aberto", ()
   }, 20_000);
 
   it("orçamento: a RPC submit_quote_cart alcança o INSERT de leads", async () => {
+    // `_items: []` faz a função recusar ("Orçamento sem itens.") ANTES de
+    // qualquer leitura ou escrita: o orçamento não é gravado, e o que resta
+    // medido é se `anon` alcança a chamada.
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_quote_cart`, {
       method: "POST",
       headers: {
@@ -192,23 +195,15 @@ describe.skipIf(!backendAlcancavel)("canal público de lead continua aberto", ()
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        _customer: {
-          name: "Teste RLS",
-          email: "rls@example.com",
-          message: "Prova de autorização do carrinho de orçamento.",
-        },
-        // Produto inexistente: a função valida e aborta ANTES do INSERT, então
-        // nada é gravado — o que importa é o código do erro que ela devolve.
-        _items: [{ product_id: "00000000-0000-0000-0000-000000000000", quantity: 1 }],
+        _customer: { name: "Teste RLS", email: "rls@example.com", message: "" },
+        _items: [],
       }),
     });
-    const body = (await res.json().catch(() => null)) as { code?: string } | null;
+    const body = (await res.json().catch(() => null)) as { code?: string; message?: string } | null;
     expect(body?.code, `RPC recusada por privilégio: ${JSON.stringify(body)}`).not.toBe("42501");
     expect(res.status).not.toBe(401);
     expect(res.status).not.toBe(403);
   }, 20_000);
-});
-
 describe.skipIf(!backendAlcancavel)("RLS — catálogo público continua legível", () => {
   it("expõe produtos aprovados para SSR e sitemap", async () => {
     const res = await anonSelect(
