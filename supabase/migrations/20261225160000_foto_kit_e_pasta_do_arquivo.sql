@@ -38,7 +38,7 @@
 -- =========================================================
 -- 1. NEG-03 - a funcao dos indices existe em `private`
 -- =========================================================
-CREATE SCHEMA IF NOT EXISTS private;
+CREATE SCHEMA IF NOT EXISTS private AUTHORIZATION postgres;
 
 REVOKE ALL ON SCHEMA private FROM PUBLIC;
 
