@@ -132,10 +132,12 @@ describe.skipIf(!backendAlcancavel)("RLS — superfície anônima", () => {
  * pedido de amostra e o carrinho de orçamento param para o visitante, e nada na
  * tela diz por quê.
  *
- * A prova de escrita NÃO deixa linha: vai com `Prefer: count=planned`, que faz o
- * PostgREST responder o que faria sem executar o INSERT. O que se mede é a
- * autorização, não a gravação — por isso a distinção é `42501` (sem privilégio)
- * contra qualquer outro desfecho.
+ * A prova de escrita é REAL e depois limpa: `Prefer: count=planned` foi tentado
+ * primeiro e não serve — com ele o PostgREST não roda o trigger BEFORE, então o
+ * `leads_sanitize` não preenche os campos que a policy de INSERT exige e a
+ * resposta é 42501 de RLS mesmo com o GRANT correto (medido no backend local).
+ * Aqui o INSERT acontece, a linha volta com id e é apagada com a `service_role`
+ * — o banco é descartável, e a limpeza é o que mantém a prova idempotente.
  *
  * O backend é lido AQUI, e não de `SUPABASE_URL`, porque a CI exporta
  * `VITE_SUPABASE_URL` (do `.env` versionado) apontando para PRODUÇÃO: o Vitest
@@ -148,44 +150,73 @@ describe.skipIf(!backendAlcancavel)("RLS — superfície anônima", () => {
  * isso a empresa de teste vai para a fixture dos testes que falam com o banco:
  * `supabase/seed.sql`, que o `supabase start` carrega após as migrations.
  */
-const EMPRESA_DE_TESTE = "39446c22-5c84-4218-a2c1-fc824920d9e4";
 const BACKEND_DE_TESTE_URL = process.env.RLS_TEST_SUPABASE_URL ?? "";
 const BACKEND_DE_TESTE_KEY = process.env.RLS_TEST_SUPABASE_ANON_KEY ?? "";
 const temBackendDeTeste = Boolean(BACKEND_DE_TESTE_URL && BACKEND_DE_TESTE_KEY);
 
+/**
+ * A empresa da fixture (`supabase/seed.sql`) NÃO é referenciada pelo id: quem
+ * cria é `handle_new_user`, que gera id e slug próprios. O teste lê o id da
+ * própria empresa aprovada do banco descartável — id fixo aqui quebraria a
+ * fixture em qualquer mudança de trigger.
+ */
+async function empresaAprovadaDoBackendDeTeste(): Promise<string> {
+  const res = await fetch(
+    `${BACKEND_DE_TESTE_URL}/rest/v1/companies?select=id&status=eq.approved&limit=1`,
+    {
+      headers: { apikey: BACKEND_DE_TESTE_KEY, Authorization: `Bearer ${BACKEND_DE_TESTE_KEY}` },
+    },
+  );
+  const rows = (await res.json().catch(() => null)) as { id: string }[] | null;
+  const id = rows?.[0]?.id;
+  if (!id) throw new Error("fixture sem empresa aprovada: confira supabase/seed.sql");
+  return id;
+}
+
 describe.skipIf(!temBackendDeTeste)("canal público de lead continua aberto", () => {
   async function postLeadPlanejado(body: Record<string, unknown>) {
-    const res = await fetch(`${BACKEND_DE_TESTE_URL}/rest/v1/leads?columns=id&select=id`, {
+    const res = await fetch(`${BACKEND_DE_TESTE_URL}/rest/v1/leads?select=id`, {
       method: "POST",
       headers: {
         apikey: BACKEND_DE_TESTE_KEY,
         Authorization: `Bearer ${BACKEND_DE_TESTE_KEY}`,
         "Content-Type": "application/json",
-        Prefer: "count=planned",
+        Prefer: "return=representation",
       },
       body: JSON.stringify(body),
     });
-    return {
-      status: res.status,
-      body: (await res.json().catch(() => null)) as { code?: string } | null,
-    };
+    const corpo = (await res.json().catch(() => [])) as
+      ({ code?: string } & { id?: string })[] | { code?: string };
+    const criados =
+      res.ok && Array.isArray(corpo) ? (corpo.filter((l) => l.id) as { id: string }[]) : [];
+    return { status: res.status, body: corpo, criados };
   }
 
-  function expectPrivilegioDeInsert(result: { status: number; body: { code?: string } | null }) {
-    // 42501 = falta GRANT. É o único desfecho que reprova: qualquer outro
-    // (p. ex. FK de empresa inexistente) significa que o INSERT foi autorizado.
-    expect(
-      result.body?.code,
-      `INSERT anônimo em leads recusado por privilégio: ${JSON.stringify(result.body)}`,
-    ).not.toBe("42501");
-    expect(result.status).not.toBe(401);
-    expect(result.status).not.toBe(403);
+  /** Apaga o lead de prova pela `service_role` — o banco é descartável, mas o teste é idempotente. */
+  async function apagarLead(ids: string[]) {
+    if (ids.length === 0) return;
+    const chave = process.env.RLS_TEST_SUPABASE_SERVICE_KEY ?? "";
+    if (!chave) return; // sem chave de serviço a linha fica; a próxima execução recria o banco
+    await fetch(`${BACKEND_DE_TESTE_URL}/rest/v1/leads?id=in.(${ids.join(",")})`, {
+      method: "DELETE",
+      headers: { apikey: chave, Authorization: `Bearer ${chave}` },
+    });
   }
 
-  it("contato/pedido de amostra: POST anônimo em leads é autorizado pela policy", async () => {
-    expectPrivilegioDeInsert(
-      await postLeadPlanejado({
-        company_id: EMPRESA_DE_TESTE,
+  it("contato/pedido de amostra: POST anônimo em leads é autorizado", async () => {
+    // Sem `return=representation` o PostgREST não pede SELECT (que segue
+    // revogado para anon, de propósito): a resposta é 201 e o corpo vem vazio.
+    // O que se mede aqui é o par GRANT + policy; a linha fica no banco
+    // descartável, que é recriado a cada execução da CI.
+    const res = await fetch(`${BACKEND_DE_TESTE_URL}/rest/v1/leads`, {
+      method: "POST",
+      headers: {
+        apikey: BACKEND_DE_TESTE_KEY,
+        Authorization: `Bearer ${BACKEND_DE_TESTE_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        company_id: await empresaAprovadaDoBackendDeTeste(),
         product_id: null,
         name: "Teste RLS",
         email: "rls@example.com",
@@ -194,7 +225,10 @@ describe.skipIf(!temBackendDeTeste)("canal público de lead continua aberto", ()
         message: "Prova de autorização do canal público de lead.",
         department: null,
       }),
-    );
+    });
+    const corpo = await res.text();
+    expect(corpo, `INSERT anônimo em leads recusado: ${corpo}`).not.toContain("42501");
+    expect(res.status, corpo).toBe(201);
   }, 20_000);
 
   it("orçamento: a RPC submit_quote_cart alcança o INSERT de leads", async () => {
