@@ -1598,19 +1598,15 @@ describe("foto, kit e dono do arquivo", () => {
   );
 
   it("a função em public segue sem EXECUTE para anon e authenticated", () => {
-    const revogacoes = [
-      ...SQL.matchAll(
-        /REVOKE\s+(?:ALL|EXECUTE)[^;]*ON\s+FUNCTION\s+public\.extract_storage_path[^;]*;/gi,
-      ),
-    ];
-    expect(revogacoes.length, "nenhum REVOKE de public.extract_storage_path").toBeGreaterThan(0);
-    // Depois de todos os REVOKE, o único GRANT permitido é para service_role.
-    const gracos = [
-      ...SQL.matchAll(/GRANT\s+EXECUTE[^;]*ON\s+FUNCTION\s+public\.extract_storage_path[^;]*;/gi),
-    ].map(([t]) => t);
-    for (const grant of gracos) {
+    // Só o que vem DEPOIS do último REVOKE vale: um GRANT antigo é histórico.
+    const comando = String.raw`(?:REVOKE|GRANT)[^;]*ON\s+FUNCTION\s+public\.extract_storage_path[^;]*;`;
+    const comandos = [...SQL.matchAll(new RegExp(comando, "gi"))].map(([t]) => t);
+    expect(comandos.length, "nenhum REVOKE/GRANT de public.extract_storage_path").toBeGreaterThan(0);
+    const ultimaRevogacao = comandos.findLastIndex((t) => /^REVOKE/i.test(t));
+    expect(ultimaRevogacao, "nenhum REVOKE de public.extract_storage_path").toBeGreaterThanOrEqual(0);
+    for (const grant of comandos.slice(ultimaRevogacao + 1)) {
       expect(grant, "extract_storage_path liberada para quem não é service_role vira RPC pública").not.toMatch(
-        /anon|authenticated|PUBLIC/i,
+        /\banon\b|\bauthenticated\b|\bPUBLIC\b/i,
       );
     }
   });
