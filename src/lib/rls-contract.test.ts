@@ -151,7 +151,10 @@ describe.skipIf(!backendAlcancavel)("canal público de lead continua aberto", ()
       },
       body: JSON.stringify(body),
     });
-    return { status: res.status, body: (await res.json().catch(() => null)) as { code?: string } | null };
+    return {
+      status: res.status,
+      body: (await res.json().catch(() => null)) as { code?: string } | null,
+    };
   }
 
   function expectPrivilegioDeInsert(result: { status: number; body: { code?: string } | null }) {
