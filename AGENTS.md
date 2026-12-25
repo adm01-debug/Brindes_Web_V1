@@ -46,16 +46,26 @@ Exemplo: branch `claude/fix-view-visitante-261212-1408` →
   exclusiva justificada). A tag é a rede de segurança, não a autorização.
 
 As tags anteriores a esta regra não servem de exemplo — leia esta seção, não
-as tags existentes. Hoje há **66 no total (65 `arquivo/` + a tag `backup/`)**: 44
-já no formato canônico (`20261206/`, `20261210/`, `20261212/`, `20261213/`,
-`20261214/`, `20261223/`, `20261224/`) e 21 ainda com hífen (`2026-12-12/`,
-`2026-12-13/`, `2026-12-14/`). Em 24 e 25/12/2026 as **21** tags com hífen
-foram **duplicadas** para o formato canônico — mesmo commit, mesma mensagem nas
-anotadas — sem apagar as originais; a paridade foi conferida par a par contra o
-remoto e o resultado é **21 de 21 pares no mesmo commit**. (As 2 de
-`2026-12-14/`, `capa-kit-assets` e `icone-tipos`, ficaram fora da primeira
-passada e foram completadas em 25/12.) Se algum dia houver divergência entre o
-par, a canônica não pode ser apagada antes de comparar com a antiga.
+as tags existentes. Hoje há **46 no total (44 `arquivo/` + 2 `backup/`)**, todas
+no formato canônico `arquivo/<AAAAMMDD>/<nome>`: 5 de `20261206`, 1 de
+`20261210`, 21 de `20261212`, 7 de `20261213`, 2 de `20261214`, 4 de `20261223`
+e 4 de `20261224`. O nome interno (data com hífen dentro dele, ex.:
+`sla-261212` no fim) é histórico e **não** se muda.
+
+Em 24 e 25/12/2026 as 21 tags que usavam hífen na pasta (`arquivo/2026-12-12/`,
+`2026-12-13/`, `2026-12-14/`) foram **substituídas** pelo nome canônico. Antes
+de apagar cada antiga, foi provado byte a byte que a canônica guardava o mesmo
+conteúdo: nas leves, `git rev-parse <a>^{commit}` = `git rev-parse <b>^{commit}`;
+nas 5 anotadas, o objeto de tag é idêntico linha a linha **exceto** a linha
+`tag <nome>` (que obrigatoriamente carrega o nome) e aponta para o mesmo commit.
+Resultado: **21 de 21 pares conferidos, 0 divergência**. Nada se perdeu — os
+commits continuam no repo, e há duas redes de segurança:
+`backup/renomeacao-tags-2026-12-24` e `backup/padronizacao-tags-2026-12-25`
+(commits da `main` na data) mais o bundle offline
+`~/projetos/_tmp/copilot/brindes-tags-2026-12-25.bundle` (`git bundle --all`).
+
+Se algum dia for preciso mexer em tag existente: **nunca apague antes de provar**
+que o substituto tem o mesmo conteúdo.
 
 ## Ignored Build Step do Vercel — a saída é invertida
 
