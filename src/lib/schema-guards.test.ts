@@ -33,21 +33,32 @@ function sqlConcatenado(): string {
 
 /**
  * Corpo da ÚLTIMA definição da função — é ela que vale no banco, já que as
- * anteriores foram substituídas por CREATE OR REPLACE. Aceita `$$` e `$function$`.
+ * anteriores foram substituídas por CREATE OR REPLACE.
  */
 function corpoDaUltimaDefinicao(sql: string, fn: string): string {
-  const marca = String.raw`\$[a-zA-Z_]*\$`;
   const re = new RegExp(
     String.raw`CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.` +
       fn +
-      String.raw`[\s\S]*?AS\s+(` +
-      marca +
-      String.raw`)([\s\S]*?)\1\s*;`,
+      String.raw`[\s\S]*?\$\$;`,
     "gi",
   );
   const todas = [...sql.matchAll(re)];
   expect(todas.length, `função ${fn} não encontrada nas migrations`).toBeGreaterThan(0);
-  return todas[todas.length - 1][2];
+  return todas[todas.length - 1][0];
+}
+
+/**
+ * Trechos de SQL versionado, separados por `;` — comentários são removidos
+ * antes, senão o `;` dentro de um comentário parte o comando ao meio.
+ */
+function comandos(sql: string): string[] {
+  const semComentario = sql
+    .replace(/\/\*[\s\S]*?\*\//g, " ")
+    .replace(/--[^\n]*/g, " ");
+  return semComentario
+    .split(";")
+    .map((c) => c.trim())
+    .filter(Boolean);
 }
 
 const SQL = sqlConcatenado();
@@ -1602,12 +1613,14 @@ describe("foto, kit e dono do arquivo", () => {
 
   it("a função em public segue sem EXECUTE para anon e authenticated", () => {
     // Só o que vem DEPOIS do último REVOKE vale: um GRANT antigo é histórico.
-    const comando = String.raw`(?:REVOKE|GRANT)[^;]*ON\s+FUNCTION\s+public\.extract_storage_path[^;]*;`;
-    const comandos = [...SQL.matchAll(new RegExp(comando, "gi"))].map(([t]) => t);
-    expect(comandos.length, "nenhum REVOKE/GRANT de public.extract_storage_path").toBeGreaterThan(0);
-    const ultimaRevogacao = comandos.findLastIndex((t) => /^REVOKE/i.test(t));
+    const lista = comandos(SQL).filter((c) =>
+      /^GRANT\s+EXECUTE[\s\S]*ON\s+FUNCTION\s+public\.extract_storage_path/i.test(c) ||
+      /^REVOKE[\s\S]*ON\s+FUNCTION\s+public\.extract_storage_path/i.test(c),
+    );
+    expect(lista.length, "nenhum REVOKE/GRANT de public.extract_storage_path").toBeGreaterThan(0);
+    const ultimaRevogacao = lista.findLastIndex((c) => /^REVOKE/i.test(c));
     expect(ultimaRevogacao, "nenhum REVOKE de public.extract_storage_path").toBeGreaterThanOrEqual(0);
-    for (const grant of comandos.slice(ultimaRevogacao + 1)) {
+    for (const grant of lista.slice(ultimaRevogacao + 1)) {
       expect(grant, "extract_storage_path liberada para quem não é service_role vira RPC pública").not.toMatch(
         /\banon\b|\bauthenticated\b|\bPUBLIC\b/i,
       );
