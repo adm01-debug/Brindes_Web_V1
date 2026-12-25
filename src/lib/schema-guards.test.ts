@@ -1563,3 +1563,68 @@ describe("a fila de perguntas é recortada pela empresa, não só pelo RLS", () 
     ).toBe(true);
   });
 });
+
+/**
+ * NEG-03 e DAD-03, juntos porque um abre a porta do outro.
+ *
+ * `extract_storage_path` é chamada por índices funcionais de `product_images` e
+ * `kits`; com o EXECUTE retirado de `authenticated`, dono e admin recebem 42501
+ * ao publicar foto ou kit. A função em `public` NÃO pode ser liberada de novo:
+ * ela é RPC (schema exposto). A guarda exige que o índice chame a cópia em
+ * `private` e que a função em `public` continue fechada.
+ *
+ * Do outro lado, as duas funções de limpeza apagavam o caminho gravado na linha
+ * sem conferir a pasta — a loja 2 apagava o logo da loja 1. A guarda exige que
+ * cada `DELETE FROM storage.objects` delas esteja atrás da checagem de pasta.
+ */
+describe("foto, kit e dono do arquivo", () => {
+  const indiceDe = (nome: string, sql: string) => {
+    const achados = [
+      ...sql.matchAll(new RegExp(String.raw`CREATE\s+INDEX\s+(?:IF NOT EXISTS\s+)?` + nome + String.raw`[\s\S]*?;`, "gi")),
+    ];
+    expect(achados.length, `índice ${nome} não encontrado nas migrations`).toBeGreaterThan(0);
+    return achados[achados.length - 1][0];
+  };
+
+  it.each(["idx_product_images_storage_path", "idx_kits_cover_storage_path"])(
+    "%s não depende do EXECUTE de uma função exposta como RPC",
+    (nome) => {
+      expect(
+        indiceDe(nome, SQL),
+        `${nome} chama public.extract_storage_path, cujo EXECUTE não existe para authenticated ` +
+          "— todo INSERT/UPDATE na tabela falha com 42501 (NEG-03).",
+      ).not.toMatch(/public\.extract_storage_path\s*\(/);
+    },
+  );
+
+  it("a função em public segue sem EXECUTE para anon e authenticated", () => {
+    const revogacoes = [
+      ...SQL.matchAll(
+        /REVOKE\s+(?:ALL|EXECUTE)[^;]*ON\s+FUNCTION\s+public\.extract_storage_path[^;]*;/gi,
+      ),
+    ];
+    expect(revogacoes.length, "nenhum REVOKE de public.extract_storage_path").toBeGreaterThan(0);
+    // Depois de todos os REVOKE, o único GRANT permitido é para service_role.
+    const gracos = [
+      ...SQL.matchAll(/GRANT\s+EXECUTE[^;]*ON\s+FUNCTION\s+public\.extract_storage_path[^;]*;/gi),
+    ].map(([t]) => t);
+    for (const grant of gracos) {
+      expect(grant, "extract_storage_path liberada para quem não é service_role vira RPC pública").not.toMatch(
+        /anon|authenticated|PUBLIC/i,
+      );
+    }
+  });
+
+  it.each(["companies_cleanup_assets", "product_images_delete_storage"])(
+    "%s só apaga arquivo dentro da pasta da empresa",
+    (fn) => {
+      const corpo = corpoDaUltimaDefinicao(SQL, fn);
+      expect(corpo, `${fn} não apaga nada — função esvaziada`).toMatch(/DELETE\s+FROM\s+storage\.objects/i);
+      expect(
+        corpo,
+        `${fn} apaga por caminho gravado na linha sem comparar com a pasta da empresa: ` +
+          "qualquer conta cadastrada apaga o arquivo de outra (DAD-03).",
+      ).toMatch(/left\(v_path,\s*length\(v_prefix\)\)\s*<>\s*v_prefix/);
+    },
+  );
+});
