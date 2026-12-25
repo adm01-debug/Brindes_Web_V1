@@ -37,14 +37,24 @@ function sqlConcatenado(): string {
  */
 function corpoDaUltimaDefinicao(sql: string, fn: string): string {
   const re = new RegExp(
-    String.raw`CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.` +
-      fn +
-      String.raw`\s*\([^)]*\)([\s\S]*?)\$\$;`,
+    String.raw`CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.` + fn + String.raw`[\s\S]*?END;`,
     "gi",
   );
   const todas = [...sql.matchAll(re)];
   expect(todas.length, `função ${fn} não encontrada nas migrations`).toBeGreaterThan(0);
-  return todas[todas.length - 1][1];
+  return todas[todas.length - 1][0];
+}
+
+/**
+ * Trechos de SQL versionado, separados por `;` — comentários são removidos
+ * antes, senão o `;` dentro de um comentário parte o comando ao meio.
+ */
+function comandos(sql: string): string[] {
+  const semComentario = sql.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ");
+  return semComentario
+    .split(";")
+    .map((c) => c.trim())
+    .filter(Boolean);
 }
 
 const SQL = sqlConcatenado();
@@ -1562,4 +1572,84 @@ describe("a fila de perguntas é recortada pela empresa, não só pelo RLS", () 
       "a queryKey precisa conter companyId, senão o cache de uma empresa é servido para outra.",
     ).toBe(true);
   });
+});
+
+/**
+ * NEG-03 e DAD-03, juntos porque um abre a porta do outro.
+ *
+ * `extract_storage_path` é chamada por índices funcionais de `product_images` e
+ * `kits`; com o EXECUTE retirado de `authenticated`, dono e admin recebem 42501
+ * ao publicar foto ou kit. A função em `public` NÃO pode ser liberada de novo:
+ * ela é RPC (schema exposto). A guarda exige que o índice chame a cópia em
+ * `private` e que a função em `public` continue fechada.
+ *
+ * Do outro lado, as duas funções de limpeza apagavam o caminho gravado na linha
+ * sem conferir a pasta — a loja 2 apagava o logo da loja 1. A guarda exige que
+ * cada `DELETE FROM storage.objects` delas esteja atrás da checagem de pasta.
+ */
+describe("foto, kit e dono do arquivo", () => {
+  const indiceDe = (nome: string, sql: string) => {
+    const achados = [
+      ...sql.matchAll(
+        new RegExp(
+          String.raw`CREATE\s+INDEX\s+(?:IF NOT EXISTS\s+)?` + nome + String.raw`[\s\S]*?\)\)\);`,
+          "gi",
+        ),
+      ),
+    ];
+    expect(achados.length, `índice ${nome} não encontrado nas migrations`).toBeGreaterThan(0);
+    return achados[achados.length - 1][0];
+  };
+
+  it.each(["idx_product_images_storage_path", "idx_kits_cover_storage_path"])(
+    "%s não depende do EXECUTE de uma função exposta como RPC",
+    (nome) => {
+      expect(
+        indiceDe(nome, SQL),
+        `${nome} chama public.extract_storage_path, cujo EXECUTE não existe para authenticated ` +
+          "— todo INSERT/UPDATE na tabela falha com 42501 (NEG-03).",
+      ).not.toMatch(/public\.extract_storage_path\s*\(/);
+    },
+  );
+
+  it("a função em public segue sem EXECUTE para anon e authenticated", () => {
+    // Só o que vem DEPOIS do último REVOKE vale: um GRANT antigo é histórico.
+    const lista = comandos(SQL).filter(
+      (c) =>
+        /^GRANT\s+EXECUTE[\s\S]*ON\s+FUNCTION\s+public\.extract_storage_path/i.test(c) ||
+        /^REVOKE[\s\S]*ON\s+FUNCTION\s+public\.extract_storage_path/i.test(c),
+    );
+    expect(lista.length, "nenhum REVOKE/GRANT de public.extract_storage_path").toBeGreaterThan(0);
+    const ultimaRevogacao = lista.reduce((ultimo, c, i) => (/^REVOKE/i.test(c) ? i : ultimo), -1);
+    expect(ultimaRevogacao, "nenhum REVOKE de public.extract_storage_path").toBeGreaterThanOrEqual(
+      0,
+    );
+    for (const grant of lista.slice(ultimaRevogacao + 1)) {
+      expect(
+        grant,
+        "extract_storage_path liberada para quem não é service_role vira RPC pública",
+      ).not.toMatch(/TO\s+(?:[^;]*\s)?(?:anon|authenticated|PUBLIC)\b/i);
+    }
+  });
+
+  it.each(["companies_cleanup_assets", "product_images_delete_storage"])(
+    "%s só apaga arquivo dentro da pasta da empresa",
+    (fn) => {
+      const corpo = corpoDaUltimaDefinicao(SQL, fn);
+      const apagadores = [...corpo.matchAll(/DELETE\s+FROM\s+storage\.objects/gi)];
+      expect(apagadores.length, `${fn} não apaga mais nada — função esvaziada`).toBeGreaterThan(0);
+      // Cada DELETE precisa estar dentro de um ramo que já comparou a pasta:
+      // é o `IF left(v_path, length(v_prefix)) <> v_prefix THEN … ELSE <DELETE>`.
+      const guardas = [
+        ...corpo.matchAll(
+          /left\s*\(\s*v_path\s*,\s*length\s*\(\s*v_prefix\s*\)\s*\)\s*<>\s*v_prefix/gi,
+        ),
+      ].length;
+      expect(
+        guardas,
+        `${fn} apaga ${apagadores.length} vez(es) com ${guardas} checagem(ns) de pasta: ` +
+          "sem a checagem, qualquer conta cadastrada apaga o arquivo de outra (DAD-03).",
+      ).toBeGreaterThanOrEqual(apagadores.length);
+    },
+  );
 });
