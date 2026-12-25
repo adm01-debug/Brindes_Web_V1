@@ -21,10 +21,10 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  v_status public.moderation_status;
+  v_status public.product_moderation_status;
 BEGIN
   IF auth.uid() IS NULL THEN
-    RAISE EXCEPTION 'Autenticação necessária' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Não autenticado' USING ERRCODE = '28000';
   END IF;
 
   SELECT p.moderation_status INTO v_status
@@ -76,7 +76,7 @@ DECLARE
   v_status public.company_status;
 BEGIN
   IF auth.uid() IS NULL THEN
-    RAISE EXCEPTION 'Autenticação necessária' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Não autenticado' USING ERRCODE = '28000';
   END IF;
 
   SELECT c.id, c.status INTO v_id, v_status
