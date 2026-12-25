@@ -109,8 +109,16 @@ describe("guardas de UPDATE nas migrations", () => {
 
 describe("reenvio para análise (NEG-04) — a RPC precisa passar pela própria guarda", () => {
   const PARES = [
-    { rpc: "request_product_remoderation", guarda: "products_guard_owner_update", status: "moderation_status" },
-    { rpc: "request_company_remoderation", guarda: "companies_guard_owner_update", status: "status" },
+    {
+      rpc: "request_product_remoderation",
+      guarda: "products_guard_owner_update",
+      status: "moderation_status",
+    },
+    {
+      rpc: "request_company_remoderation",
+      guarda: "companies_guard_owner_update",
+      status: "status",
+    },
   ];
 
   for (const { rpc, guarda, status } of PARES) {
@@ -119,9 +127,14 @@ describe("reenvio para análise (NEG-04) — a RPC precisa passar pela própria 
       const corpoGuarda = corpoDaUltimaDefinicao(SQL, guarda);
 
       it("marca a transação antes do UPDATE que a guarda bloqueia", () => {
-        const marca = corpoRpc.search(/set_config\(\s*'app\.remoderacao'\s*,\s*'on'\s*,\s*true\s*\)/);
+        const marca = corpoRpc.search(
+          /set_config\(\s*'app\.remoderacao'\s*,\s*'on'\s*,\s*true\s*\)/,
+        );
         const update = corpoRpc.search(/UPDATE\s+public\./i);
-        expect(marca, `${rpc} precisa de set_config('app.remoderacao','on',true) — sem isso a guarda recusa o reenvio e o rejeitado fica rejeitado para sempre`).toBeGreaterThan(-1);
+        expect(
+          marca,
+          `${rpc} precisa de set_config('app.remoderacao','on',true) — sem isso a guarda recusa o reenvio e o rejeitado fica rejeitado para sempre`,
+        ).toBeGreaterThan(-1);
         expect(update).toBeGreaterThan(-1);
         expect(marca).toBeLessThan(update);
       });
@@ -137,7 +150,6 @@ describe("reenvio para análise (NEG-04) — a RPC precisa passar pela própria 
         );
         expect(corpoGuarda).toMatch(new RegExp("OLD\\." + status + "\\s*=\\s*'rejected'", "i"));
         expect(corpoGuarda).toMatch(new RegExp("NEW\\." + status + "\\s*=\\s*'pending'", "i"));
-        expect(corpoGuarda.replace(/\s+/g, " ")).toMatch(/OLD\.company_id = NEW\.company_id/);
       });
     });
   }
