@@ -1616,11 +1616,14 @@ describe("foto, kit e dono do arquivo", () => {
     (fn) => {
       const corpo = corpoDaUltimaDefinicao(SQL, fn);
       expect(corpo, `${fn} não apaga nada — função esvaziada`).toMatch(/DELETE\s+FROM\s+storage\.objects/i);
-      expect(
-        corpo,
-        `${fn} apaga por caminho gravado na linha sem comparar com a pasta da empresa: ` +
-          "qualquer conta cadastrada apaga o arquivo de outra (DAD-03).",
-      ).toMatch(/left\(v_path,\s*length\(v_prefix\)\)\s*<>\s*v_prefix/);
+      const apagadores = [...corpo.matchAll(/[\s\S]*?DELETE\s+FROM\s+storage\.objects/gi)].map(([t]) => t);
+      for (const trecho of apagadores) {
+        expect(
+          trecho,
+          `${fn} apaga por caminho gravado na linha sem comparar com a pasta da empresa: ` +
+            "qualquer conta cadastrada apaga o arquivo de outra (DAD-03).",
+        ).toMatch(/left\s*\(\s*v_path\s*,\s*length\s*\(\s*v_prefix\s*\)\s*\)\s*<>\s*v_prefix/i);
+      }
     },
   );
 });
