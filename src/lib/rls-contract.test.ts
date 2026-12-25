@@ -204,6 +204,8 @@ describe.skipIf(!backendAlcancavel)("canal público de lead continua aberto", ()
     expect(res.status).not.toBe(401);
     expect(res.status).not.toBe(403);
   }, 20_000);
+});
+
 describe.skipIf(!backendAlcancavel)("RLS — catálogo público continua legível", () => {
   it("expõe produtos aprovados para SSR e sitemap", async () => {
     const res = await anonSelect(
