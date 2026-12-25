@@ -33,18 +33,21 @@ function sqlConcatenado(): string {
 
 /**
  * Corpo da ÚLTIMA definição da função — é ela que vale no banco, já que as
- * anteriores foram substituídas por CREATE OR REPLACE.
+ * anteriores foram substituídas por CREATE OR REPLACE. Aceita `$$` e `$function$`.
  */
 function corpoDaUltimaDefinicao(sql: string, fn: string): string {
+  const marca = "$[a-zA-Z_]*$";
   const re = new RegExp(
     String.raw`CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.` +
       fn +
-      String.raw`\s*\([^)]*\)([\s\S]*?)\$\$;`,
+      String.raw`\s*\([^)]*\)[\s\S]*?AS\s+(` +
+      marca +
+      String.raw`)([\s\S]*?)\1\s*;`,
     "gi",
   );
   const todas = [...sql.matchAll(re)];
   expect(todas.length, `função ${fn} não encontrada nas migrations`).toBeGreaterThan(0);
-  return todas[todas.length - 1][1];
+  return todas[todas.length - 1][2];
 }
 
 const SQL = sqlConcatenado();
