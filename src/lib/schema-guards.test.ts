@@ -36,11 +36,11 @@ function sqlConcatenado(): string {
  * anteriores foram substituídas por CREATE OR REPLACE. Aceita `$$` e `$function$`.
  */
 function corpoDaUltimaDefinicao(sql: string, fn: string): string {
-  const marca = "$[a-zA-Z_]*$";
+  const marca = String.raw`\$[a-zA-Z_]*\$`;
   const re = new RegExp(
     String.raw`CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.` +
       fn +
-      String.raw`\s*\([^)]*\)[\s\S]*?AS\s+(` +
+      String.raw`[\s\S]*?AS\s+(` +
       marca +
       String.raw`)([\s\S]*?)\1\s*;`,
     "gi",
