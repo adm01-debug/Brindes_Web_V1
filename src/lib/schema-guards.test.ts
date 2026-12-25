@@ -134,6 +134,54 @@ describe("canal público de lead — INSERT de anon em leads sobrevive ao laço 
   });
 });
 
+describe("reenvio para análise (NEG-04) — a RPC precisa passar pela própria guarda", () => {
+  const PARES = [
+    {
+      rpc: "request_product_remoderation",
+      guarda: "products_guard_owner_update",
+      status: "moderation_status",
+    },
+    {
+      rpc: "request_company_remoderation",
+      guarda: "companies_guard_owner_update",
+      status: "status",
+    },
+  ];
+
+  for (const { rpc, guarda, status } of PARES) {
+    describe(rpc, () => {
+      const corpoRpc = corpoDaUltimaDefinicao(SQL, rpc);
+      const corpoGuarda = corpoDaUltimaDefinicao(SQL, guarda);
+
+      it("marca a transação antes do UPDATE que a guarda bloqueia", () => {
+        const marca = corpoRpc.search(
+          /set_config\(\s*'app\.remoderacao'\s*,\s*'on'\s*,\s*true\s*\)/,
+        );
+        const update = corpoRpc.search(/UPDATE\s+public\./i);
+        expect(
+          marca,
+          `${rpc} precisa de set_config('app.remoderacao','on',true) — sem isso a guarda recusa o reenvio e o rejeitado fica rejeitado para sempre`,
+        ).toBeGreaterThan(-1);
+        expect(update).toBeGreaterThan(-1);
+        expect(marca).toBeLessThan(update);
+      });
+
+      it("só a transição rejected -> pending é aceita", () => {
+        expect(corpoRpc).toMatch(new RegExp("v_status\\s*<>\\s*'rejected'", "i"));
+        expect(corpoRpc).toMatch(new RegExp("SET\\s+" + status + "\\s*=\\s*'pending'", "i"));
+      });
+
+      it("a guarda abre a exceção exata, com a marca e sem trocar de empresa", () => {
+        expect(corpoGuarda, `${guarda} não consulta a marca: o reenvio continua bloqueado`).toMatch(
+          /current_setting\(\s*'app\.remoderacao'\s*,\s*true\s*\)\s*=\s*'on'/,
+        );
+        expect(corpoGuarda).toMatch(new RegExp("OLD\\." + status + "\\s*=\\s*'rejected'", "i"));
+        expect(corpoGuarda).toMatch(new RegExp("NEW\\." + status + "\\s*=\\s*'pending'", "i"));
+      });
+    });
+  }
+});
+
 describe("admin_set_user_role / admin_list_user_roles — gestão de papéis", () => {
   const corpoLista = corpoDaUltimaDefinicao(SQL, "admin_list_user_roles");
   const corpoSet = corpoDaUltimaDefinicao(SQL, "admin_set_user_role");
