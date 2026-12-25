@@ -11,10 +11,14 @@
 -- respondia `204` para `anon` — nada foi apagado porque o filtro não casava
 -- com linha nenhuma, mas o comando foi aceito.
 --
--- O que o site anônimo realmente escreve passa por função `SECURITY DEFINER`
--- (leads, avaliações, views, vitals, relatórios de CSP) ou pela service_role,
--- então revogar escrita de `anon` nas tabelas não quebra nenhuma tela. O
--- SELECT anônimo fica como está: é ele que serve catálogo, facetas e vitrines.
+-- O que o site anônimo escreve passa por função `SECURITY DEFINER` (avaliações,
+-- views, vitals, relatórios de CSP) ou pela service_role — com UMA exceção, que
+-- é justamente `leads`: o formulário de contato (`lead-form.tsx`) e o pedido de
+-- amostra (`sample-request-form.tsx`) fazem `INSERT` direto na tabela como
+-- `anon`, e a policy "Qualquer um envia lead" existe para isso. Por isso
+-- `leads` fica FORA do laço abaixo; revogar ali derrubava os três caminhos
+-- públicos de pedido (contato, amostra e carrinho) com 401.
+-- O SELECT anônimo fica como está: é ele que serve catálogo, facetas e vitrines.
 DO $$
 DECLARE
   r record;
@@ -25,6 +29,7 @@ BEGIN
       JOIN pg_namespace n ON n.oid = c.relnamespace
      WHERE n.nspname = 'public'
        AND c.relkind IN ('r', 'p')
+       AND c.relname <> 'leads'
   LOOP
     EXECUTE format(
       'REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.%I FROM anon',
