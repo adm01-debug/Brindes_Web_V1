@@ -184,9 +184,9 @@ describe.skipIf(!backendAlcancavel)("canal público de lead continua aberto", ()
   }, 20_000);
 
   it("orçamento: a RPC submit_quote_cart alcança o INSERT de leads", async () => {
-    // `_items: []` faz a função recusar ("Orçamento sem itens.") ANTES de
-    // qualquer leitura ou escrita: o orçamento não é gravado, e o que resta
-    // medido é se `anon` alcança a chamada.
+    // `_customer.message` vazio faz a função recusar ("Mensagem inválida")
+    // ANTES de qualquer leitura ou escrita: o orçamento não é gravado, e o que
+    // resta medido é se `anon` alcança a chamada — o EXECUTE da RPC.
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_quote_cart`, {
       method: "POST",
       headers: {
