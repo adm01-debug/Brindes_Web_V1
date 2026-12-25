@@ -1,10 +1,16 @@
 -- Fixture do backend descartável da CI (`supabase start`).
 --
 -- Os contratos de RLS em src/lib/rls-contract.test.ts precisam de uma empresa
--- aprovada com o id usado nas provas de leitura. Sem ela, o INSERT anônimo em
--- `leads` é barrado pela policy por outro motivo e a falta de GRANT passaria
--- batido. O dono é um usuário de auth que só existe aqui (owner_id é NOT NULL
--- com FK para auth.users) e a empresa dele é a única que ele tem.
+-- APROVADA. Sem ela, o INSERT anônimo em `leads` é barrado pela policy por outro
+-- motivo (empresa pendente) e a falta de GRANT passaria batido.
+--
+-- Quem cria a empresa é o próprio schema: `handle_new_user` roda no INSERT em
+-- `auth.users` e já abre a empresa como `pending` (com id e slug próprios). Criar
+-- outra aqui colidiria em `companies_owner_id_key` — `owner_id` é UNIQUE. Por
+-- isso o seed NÃO insere empresa: ele promove a que a trigger criou.
+--
+-- Roda como postgres, então a guarda `companies_guard_owner_update` (que só
+-- isenta admin) não vale: sem `auth.uid()` não há dono a proteger.
 
 INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at)
 VALUES (
@@ -15,13 +21,6 @@ VALUES (
 )
 ON CONFLICT (id) DO NOTHING;
 
--- `ON CONFLICT` sem alvo cobre qualquer unicidade violada (id, slug, owner_id).
-INSERT INTO public.companies (id, owner_id, name, slug, status)
-VALUES (
-  '39446c22-5c84-4218-a2c1-fc824920d9e4',
-  '00000000-0000-4000-8000-00000000d0e0',
-  'Promo Brindes',
-  'promo-brindes',
-  'approved'
-)
-ON CONFLICT DO NOTHING;
+UPDATE public.companies
+   SET status = 'approved'
+ WHERE owner_id = '00000000-0000-4000-8000-00000000d0e0';
