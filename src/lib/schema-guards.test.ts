@@ -37,9 +37,7 @@ function sqlConcatenado(): string {
  */
 function corpoDaUltimaDefinicao(sql: string, fn: string): string {
   const re = new RegExp(
-    String.raw`CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.` +
-      fn +
-      String.raw`[\s\S]*?\$\$;`,
+    String.raw`CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.` + fn + String.raw`[\s\S]*?END;`,
     "gi",
   );
   const todas = [...sql.matchAll(re)];
