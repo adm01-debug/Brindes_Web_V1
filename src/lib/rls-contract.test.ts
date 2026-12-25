@@ -147,32 +147,34 @@ describe.skipIf(!backendAlcancavel)("RLS — superfície anônima", () => {
  * aqui precisa existir nele, senão a autorização nunca é medida.
  */
 const EMPRESA_DE_TESTE = "39446c22-5c84-4218-a2c1-fc824920d9e4";
+const EMPRESA_DE_TESTE_SLUG = "empresa-de-teste-rls";
 const BACKEND_DE_TESTE_URL = process.env.RLS_TEST_SUPABASE_URL ?? "";
 const BACKEND_DE_TESTE_KEY = process.env.RLS_TEST_SUPABASE_ANON_KEY ?? "";
 const temBackendDeTeste = Boolean(BACKEND_DE_TESTE_URL && BACKEND_DE_TESTE_KEY);
 
 describe.skipIf(!temBackendDeTeste)("canal público de lead continua aberto", () => {
   beforeAll(async () => {
-    // Insere a empresa por caminho legítimo (política de INSERT de empresa
-    // aprovada), com id fixo e `upsert`. Se já existir, nada muda.
+    // Cria a empresa por caminho legítimo: qualquer visitante abre conta
+    // (insert em `companies` + aprovação) e o banco descartável sobe sem seed.
+    // Id e slug fixos; se já existirem, o insert é ignorado.
     const res = await fetch(`${BACKEND_DE_TESTE_URL}/rest/v1/companies`, {
       method: "POST",
       headers: {
         apikey: BACKEND_DE_TESTE_KEY,
         Authorization: `Bearer ${BACKEND_DE_TESTE_KEY}`,
         "Content-Type": "application/json",
-        Prefer: "resolution=merge-duplicates,return=minimal",
+        Prefer: "resolution=ignore-duplicates,return=minimal",
       },
       body: JSON.stringify({
         id: EMPRESA_DE_TESTE,
         name: "Empresa de teste RLS",
-        slug: "empresa-de-teste-rls",
+        slug: EMPRESA_DE_TESTE_SLUG,
         status: "approved",
       }),
     });
     expect(
       res.status,
-      `não foi possível garantir a empresa de teste no backend descartável: ${res.status} ${await res.text()}`,
+      `não foi possível criar a empresa de teste no backend descartável: ${res.status} ${await res.text()}`,
     ).toBeLessThan(400);
   }, 20_000);
 
