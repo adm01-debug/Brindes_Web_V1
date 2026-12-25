@@ -136,16 +136,26 @@ describe.skipIf(!backendAlcancavel)("RLS — superfície anônima", () => {
  * PostgREST responder o que faria sem executar o INSERT. O que se mede é a
  * autorização, não a gravação — por isso a distinção é `42501` (sem privilégio)
  * contra qualquer outro desfecho.
+ *
+ * O backend é lido AQUI, e não de `SUPABASE_URL`, porque a CI exporta
+ * `VITE_SUPABASE_URL` (do `.env` versionado) apontando para PRODUÇÃO: o Vitest
+ * carrega as `VITE_*` no próprio ambiente, então `SUPABASE_URL` continuaria
+ * sendo a produção e este caso mediria o banco errado — foi o que aconteceu na
+ * primeira tentativa desta PR, reprovando o banco descartável contra a produção.
  */
-describe.skipIf(!backendAlcancavel)("canal público de lead continua aberto", () => {
+const BACKEND_DE_TESTE_URL = process.env.RLS_TEST_SUPABASE_URL ?? "";
+const BACKEND_DE_TESTE_KEY = process.env.RLS_TEST_SUPABASE_ANON_KEY ?? "";
+const temBackendDeTeste = Boolean(BACKEND_DE_TESTE_URL && BACKEND_DE_TESTE_KEY);
+
+describe.skipIf(!temBackendDeTeste)("canal público de lead continua aberto", () => {
   const EMPRESA_APROVADA = "39446c22-5c84-4218-a2c1-fc824920d9e4";
 
   async function postLeadPlanejado(body: Record<string, unknown>) {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/leads?columns=id&select=id`, {
+    const res = await fetch(`${BACKEND_DE_TESTE_URL}/rest/v1/leads?columns=id&select=id`, {
       method: "POST",
       headers: {
-        apikey: ANON_KEY,
-        Authorization: `Bearer ${ANON_KEY}`,
+        apikey: BACKEND_DE_TESTE_KEY,
+        Authorization: `Bearer ${BACKEND_DE_TESTE_KEY}`,
         "Content-Type": "application/json",
         Prefer: "count=planned",
       },
@@ -187,11 +197,11 @@ describe.skipIf(!backendAlcancavel)("canal público de lead continua aberto", ()
     // `_customer.message` vazio faz a função recusar ("Mensagem inválida")
     // ANTES de qualquer leitura ou escrita: o orçamento não é gravado, e o que
     // resta medido é se `anon` alcança a chamada — o EXECUTE da RPC.
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_quote_cart`, {
+    const res = await fetch(`${BACKEND_DE_TESTE_URL}/rest/v1/rpc/submit_quote_cart`, {
       method: "POST",
       headers: {
-        apikey: ANON_KEY,
-        Authorization: `Bearer ${ANON_KEY}`,
+        apikey: BACKEND_DE_TESTE_KEY,
+        Authorization: `Bearer ${BACKEND_DE_TESTE_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
