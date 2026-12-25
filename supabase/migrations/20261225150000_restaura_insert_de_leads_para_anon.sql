@@ -144,6 +144,7 @@ BEGIN
 END;
 $function$
 
--- O EXECUTE já era concedido em 20260723114547:105; reconcedido porque `ALTER FUNCTION`
--- mantém as ACLs, mas quem criar um banco novo pelas migrations merece a linha explícita.
+-- O EXECUTE já era concedido em 20260723114547:105. Reconcedido aqui porque quem monta um
+-- banco novo pelas migrations merece a linha explícita: um CREATE OR REPLACE futuro que troque
+-- a assinatura derrubaria o privilégio sem ninguém perceber.
 GRANT EXECUTE ON FUNCTION public.submit_quote_cart(jsonb, jsonb) TO anon, authenticated;
