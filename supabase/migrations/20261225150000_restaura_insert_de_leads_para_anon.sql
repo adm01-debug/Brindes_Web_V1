@@ -142,9 +142,7 @@ BEGIN
     'lead_ids', to_jsonb(v_lead_ids)
   );
 END;
-$function$
+$$;
 
--- O EXECUTE já era concedido em 20260723114547:105. Reconcedido aqui porque quem monta um
--- banco novo pelas migrations merece a linha explícita: um CREATE OR REPLACE futuro que troque
--- a assinatura derrubaria o privilégio sem ninguém perceber.
+REVOKE ALL ON FUNCTION public.submit_quote_cart(jsonb, jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.submit_quote_cart(jsonb, jsonb) TO anon, authenticated;
