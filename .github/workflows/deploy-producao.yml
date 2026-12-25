@@ -22,7 +22,12 @@ jobs:
   deploy:
     name: Publicar na Vercel
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Este job só gasta 1-2 min quando a integração Git publicou (a checagem
+    # de deployment é 30 × 20 s). Quando publica pelo CLI, tem que caber em
+    # 20 min contando a checagem, o link e o build; por isso o teto do job é
+    # maior que o do passo e quem estoura primeiro é o passo `Publicar`, que
+    # falha mostrando a saída em vez de cancelar o job sem log.
+    timeout-minutes: 30
     steps:
       # A integração Git da Vercel já publica em produção sozinha. Quando ela
       # funciona, este job não precisa de `VERCEL_TOKEN` nenhum — e um token
