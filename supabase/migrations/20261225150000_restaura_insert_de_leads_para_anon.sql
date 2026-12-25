@@ -8,16 +8,18 @@
 -- `GRANT INSERT ... TO anon`: a policy de INSERT existe ("Qualquer um envia lead para produto
 -- visível", 20260722150444), mas o privilégio de tabela sumiu do banco.
 --
--- O grant original é `GRANT INSERT ON public.leads TO anon, authenticated` (20260716135748:26)
--- e continua no repositório, mas não vale em produção — a única revogação escrita no repo é
--- `REVOKE SELECT ON public.leads FROM anon` (20260716194104:220), que não toca em INSERT.
--- Logo o privilégio foi perdido fora do fluxo de migrations e nunca foi restaurado.
+-- A causa está versionada: `20261210150000_revoga_write_anon.sql` revoga
+-- `INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER` de `anon` em TODA tabela de `public`
+-- num laço sobre `pg_class` — inclusive em `leads`, que é a única tabela que o site anônimo
+-- escreve direto (as demais passam por função SECURITY DEFINER). O cabeçalho daquela migration
+-- afirmava o contrário ("leads passa por função SECURITY DEFINER"), mas o `INSERT` de
+-- `lead-form.tsx:84` e `sample-request-form.tsx:62` é direto na tabela.
 --
--- Restaura o INSERT por COLUNA, que é o mínimo que os três caminhos precisam: nenhum campo que
--- o cliente não envia (status, is_read, timestamps, qualquer coluna futura de uso interno) fica
--- gravável pelo papel anônimo. O conteúdo continua filtrado pelo trigger `leads_sanitize` e
--- limitado pelos mesmos CHECKs de antes — nada aqui afrouxa validação nem leitura: o SELECT
--- anônimo segue revogado.
+-- Restaura o `GRANT INSERT` na tabela — e não por coluna: o PostgREST confere o privilégio no
+-- nível da tabela e devolve 42501 para grant por coluna. O INSERT anônimo continua limitado
+-- pela policy de INSERT (produto visível de empresa aprovada), pelo trigger `leads_sanitize` e
+-- pelos CHECKs; escrita em qualquer outra tabela segue revogada, e o SELECT anônimo segue
+-- revogado.
 --
 -- `submit_quote_cart` também é recriada como SECURITY DEFINER pelo mesmo motivo: ela roda como
 -- o dono e assim o INSERT interno não depende mais de privilégio concedido a `anon`. O corpo é
@@ -25,8 +27,9 @@
 
 ALTER FUNCTION public.submit_quote_cart(jsonb, jsonb) SECURITY DEFINER;
 
-GRANT INSERT (company_id, product_id, name, email, phone, quantity, message, kind, department, shipping_address, shipping_city)
-  ON public.leads TO anon;
+-- Precisa ser `GRANT INSERT` na TABELA: o PostgREST confere o privilégio no nível da
+-- tabela e responde 42501 para um grant por coluna, mesmo que a coluna esteja coberta.
+GRANT INSERT ON public.leads TO anon;
 
 CREATE OR REPLACE FUNCTION public.submit_quote_cart(_customer jsonb, _items jsonb)
  RETURNS jsonb
