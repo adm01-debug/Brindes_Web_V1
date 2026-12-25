@@ -46,14 +46,16 @@ Exemplo: branch `claude/fix-view-visitante-261212-1408` →
   exclusiva justificada). A tag é a rede de segurança, não a autorização.
 
 As tags anteriores a esta regra não servem de exemplo — leia esta seção, não
-as tags existentes. Hoje há **64 no total (63 `arquivo/` + a tag `backup/`)**: 42
+as tags existentes. Hoje há **66 no total (65 `arquivo/` + a tag `backup/`)**: 44
 já no formato canônico (`20261206/`, `20261210/`, `20261212/`, `20261213/`,
-`20261223/`, `20261224/`) e 21 ainda com hífen (`2026-12-12/`, `2026-12-13/`,
-`2026-12-14/`). Em 24/12/2026 as 19 tags com hífen de `2026-12-12/` e
-`2026-12-13/` foram **duplicadas** para o formato canônico — mesmo commit,
-mesma mensagem nas anotadas — sem apagar as originais; a paridade foi conferida
-par a par contra o remoto. Se algum dia houver divergência entre o par, a
-canônica não pode ser apagada antes de comparar com a antiga.
+`20261214/`, `20261223/`, `20261224/`) e 21 ainda com hífen (`2026-12-12/`,
+`2026-12-13/`, `2026-12-14/`). Em 24 e 25/12/2026 as **21** tags com hífen
+foram **duplicadas** para o formato canônico — mesmo commit, mesma mensagem nas
+anotadas — sem apagar as originais; a paridade foi conferida par a par contra o
+remoto e o resultado é **21 de 21 pares no mesmo commit**. (As 2 de
+`2026-12-14/`, `capa-kit-assets` e `icone-tipos`, ficaram fora da primeira
+passada e foram completadas em 25/12.) Se algum dia houver divergência entre o
+par, a canônica não pode ser apagada antes de comparar com a antiga.
 
 ## Ignored Build Step do Vercel — a saída é invertida
 
