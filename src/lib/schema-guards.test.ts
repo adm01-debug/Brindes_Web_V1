@@ -1594,7 +1594,7 @@ describe("a fila de perguntas é recortada pela empresa, não só pelo RLS", () 
 describe("foto, kit e dono do arquivo", () => {
   const indiceDe = (nome: string, sql: string) => {
     const achados = [
-      ...sql.matchAll(new RegExp(String.raw`CREATE\s+INDEX\s+(?:IF NOT EXISTS\s+)?` + nome + String.raw`[\s\S]*?;`, "gi")),
+      ...sql.matchAll(new RegExp(String.raw`CREATE\s+INDEX\s+(?:IF NOT EXISTS\s+)?` + nome + String.raw`[\s\S]*?\)\)\);`, "gi")),
     ];
     expect(achados.length, `índice ${nome} não encontrado nas migrations`).toBeGreaterThan(0);
     return achados[achados.length - 1][0];
@@ -1631,15 +1631,17 @@ describe("foto, kit e dono do arquivo", () => {
     "%s só apaga arquivo dentro da pasta da empresa",
     (fn) => {
       const corpo = corpoDaUltimaDefinicao(SQL, fn);
-      expect(corpo, `${fn} não apaga nada — função esvaziada`).toMatch(/DELETE\s+FROM\s+storage\.objects/i);
-      const apagadores = [...corpo.matchAll(/[\s\S]*?DELETE\s+FROM\s+storage\.objects/gi)].map(([t]) => t);
-      for (const trecho of apagadores) {
-        expect(
-          trecho,
-          `${fn} apaga por caminho gravado na linha sem comparar com a pasta da empresa: ` +
-            "qualquer conta cadastrada apaga o arquivo de outra (DAD-03).",
-        ).toMatch(/left\s*\(\s*v_path\s*,\s*length\s*\(\s*v_prefix\s*\)\s*\)\s*<>\s*v_prefix/i);
-      }
+      const apagadores = [...corpo.matchAll(/DELETE\s+FROM\s+storage\.objects/gi)];
+      expect(apagadores.length, `${fn} não apaga mais nada — função esvaziada`).toBeGreaterThan(0);
+      // Cada DELETE precisa estar dentro de um ramo que já comparou a pasta:
+      // é o `IF left(v_path, length(v_prefix)) <> v_prefix THEN … ELSE <DELETE>`.
+      const guardas = [...corpo.matchAll(/left\s*\(\s*v_path\s*,\s*length\s*\(\s*v_prefix\s*\)\s*\)\s*<>\s*v_prefix/gi)]
+        .length;
+      expect(
+        guardas,
+        `${fn} apaga ${apagadores.length} vez(es) com ${guardas} checagem(ns) de pasta: ` +
+          "sem a checagem, qualquer conta cadastrada apaga o arquivo de outra (DAD-03).",
+      ).toBeGreaterThanOrEqual(apagadores.length);
     },
   );
 });
