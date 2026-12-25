@@ -132,10 +132,12 @@ describe.skipIf(!backendAlcancavel)("RLS — superfície anônima", () => {
  * pedido de amostra e o carrinho de orçamento param para o visitante, e nada na
  * tela diz por quê.
  *
- * A prova de escrita NÃO deixa linha: vai com `Prefer: count=planned`, que faz o
- * PostgREST responder o que faria sem executar o INSERT. O que se mede é a
- * autorização, não a gravação — por isso a distinção é `42501` (sem privilégio)
- * contra qualquer outro desfecho.
+ * A prova de escrita é REAL e depois limpa: `Prefer: count=planned` foi tentado
+ * primeiro e não serve — com ele o PostgREST não roda o trigger BEFORE, então o
+ * `leads_sanitize` não preenche os campos que a policy de INSERT exige e a
+ * resposta é 42501 de RLS mesmo com o GRANT correto (medido no backend local).
+ * Aqui o INSERT acontece, a linha volta com id e é apagada com a `service_role`
+ * — o banco é descartável, e a limpeza é o que mantém a prova idempotente.
  *
  * O backend é lido AQUI, e não de `SUPABASE_URL`, porque a CI exporta
  * `VITE_SUPABASE_URL` (do `.env` versionado) apontando para PRODUÇÃO: o Vitest
@@ -148,26 +150,44 @@ describe.skipIf(!backendAlcancavel)("RLS — superfície anônima", () => {
  * isso a empresa de teste vai para a fixture dos testes que falam com o banco:
  * `supabase/seed.sql`, que o `supabase start` carrega após as migrations.
  */
-const EMPRESA_DE_TESTE = "39446c22-5c84-4218-a2c1-fc824920d9e4";
+/**
+ * A empresa da fixture (`supabase/seed.sql`) NÃO é referenciada pelo id: quem
+ * cria é `handle_new_user`, que gera id e slug próprios. O teste lê o id da
+ * própria empresa aprovada do banco descartável — id fixo aqui quebraria a
+ * fixture em qualquer mudança de trigger.
+ */
+async function empresaAprovadaDoBackendDeTeste(): Promise<string> {
+  const res = await fetch(
+    `${BACKEND_DE_TESTE_URL}/rest/v1/companies?select=id&status=eq.approved&limit=1`,
+    {
+      headers: { apikey: BACKEND_DE_TESTE_KEY, Authorization: `Bearer ${BACKEND_DE_TESTE_KEY}` },
+    },
+  );
+  const rows = (await res.json().catch(() => null)) as { id: string }[] | null;
+  const id = rows?.[0]?.id;
+  if (!id) throw new Error("fixture sem empresa aprovada: confira supabase/seed.sql");
+  return id;
+}
 const BACKEND_DE_TESTE_URL = process.env.RLS_TEST_SUPABASE_URL ?? "";
 const BACKEND_DE_TESTE_KEY = process.env.RLS_TEST_SUPABASE_ANON_KEY ?? "";
 const temBackendDeTeste = Boolean(BACKEND_DE_TESTE_URL && BACKEND_DE_TESTE_KEY);
 
 describe.skipIf(!temBackendDeTeste)("canal público de lead continua aberto", () => {
   async function postLeadPlanejado(body: Record<string, unknown>) {
-    const res = await fetch(`${BACKEND_DE_TESTE_URL}/rest/v1/leads?columns=id&select=id`, {
+    const res = await fetch(`${BACKEND_DE_TESTE_URL}/rest/v1/leads?select=id`, {
       method: "POST",
       headers: {
         apikey: BACKEND_DE_TESTE_KEY,
         Authorization: `Bearer ${BACKEND_DE_TESTE_KEY}`,
         "Content-Type": "application/json",
-        Prefer: "count=planned",
+        Prefer: "return=representation",
       },
       body: JSON.stringify(body),
     });
     return {
       status: res.status,
       body: (await res.json().catch(() => null)) as { code?: string } | null,
+      criados: res.ok ? ((await res.json().catch(() => [])) as { id: string }[]) : [],
     };
   }
 
@@ -185,7 +205,7 @@ describe.skipIf(!temBackendDeTeste)("canal público de lead continua aberto", ()
   it("contato/pedido de amostra: POST anônimo em leads é autorizado pela policy", async () => {
     expectPrivilegioDeInsert(
       await postLeadPlanejado({
-        company_id: EMPRESA_DE_TESTE,
+        company_id: await empresaAprovadaDoBackendDeTeste(),
         product_id: null,
         name: "Teste RLS",
         email: "rls@example.com",
