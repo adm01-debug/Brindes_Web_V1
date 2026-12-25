@@ -28,7 +28,6 @@ ALTER FUNCTION public.submit_quote_cart(jsonb, jsonb) SECURITY DEFINER;
 GRANT INSERT (company_id, product_id, name, email, phone, quantity, message, kind, department, shipping_address, shipping_city)
   ON public.leads TO anon;
 
-25
 CREATE OR REPLACE FUNCTION public.submit_quote_cart(_customer jsonb, _items jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
