@@ -1,11 +1,10 @@
 -- Fixture do backend descartável da CI (`supabase start`).
 --
 -- Os contratos de RLS em src/lib/rls-contract.test.ts precisam de uma empresa
--- aprovada para medir o canal público de lead: sem a empresa, o INSERT anônimo
--- é barrado pela policy por outro motivo e a falta de GRANT passaria batido.
--- Id fixo; a mesma empresa existe em produção e é usada pelas provas de leitura.
--- O dono é um usuário de auth que só existe aqui (companies.owner_id é NOT NULL
--- com FK para auth.users).
+-- aprovada com o id usado nas provas de leitura. Sem ela, o INSERT anônimo em
+-- `leads` é barrado pela policy por outro motivo e a falta de GRANT passaria
+-- batido. O dono é um usuário de auth que só existe aqui (owner_id é NOT NULL
+-- com FK para auth.users) e a empresa dele é a única que ele tem.
 
 INSERT INTO auth.users (id, email, encrypted_password, email_confirmed_at)
 VALUES (
@@ -16,6 +15,7 @@ VALUES (
 )
 ON CONFLICT (id) DO NOTHING;
 
+-- `ON CONFLICT` sem alvo cobre qualquer unicidade violada (id, slug, owner_id).
 INSERT INTO public.companies (id, owner_id, name, slug, status)
 VALUES (
   '39446c22-5c84-4218-a2c1-fc824920d9e4',
@@ -24,4 +24,4 @@ VALUES (
   'promo-brindes',
   'approved'
 )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT DO NOTHING;
