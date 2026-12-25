@@ -32,7 +32,7 @@ CREATE OR REPLACE FUNCTION public.submit_quote_cart(_customer jsonb, _items json
  RETURNS jsonb
  LANGUAGE plpgsql
  SET search_path TO 'public'
-AS $function$
+AS $$
 DECLARE
   v_name text;
   v_email text;
