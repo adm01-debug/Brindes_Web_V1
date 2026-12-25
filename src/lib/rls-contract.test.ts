@@ -150,6 +150,10 @@ describe.skipIf(!backendAlcancavel)("RLS — superfície anônima", () => {
  * isso a empresa de teste vai para a fixture dos testes que falam com o banco:
  * `supabase/seed.sql`, que o `supabase start` carrega após as migrations.
  */
+const BACKEND_DE_TESTE_URL = process.env.RLS_TEST_SUPABASE_URL ?? "";
+const BACKEND_DE_TESTE_KEY = process.env.RLS_TEST_SUPABASE_ANON_KEY ?? "";
+const temBackendDeTeste = Boolean(BACKEND_DE_TESTE_URL && BACKEND_DE_TESTE_KEY);
+
 /**
  * A empresa da fixture (`supabase/seed.sql`) NÃO é referenciada pelo id: quem
  * cria é `handle_new_user`, que gera id e slug próprios. O teste lê o id da
@@ -168,9 +172,6 @@ async function empresaAprovadaDoBackendDeTeste(): Promise<string> {
   if (!id) throw new Error("fixture sem empresa aprovada: confira supabase/seed.sql");
   return id;
 }
-const BACKEND_DE_TESTE_URL = process.env.RLS_TEST_SUPABASE_URL ?? "";
-const BACKEND_DE_TESTE_KEY = process.env.RLS_TEST_SUPABASE_ANON_KEY ?? "";
-const temBackendDeTeste = Boolean(BACKEND_DE_TESTE_URL && BACKEND_DE_TESTE_KEY);
 
 describe.skipIf(!temBackendDeTeste)("canal público de lead continua aberto", () => {
   async function postLeadPlanejado(body: Record<string, unknown>) {
@@ -184,37 +185,46 @@ describe.skipIf(!temBackendDeTeste)("canal público de lead continua aberto", ()
       },
       body: JSON.stringify(body),
     });
-    return {
-      status: res.status,
-      body: (await res.json().catch(() => null)) as { code?: string } | null,
-      criados: res.ok ? ((await res.json().catch(() => [])) as { id: string }[]) : [],
-    };
+    const corpo = (await res.json().catch(() => [])) as
+      ({ code?: string } & { id?: string })[] | { code?: string };
+    const criados =
+      res.ok && Array.isArray(corpo) ? (corpo.filter((l) => l.id) as { id: string }[]) : [];
+    return { status: res.status, body: corpo, criados };
   }
 
-  function expectPrivilegioDeInsert(result: { status: number; body: { code?: string } | null }) {
-    // 42501 = falta GRANT. É o único desfecho que reprova: qualquer outro
-    // (p. ex. FK de empresa inexistente) significa que o INSERT foi autorizado.
-    expect(
-      result.body?.code,
-      `INSERT anônimo em leads recusado por privilégio: ${JSON.stringify(result.body)}`,
-    ).not.toBe("42501");
-    expect(result.status).not.toBe(401);
-    expect(result.status).not.toBe(403);
+  /** Apaga o lead de prova pela `service_role` — o banco é descartável, mas o teste é idempotente. */
+  async function apagarLead(ids: string[]) {
+    if (ids.length === 0) return;
+    const chave = process.env.RLS_TEST_SUPABASE_SERVICE_KEY ?? "";
+    if (!chave) return; // sem chave de serviço a linha fica; a próxima execução recria o banco
+    await fetch(`${BACKEND_DE_TESTE_URL}/rest/v1/leads?id=in.(${ids.join(",")})`, {
+      method: "DELETE",
+      headers: { apikey: chave, Authorization: `Bearer ${chave}` },
+    });
   }
 
   it("contato/pedido de amostra: POST anônimo em leads é autorizado pela policy", async () => {
-    expectPrivilegioDeInsert(
-      await postLeadPlanejado({
-        company_id: await empresaAprovadaDoBackendDeTeste(),
-        product_id: null,
-        name: "Teste RLS",
-        email: "rls@example.com",
-        phone: null,
-        quantity: 1,
-        message: "Prova de autorização do canal público de lead.",
-        department: null,
-      }),
-    );
+    const resultado = await postLeadPlanejado({
+      company_id: await empresaAprovadaDoBackendDeTeste(),
+      product_id: null,
+      name: "Teste RLS",
+      email: "rls@example.com",
+      phone: null,
+      quantity: 1,
+      message: "Prova de autorização do canal público de lead.",
+      department: null,
+    });
+    await apagarLead(resultado.criados.map((l) => l.id));
+
+    // Sem GRANT, o PostgREST responde 42501 com o hint "GRANT INSERT ON
+    // public.leads TO anon" e nada é gravado. Com GRANT e policy de pé, a
+    // resposta é 201 e a linha volta com id.
+    expect(
+      resultado.body,
+      `INSERT anônimo em leads recusado: ${JSON.stringify(resultado.body)}`,
+    ).not.toMatchObject({ code: "42501" });
+    expect(resultado.status, JSON.stringify(resultado.body)).toBe(201);
+    expect(resultado.criados.length).toBeGreaterThan(0);
   }, 20_000);
 
   it("orçamento: a RPC submit_quote_cart alcança o INSERT de leads", async () => {
