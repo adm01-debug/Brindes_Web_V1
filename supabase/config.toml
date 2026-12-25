@@ -1,1 +1,9 @@
 project_id = "styrwgbaiexckidrmnha"
+
+# Fixture do backend descartável da CI (`supabase start`). Contém apenas uma
+# empresa aprovada, necessária aos contratos de RLS em
+# src/lib/rls-contract.test.ts — sem ela, o INSERT anônimo em `leads` é barrado
+# pela policy por outro motivo e a falta de GRANT passaria batido.
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
