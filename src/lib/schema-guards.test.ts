@@ -50,9 +50,7 @@ function corpoDaUltimaDefinicao(sql: string, fn: string): string {
  * antes, senão o `;` dentro de um comentário parte o comando ao meio.
  */
 function comandos(sql: string): string[] {
-  const semComentario = sql
-    .replace(/\/\*[\s\S]*?\*\//g, " ")
-    .replace(/--[^\n]*/g, " ");
+  const semComentario = sql.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ");
   return semComentario
     .split(";")
     .map((c) => c.trim())
@@ -1592,7 +1590,12 @@ describe("a fila de perguntas é recortada pela empresa, não só pelo RLS", () 
 describe("foto, kit e dono do arquivo", () => {
   const indiceDe = (nome: string, sql: string) => {
     const achados = [
-      ...sql.matchAll(new RegExp(String.raw`CREATE\s+INDEX\s+(?:IF NOT EXISTS\s+)?` + nome + String.raw`[\s\S]*?\)\)\);`, "gi")),
+      ...sql.matchAll(
+        new RegExp(
+          String.raw`CREATE\s+INDEX\s+(?:IF NOT EXISTS\s+)?` + nome + String.raw`[\s\S]*?\)\)\);`,
+          "gi",
+        ),
+      ),
     ];
     expect(achados.length, `índice ${nome} não encontrado nas migrations`).toBeGreaterThan(0);
     return achados[achados.length - 1][0];
@@ -1611,17 +1614,21 @@ describe("foto, kit e dono do arquivo", () => {
 
   it("a função em public segue sem EXECUTE para anon e authenticated", () => {
     // Só o que vem DEPOIS do último REVOKE vale: um GRANT antigo é histórico.
-    const lista = comandos(SQL).filter((c) =>
-      /^GRANT\s+EXECUTE[\s\S]*ON\s+FUNCTION\s+public\.extract_storage_path/i.test(c) ||
-      /^REVOKE[\s\S]*ON\s+FUNCTION\s+public\.extract_storage_path/i.test(c),
+    const lista = comandos(SQL).filter(
+      (c) =>
+        /^GRANT\s+EXECUTE[\s\S]*ON\s+FUNCTION\s+public\.extract_storage_path/i.test(c) ||
+        /^REVOKE[\s\S]*ON\s+FUNCTION\s+public\.extract_storage_path/i.test(c),
     );
     expect(lista.length, "nenhum REVOKE/GRANT de public.extract_storage_path").toBeGreaterThan(0);
-    const ultimaRevogacao = lista.findLastIndex((c) => /^REVOKE/i.test(c));
-    expect(ultimaRevogacao, "nenhum REVOKE de public.extract_storage_path").toBeGreaterThanOrEqual(0);
+    const ultimaRevogacao = lista.reduce((ultimo, c, i) => (/^REVOKE/i.test(c) ? i : ultimo), -1);
+    expect(ultimaRevogacao, "nenhum REVOKE de public.extract_storage_path").toBeGreaterThanOrEqual(
+      0,
+    );
     for (const grant of lista.slice(ultimaRevogacao + 1)) {
-      expect(grant, "extract_storage_path liberada para quem não é service_role vira RPC pública").not.toMatch(
-        /TO\s+(?:[^;]*\s)?(?:anon|authenticated|PUBLIC)\b/i,
-      );
+      expect(
+        grant,
+        "extract_storage_path liberada para quem não é service_role vira RPC pública",
+      ).not.toMatch(/TO\s+(?:[^;]*\s)?(?:anon|authenticated|PUBLIC)\b/i);
     }
   });
 
@@ -1633,8 +1640,11 @@ describe("foto, kit e dono do arquivo", () => {
       expect(apagadores.length, `${fn} não apaga mais nada — função esvaziada`).toBeGreaterThan(0);
       // Cada DELETE precisa estar dentro de um ramo que já comparou a pasta:
       // é o `IF left(v_path, length(v_prefix)) <> v_prefix THEN … ELSE <DELETE>`.
-      const guardas = [...corpo.matchAll(/left\s*\(\s*v_path\s*,\s*length\s*\(\s*v_prefix\s*\)\s*\)\s*<>\s*v_prefix/gi)]
-        .length;
+      const guardas = [
+        ...corpo.matchAll(
+          /left\s*\(\s*v_path\s*,\s*length\s*\(\s*v_prefix\s*\)\s*\)\s*<>\s*v_prefix/gi,
+        ),
+      ].length;
       expect(
         guardas,
         `${fn} apaga ${apagadores.length} vez(es) com ${guardas} checagem(ns) de pasta: ` +
