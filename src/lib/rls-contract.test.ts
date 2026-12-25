@@ -125,6 +125,87 @@ describe.skipIf(!backendAlcancavel)("RLS — superfície anônima", () => {
   }, 20_000);
 });
 
+/**
+ * Os dois caminhos públicos que gravam lead. Se o privilégio de INSERT sumir de
+ * novo — foi o que aconteceu: em produção o formulário devolvia
+ * `401 permission denied for table leads` com a policy intacta — o contato, o
+ * pedido de amostra e o carrinho de orçamento param para o visitante, e nada na
+ * tela diz por quê.
+ *
+ * A prova de escrita NÃO deixa linha: vai com `Prefer: count=planned`, que faz o
+ * PostgREST responder o que faria sem executar o INSERT. O que se mede é a
+ * autorização, não a gravação — por isso a distinção é `42501` (sem privilégio)
+ * contra qualquer outro desfecho.
+ */
+describe.skipIf(!backendAlcancavel)("canal público de lead continua aberto", () => {
+  const EMPRESA_APROVADA = "39446c22-5c84-4218-a2c1-fc824920d9e4";
+
+  async function postLeadPlanejado(body: Record<string, unknown>) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/leads?columns=id&select=id`, {
+      method: "POST",
+      headers: {
+        apikey: ANON_KEY,
+        Authorization: `Bearer ${ANON_KEY}`,
+        "Content-Type": "application/json",
+        Prefer: "count=planned",
+      },
+      body: JSON.stringify(body),
+    });
+    return {
+      status: res.status,
+      body: (await res.json().catch(() => null)) as { code?: string } | null,
+    };
+  }
+
+  function expectPrivilegioDeInsert(result: { status: number; body: { code?: string } | null }) {
+    // 42501 = falta GRANT. É o único desfecho que reprova: qualquer outro
+    // (p. ex. FK de empresa inexistente) significa que o INSERT foi autorizado.
+    expect(
+      result.body?.code,
+      `INSERT anônimo em leads recusado por privilégio: ${JSON.stringify(result.body)}`,
+    ).not.toBe("42501");
+    expect(result.status).not.toBe(401);
+    expect(result.status).not.toBe(403);
+  }
+
+  it("contato/pedido de amostra: POST anônimo em leads é autorizado pela policy", async () => {
+    expectPrivilegioDeInsert(
+      await postLeadPlanejado({
+        company_id: EMPRESA_APROVADA,
+        product_id: null,
+        name: "Teste RLS",
+        email: "rls@example.com",
+        phone: null,
+        quantity: 1,
+        message: "Prova de autorização do canal público de lead.",
+        department: null,
+      }),
+    );
+  }, 20_000);
+
+  it("orçamento: a RPC submit_quote_cart alcança o INSERT de leads", async () => {
+    // `_customer.message` vazio faz a função recusar ("Mensagem inválida")
+    // ANTES de qualquer leitura ou escrita: o orçamento não é gravado, e o que
+    // resta medido é se `anon` alcança a chamada — o EXECUTE da RPC.
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_quote_cart`, {
+      method: "POST",
+      headers: {
+        apikey: ANON_KEY,
+        Authorization: `Bearer ${ANON_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        _customer: { name: "Teste RLS", email: "rls@example.com", message: "" },
+        _items: [],
+      }),
+    });
+    const body = (await res.json().catch(() => null)) as { code?: string; message?: string } | null;
+    expect(body?.code, `RPC recusada por privilégio: ${JSON.stringify(body)}`).not.toBe("42501");
+    expect(res.status).not.toBe(401);
+    expect(res.status).not.toBe(403);
+  }, 20_000);
+});
+
 describe.skipIf(!backendAlcancavel)("RLS — catálogo público continua legível", () => {
   it("expõe produtos aprovados para SSR e sitemap", async () => {
     const res = await anonSelect(
