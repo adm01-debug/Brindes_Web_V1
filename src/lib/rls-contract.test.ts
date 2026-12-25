@@ -13,7 +13,7 @@
  * navegador), então não há segredo neste arquivo — e ela vem do ambiente, não
  * fixa no código.
  */
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 /**
  * URL e chave vêm do ambiente, não do código.
@@ -142,13 +142,41 @@ describe.skipIf(!backendAlcancavel)("RLS — superfície anônima", () => {
  * carrega as `VITE_*` no próprio ambiente, então `SUPABASE_URL` continuaria
  * sendo a produção e este caso mediria o banco errado — foi o que aconteceu na
  * primeira tentativa desta PR, reprovando o banco descartável contra a produção.
+ *
+ * O backend descartável sobe **vazio** (migrations, sem seed): a empresa usada
+ * aqui precisa existir nele, senão a autorização nunca é medida.
  */
+const EMPRESA_DE_TESTE = "39446c22-5c84-4218-a2c1-fc824920d9e4";
+const EMPRESA_DE_TESTE_SLUG = "empresa-de-teste-rls";
 const BACKEND_DE_TESTE_URL = process.env.RLS_TEST_SUPABASE_URL ?? "";
 const BACKEND_DE_TESTE_KEY = process.env.RLS_TEST_SUPABASE_ANON_KEY ?? "";
 const temBackendDeTeste = Boolean(BACKEND_DE_TESTE_URL && BACKEND_DE_TESTE_KEY);
 
 describe.skipIf(!temBackendDeTeste)("canal público de lead continua aberto", () => {
-  const EMPRESA_APROVADA = "39446c22-5c84-4218-a2c1-fc824920d9e4";
+  beforeAll(async () => {
+    // Cria a empresa por caminho legítimo: qualquer visitante abre conta
+    // (insert em `companies` + aprovação) e o banco descartável sobe sem seed.
+    // Id e slug fixos; se já existirem, o insert é ignorado.
+    const res = await fetch(`${BACKEND_DE_TESTE_URL}/rest/v1/companies`, {
+      method: "POST",
+      headers: {
+        apikey: BACKEND_DE_TESTE_KEY,
+        Authorization: `Bearer ${BACKEND_DE_TESTE_KEY}`,
+        "Content-Type": "application/json",
+        Prefer: "resolution=ignore-duplicates,return=minimal",
+      },
+      body: JSON.stringify({
+        id: EMPRESA_DE_TESTE,
+        name: "Empresa de teste RLS",
+        slug: EMPRESA_DE_TESTE_SLUG,
+        status: "approved",
+      }),
+    });
+    expect(
+      res.status,
+      `não foi possível criar a empresa de teste no backend descartável: ${res.status} ${await res.text()}`,
+    ).toBeLessThan(400);
+  }, 20_000);
 
   async function postLeadPlanejado(body: Record<string, unknown>) {
     const res = await fetch(`${BACKEND_DE_TESTE_URL}/rest/v1/leads?columns=id&select=id`, {
@@ -181,7 +209,7 @@ describe.skipIf(!temBackendDeTeste)("canal público de lead continua aberto", ()
   it("contato/pedido de amostra: POST anônimo em leads é autorizado pela policy", async () => {
     expectPrivilegioDeInsert(
       await postLeadPlanejado({
-        company_id: EMPRESA_APROVADA,
+        company_id: EMPRESA_DE_TESTE,
         product_id: null,
         name: "Teste RLS",
         email: "rls@example.com",
