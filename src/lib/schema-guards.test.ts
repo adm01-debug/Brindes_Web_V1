@@ -1622,7 +1622,7 @@ describe("foto, kit e dono do arquivo", () => {
     expect(ultimaRevogacao, "nenhum REVOKE de public.extract_storage_path").toBeGreaterThanOrEqual(0);
     for (const grant of lista.slice(ultimaRevogacao + 1)) {
       expect(grant, "extract_storage_path liberada para quem não é service_role vira RPC pública").not.toMatch(
-        /\banon\b|\bauthenticated\b|\bPUBLIC\b/i,
+        /TO\s+(?:[^;]*\s)?(?:anon|authenticated|PUBLIC)\b/i,
       );
     }
   });
