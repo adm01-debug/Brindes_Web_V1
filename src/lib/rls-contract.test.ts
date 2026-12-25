@@ -203,28 +203,32 @@ describe.skipIf(!temBackendDeTeste)("canal público de lead continua aberto", ()
     });
   }
 
-  it("contato/pedido de amostra: POST anônimo em leads é autorizado pela policy", async () => {
-    const resultado = await postLeadPlanejado({
-      company_id: await empresaAprovadaDoBackendDeTeste(),
-      product_id: null,
-      name: "Teste RLS",
-      email: "rls@example.com",
-      phone: null,
-      quantity: 1,
-      message: "Prova de autorização do canal público de lead.",
-      department: null,
+  it("contato/pedido de amostra: POST anônimo em leads é autorizado", async () => {
+    // Sem `return=representation` o PostgREST não pede SELECT (que segue
+    // revogado para anon, de propósito): a resposta é 201 e o corpo vem vazio.
+    // O que se mede aqui é o par GRANT + policy; a linha fica no banco
+    // descartável, que é recriado a cada execução da CI.
+    const res = await fetch(`${BACKEND_DE_TESTE_URL}/rest/v1/leads`, {
+      method: "POST",
+      headers: {
+        apikey: BACKEND_DE_TESTE_KEY,
+        Authorization: `Bearer ${BACKEND_DE_TESTE_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        company_id: await empresaAprovadaDoBackendDeTeste(),
+        product_id: null,
+        name: "Teste RLS",
+        email: "rls@example.com",
+        phone: null,
+        quantity: 1,
+        message: "Prova de autorização do canal público de lead.",
+        department: null,
+      }),
     });
-    await apagarLead(resultado.criados.map((l) => l.id));
-
-    // Sem GRANT, o PostgREST responde 42501 com o hint "GRANT INSERT ON
-    // public.leads TO anon" e nada é gravado. Com GRANT e policy de pé, a
-    // resposta é 201 e a linha volta com id.
-    expect(
-      resultado.body,
-      `INSERT anônimo em leads recusado: ${JSON.stringify(resultado.body)}`,
-    ).not.toMatchObject({ code: "42501" });
-    expect(resultado.status, JSON.stringify(resultado.body)).toBe(201);
-    expect(resultado.criados.length).toBeGreaterThan(0);
+    const corpo = await res.text();
+    expect(corpo, `INSERT anônimo em leads recusado: ${corpo}`).not.toContain("42501");
+    expect(res.status, corpo).toBe(201);
   }, 20_000);
 
   it("orçamento: a RPC submit_quote_cart alcança o INSERT de leads", async () => {
