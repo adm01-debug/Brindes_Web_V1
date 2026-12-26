@@ -1,6 +1,8 @@
 -- Pedido de orçamento pelo carrinho não chega ao vendedor: `submit_quote_cart` está
--- rodando como SECURITY INVOKER em produção, então o `INSERT INTO public.leads` interno
--- executa com o privilégio do visitante (`anon`) e o envio morre antes de gravar.
+-- rodando como SECURITY INVOKER em produção, então o `INSERT INTO public.leads ...
+-- RETURNING id` interno executa com o privilégio do visitante (`anon`). O INSERT ele tem;
+-- o que falha é o `RETURNING id`, que exige leitura (SELECT) em `leads`, e o visitante
+-- não a tem, de propósito. O envio morre com 42501 antes de gravar.
 --
 -- A causa é de ordem, dentro de `20261225150000_restaura_insert_de_leads_para_anon.sql`:
 -- o `ALTER FUNCTION ... SECURITY DEFINER` (linha 28) vem ANTES do `CREATE OR REPLACE`
@@ -15,10 +17,11 @@
 -- tamanho do `leads.message`), byte a byte — só o cabeçalho da função muda.
 --
 -- Por que SECURITY DEFINER aqui: o INSERT em `leads` é legítimo (policy "Qualquer um
--- envia lead para produto visível", 20260722150444, aceita anon), mas o privilégio de
--- TABELA que a policy exige é privilégio de quem executa. Com a função rodando como o
--- dono, o caminho público não depende mais de `GRANT INSERT ... TO anon` sobreviver a
--- toda migration de hardening (20261210150000_revoga_write_anon.sql revogou).
+-- envia lead para produto visível", 20260722150444, aceita anon), mas devolver o `id`
+-- pede leitura da tabela, e a leitura de `leads` segue fechada ao visitante. Com a função
+-- rodando como o dono, o `id` volta sem conceder SELECT a `anon`, e o caminho público
+-- também não depende de `GRANT INSERT ... TO anon` sobreviver a toda migration de
+-- hardening (20261210150000_revoga_write_anon.sql revogou).
 --
 -- Superfície de segurança:
 --   * `search_path` fixo em `public` — evita sequestro de nome por schema do visitante.
@@ -29,8 +32,8 @@
 --   * O limite de envios não é recriado nem afrouxado: o trigger `leads_rate_limit`
 --     (20260716194104) roda no INSERT de `leads` e continua valendo, inclusive agora
 --     que a escrita vem de dentro da função.
---   * EXECUTE fica só para `anon` e `authenticated` (o site não chama como outro papel);
---     `PUBLIC` e `service_role` perdem o EXECUTE herdado.
+--   * EXECUTE: `PUBLIC` continua sem; `anon` e `authenticated` (os papéis do site) têm.
+--     `service_role` mantém o que já tinha pelos privilégios padrão do schema.
 --
 -- A RPC só CRIA lead (`INSERT`); não lê, não atualiza e não apaga nada.
 

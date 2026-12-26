@@ -4,11 +4,12 @@
  *
  * Prova o que a migration 20261226234500 corrige: um visitante sem login (`anon`)
  * envia o carrinho pela RPC `public.submit_quote_cart` e a linha CHEGA em
- * `public.leads`. Antes da correção, a função rodava como SECURITY INVOKER, o
- * `INSERT INTO public.leads` interno executava com o privilégio do visitante e o
- * envio morria no privilégio de tabela.
+ * `public.leads`. Antes da correção, a função rodava como SECURITY INVOKER e o
+ * `INSERT ... RETURNING id` interno exigia do visitante leitura em `leads`, que
+ * ele não tem; o envio morria com 42501.
  *
- * Uso:
+ * Uso (o pacote `pg` não é dependência do projeto; instale só para o ensaio):
+ *   npm i --no-save pg
  *   DATABASE_URL_INVOKER=... DATABASE_URL_DEFINER=... node scripts/ensaio-orcamento-carrinho.mjs
  *
  * As duas URLs apontam para o MESMO banco descartável, obtido com `pg-descartavel`:
@@ -58,7 +59,7 @@ async function conectar(url) {
  * `auth.uid()`. Na imagem do Supabase tudo isso já vem pronto.
  */
 async function prepararFronteiraDePrivilegio(client) {
-  await client.query('CREATE SCHEMA IF NOT EXISTS auth');
+  await client.query("CREATE SCHEMA IF NOT EXISTS auth");
   await client.query(`
     DO $bloco$
     BEGIN
@@ -84,8 +85,8 @@ async function prepararFronteiraDePrivilegio(client) {
     END
     $bloco$;
   `);
-  await client.query('GRANT USAGE ON SCHEMA public, auth TO anon, authenticated');
-  await client.query('GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated');
+  await client.query("GRANT USAGE ON SCHEMA public, auth TO anon, authenticated");
+  await client.query("GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated");
 }
 
 /**
@@ -188,7 +189,9 @@ async function criarProdutoDeProva(client, sufixo) {
         WHERE role = 'company_owner' LIMIT 1
      ), false)`,
   );
-  await client.query(`UPDATE public.products SET moderation_status = 'approved' WHERE id = $1`, [id]);
+  await client.query(`UPDATE public.products SET moderation_status = 'approved' WHERE id = $1`, [
+    id,
+  ]);
   await client.query("SELECT set_config('request.jwt.claim.sub', '', false)");
   await client.query(`
     DELETE FROM public.user_roles
@@ -336,7 +339,8 @@ async function ensaio(url, { rotulo, esperaDefiner }) {
     const papeis = await privilegiosDeExecucao(client);
     const doSite = papeis.filter((p) => p === "anon" || p === "authenticated");
     conferir(
-      JSON.stringify(doSite) === JSON.stringify(["anon", "authenticated"]) && !papeis.includes("PUBLIC"),
+      JSON.stringify(doSite) === JSON.stringify(["anon", "authenticated"]) &&
+        !papeis.includes("PUBLIC"),
       "EXECUTE concedido só a anon e authenticated (PUBLIC revogado)",
       `papéis: ${papeis.join(", ")}`,
     );
@@ -345,7 +349,10 @@ async function ensaio(url, { rotulo, esperaDefiner }) {
   }
 }
 
-await ensaio(INVOKER_URL, { rotulo: "ANTES (20261225150000, como em produção)", esperaDefiner: false });
+await ensaio(INVOKER_URL, {
+  rotulo: "ANTES (20261225150000, como em produção)",
+  esperaDefiner: false,
+});
 await ensaio(DEFINER_URL, { rotulo: "DEPOIS (com 20261226234500)", esperaDefiner: true });
 
 console.log(`\n${falhas === 0 ? "OK" : "FALHOU"}: ${falhas} verificação(ões) fora do esperado.`);
