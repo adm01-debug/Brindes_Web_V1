@@ -1256,3 +1256,59 @@ o código publicado, não contra a branch**. Toda correção desta rodada ganhou
 cada uma provada nos dois sentidos — sem a correção ela falha, com a correção passa. Uma delas lê o
 `src/` e compara com a última definição do CHECK nas migrations, para que a próxima divergência
 entre banco e tela apareça no commit em que nasce.
+
+## Décima rodada — as refs de resgate, e a retenção que já existia
+
+Três pendências de sessões anteriores foram fechadas em 26/12. Duas delas não
+precisavam de código: o trabalho já estava feito, só não estava escrito em lugar
+nenhum.
+
+### 1. As 206 refs de resgate — zero trabalho perdido
+
+As refs de resgate (`refs/autosave/*`, `refs/autosave-conferido/*`,
+`refs/autosave-bloqueado/*`, `refs/prhead/*`) prendem cópia do trabalho de outros
+agentes e **vivem só no clone de cada máquina**. Nenhum workflow as vê.
+
+A conferência vinha sendo feita à mão. Medido neste clone: **206 refs, 275
+arquivos adicionados**, dos quais **4 não têm o mesmo caminho na `main`** — e os
+4 são falso positivo, porque o conteúdo foi reconciliado sob outro nome:
+
+- `20261202150000_storage_rls_por_objeto.sql` → `20261206120000_` (idêntico:
+  `storage_object_is_public` aparece 5×)
+- `20261202160000_featured_until_ordenacao.sql` → `20261206120100_`
+- `20261202170000_quote_cart_customer_notes.sql` →
+  `20261218110000_resgata_limite_customer_notes.sql`
+- `src/lib/supabase-env.ts` + `.test.ts` →
+  `src/integrations/supabase/env.server.ts`
+
+As três migrations foram reconciliadas em
+`20261206120300_reconcilia_150000_160000.sql`, um dia depois de serem aplicadas
+direto em produção sem estarem no repo. Confirmação de que o schema está íntegro:
+**166 migrations no repositório, 166 registradas em produção, casamento 1:1**, e
+nenhuma órfã de cada lado.
+
+**A lição:** comparar por **nome de arquivo** dá falso positivo em todo caso em
+que o arquivo foi renomeado. Comparar por **conteúdo** (o hash do blob existe na
+`main` em algum caminho?) resolve. É o que o `scripts/vigia-refs.mjs` faz agora,
+sem intervenção humana.
+
+### 2. A retenção do `security_events` não precisava ser criada
+
+A pendência dizia "o `security_events` acumula sem fim; definir retenção". Não era
+o caso: `public.security_events_purge(_older_than_days int DEFAULT 180)` existe
+desde julho (`20260716194104_...sql:181`), com `REVOKE` de
+`PUBLIC`/`anon`/`authenticated` e `GRANT` só para `service_role`, e o job
+`security_events_purge_job` roda aos domingos 04:00 apagando o que passou de 180
+dias.
+
+O que fazia parecer que nada era expurgado era o **volume falso**: dos 3.115
+eventos existentes, **2.963 são `cron_failed` gerados por um bug** do
+`cron_problems()` — ele classificava como falha o job que estava *rodando* no
+instante da varredura. Corrigido em `20261226230000_`; a limpeza do histórico
+está em `20261226233000_`. O crescimento de 27/08 a 26/12 foi de **1,2 MB**, com
+99% de ruído.
+
+Decisão registrada: **não criar retenção nova**. A de 180 dias já expressa
+"guardar tudo, sempre auditável", tem janela maior que a de qualquer outra tabela
+operacional e está desligada junto com os demais expurgos pela
+`20261226210000_pausa_rotinas_de_expurgo.sql`. Criar outra seria duplicata.
