@@ -139,6 +139,12 @@ function OrcamentoPage() {
         },
       });
     } catch (err) {
+      // 42501 nesta tela quer dizer que o pedido não foi gravado. A frase geral de
+      // `pgErrorMessage` ("Acesso negado…") não conta isso a quem está sem login.
+      if ((err as { code?: string } | null)?.code === "42501") {
+        toast.error("Não foi possível registrar seu pedido. Nenhum vendedor foi avisado.");
+        return;
+      }
       toast.error(pgErrorMessage(err) ?? "Não foi possível enviar. Tente novamente em instantes.");
     } finally {
       setSubmitting(false);
