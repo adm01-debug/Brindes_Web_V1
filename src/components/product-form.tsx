@@ -156,6 +156,11 @@ export function ProductForm({
   const [variantDrafts, setVariantDrafts] = useState<ProductVariantDraft[]>([]);
   const [dateIds, setDateIds] = useState<string[]>([]);
   const [initialLoaded, setInitialLoaded] = useState(!productId);
+  // Uma leitura que falha não pode virar "campo vazio e salvo por cima": o
+  // formulário abria sem as faixas (ou facetas, ou variações) e o salvamento
+  // apagava o que existia no banco. Com a marca ligada, o salvamento fica
+  // bloqueado até a leitura funcionar.
+  const [cargaFalhou, setCargaFalhou] = useState<string | null>(null);
 
   const {
     register,
@@ -173,6 +178,7 @@ export function ProductForm({
 
   useEffect(() => {
     if (!productId) return;
+    setCargaFalhou(null);
     (async () => {
       const [imagesRes, tiersRes, facetsRes, variantsRes, datesRes] = await Promise.all([
         supabase
@@ -193,35 +199,63 @@ export function ProductForm({
           .order("sort_order"),
         supabase.from("product_commemorative_dates").select("date_id").eq("product_id", productId),
       ]);
-      const rows = imagesRes.data ?? [];
-      const withUrls = await Promise.all(
-        rows.map(async (r) => ({
-          id: r.id,
-          path: r.url,
-          previewUrl: await getSignedUrlCached("product-images", r.url),
-          sort_order: r.sort_order,
-        })),
-      );
-      setImages(withUrls);
-      setTierDrafts(
-        (tiersRes.data ?? []).map((t) => ({
-          key: t.id,
-          min_qty: String(t.min_qty),
-          max_qty: t.max_qty == null ? "" : String(t.max_qty),
-          unit_price: String(t.unit_price),
-        })),
-      );
-      setFacetIds((facetsRes.data ?? []).map((f) => f.term_id));
-      setVariantDrafts(
-        (variantsRes.data ?? []).map((v) => ({
-          key: v.id,
-          id: v.id,
-          name: v.name,
-          price_adjustment: v.price_adjustment == null ? "" : String(v.price_adjustment),
-        })),
-      );
-      setDateIds((datesRes.data ?? []).map((d) => d.date_id));
-      setInitialLoaded(true);
+      // Toda leitura aqui precisa de `data`; `error` era descartado e a tela
+      // seguia com `?? []`, como se o produto não tivesse foto, preço nem
+      // faceta. É o caminho que apagava dado existente no salvamento.
+      const falhasDeLeitura: [string, { message: string } | null][] = [
+        ["fotos", imagesRes.error],
+        ["faixas de preço", tiersRes.error],
+        ["facetas", facetsRes.error],
+        ["variações", variantsRes.error],
+        ["datas comemorativas", datesRes.error],
+      ];
+      const primeiraFalha = falhasDeLeitura.find(([, err]) => err);
+      if (primeiraFalha) {
+        setCargaFalhou(
+          pgErrorMessage(
+            primeiraFalha[1],
+            `Não foi possível carregar as ${primeiraFalha[0]} deste produto.`,
+          ),
+        );
+        // Segue para marcar `initialLoaded` e mostrar o aviso em vez de um
+        // esqueleto para sempre — mas o formulário não deixa salvar.
+      }
+      try {
+        const rows = imagesRes.data ?? [];
+        const withUrls = await Promise.all(
+          rows.map(async (r) => ({
+            id: r.id,
+            path: r.url,
+            previewUrl: await getSignedUrlCached("product-images", r.url),
+            sort_order: r.sort_order,
+          })),
+        );
+        setImages(withUrls);
+        setTierDrafts(
+          (tiersRes.data ?? []).map((t) => ({
+            key: t.id,
+            min_qty: String(t.min_qty),
+            max_qty: t.max_qty == null ? "" : String(t.max_qty),
+            unit_price: String(t.unit_price),
+          })),
+        );
+        setFacetIds((facetsRes.data ?? []).map((f) => f.term_id));
+        setVariantDrafts(
+          (variantsRes.data ?? []).map((v) => ({
+            key: v.id,
+            id: v.id,
+            name: v.name,
+            price_adjustment: v.price_adjustment == null ? "" : String(v.price_adjustment),
+          })),
+        );
+        setDateIds((datesRes.data ?? []).map((d) => d.date_id));
+      } catch (err) {
+        setCargaFalhou(pgErrorMessage(err, "Não foi possível montar os dados deste produto."));
+      } finally {
+        // Sem o `finally`, uma foto que falha em assinar a URL deixava a tela
+        // em esqueleto para sempre, sem erro e sem saída.
+        setInitialLoaded(true);
+      }
     })();
   }, [productId]);
 
@@ -281,6 +315,14 @@ export function ProductForm({
   };
 
   const onSubmit = handleSubmit(async (values) => {
+    // Sem a leitura completa do produto, salvar apagaria faixas, variações,
+    // facetas e datas que não estão na tela. Melhor recusar e pedir recarga.
+    if (cargaFalhou) {
+      toast.error("Não é possível salvar: o produto não carregou por completo.", {
+        description: "Recarregue a página. Salvar agora apagaria os dados que não apareceram.",
+      });
+      return;
+    }
     clearErrors();
     const priceRaw = values.price.replace(",", ".").trim();
     const priceNum = values.price_on_request || !priceRaw ? null : Number(priceRaw);
@@ -510,6 +552,26 @@ export function ProductForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-6" noValidate>
+      {cargaFalhou && (
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm"
+        >
+          <p className="font-medium">O produto não carregou por completo.</p>
+          <p className="mt-1 text-muted-foreground">
+            {cargaFalhou} O salvamento está bloqueado para não apagar o que não apareceu aqui.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-2"
+            onClick={() => window.location.reload()}
+          >
+            Recarregar a página
+          </Button>
+        </div>
+      )}
       {/* Images */}
       <Card>
         <CardHeader>
@@ -837,7 +899,7 @@ export function ProductForm({
         >
           Cancelar
         </Button>
-        <Button type="submit" size="lg" disabled={isSubmitting}>
+        <Button type="submit" size="lg" disabled={isSubmitting || Boolean(cargaFalhou)}>
           {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {productId ? "Salvar alterações" : "Criar produto"}
         </Button>
