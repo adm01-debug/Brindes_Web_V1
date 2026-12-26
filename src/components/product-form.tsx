@@ -220,35 +220,42 @@ export function ProductForm({
         // Segue para marcar `initialLoaded` e mostrar o aviso em vez de um
         // esqueleto para sempre — mas o formulário não deixa salvar.
       }
-      const rows = imagesRes.data ?? [];
-      const withUrls = await Promise.all(
-        rows.map(async (r) => ({
-          id: r.id,
-          path: r.url,
-          previewUrl: await getSignedUrlCached("product-images", r.url),
-          sort_order: r.sort_order,
-        })),
-      );
-      setImages(withUrls);
-      setTierDrafts(
-        (tiersRes.data ?? []).map((t) => ({
-          key: t.id,
-          min_qty: String(t.min_qty),
-          max_qty: t.max_qty == null ? "" : String(t.max_qty),
-          unit_price: String(t.unit_price),
-        })),
-      );
-      setFacetIds((facetsRes.data ?? []).map((f) => f.term_id));
-      setVariantDrafts(
-        (variantsRes.data ?? []).map((v) => ({
-          key: v.id,
-          id: v.id,
-          name: v.name,
-          price_adjustment: v.price_adjustment == null ? "" : String(v.price_adjustment),
-        })),
-      );
-      setDateIds((datesRes.data ?? []).map((d) => d.date_id));
-      setInitialLoaded(true);
+      try {
+        const rows = imagesRes.data ?? [];
+        const withUrls = await Promise.all(
+          rows.map(async (r) => ({
+            id: r.id,
+            path: r.url,
+            previewUrl: await getSignedUrlCached("product-images", r.url),
+            sort_order: r.sort_order,
+          })),
+        );
+        setImages(withUrls);
+        setTierDrafts(
+          (tiersRes.data ?? []).map((t) => ({
+            key: t.id,
+            min_qty: String(t.min_qty),
+            max_qty: t.max_qty == null ? "" : String(t.max_qty),
+            unit_price: String(t.unit_price),
+          })),
+        );
+        setFacetIds((facetsRes.data ?? []).map((f) => f.term_id));
+        setVariantDrafts(
+          (variantsRes.data ?? []).map((v) => ({
+            key: v.id,
+            id: v.id,
+            name: v.name,
+            price_adjustment: v.price_adjustment == null ? "" : String(v.price_adjustment),
+          })),
+        );
+        setDateIds((datesRes.data ?? []).map((d) => d.date_id));
+      } catch (err) {
+        setCargaFalhou(pgErrorMessage(err, "Não foi possível montar os dados deste produto."));
+      } finally {
+        // Sem o `finally`, uma foto que falha em assinar a URL deixava a tela
+        // em esqueleto para sempre, sem erro e sem saída.
+        setInitialLoaded(true);
+      }
     })();
   }, [productId]);
 
