@@ -426,7 +426,15 @@ export function ProductForm({
 
       // Substituição atômica do ponto de vista do usuário: apaga as faixas
       // antigas e reinsere as atuais em uma única ida ao banco.
-      await supabase.from("product_price_tiers").delete().eq("product_id", finalProductId!);
+      const { error: tierDelErr } = await supabase
+        .from("product_price_tiers")
+        .delete()
+        .eq("product_id", finalProductId!);
+
+      // `supabase-js` nao lanca: sem checar, um delete negado por RLS ou por
+      // rede deixava as linhas antigas e o insert seguinte falhava no UNIQUE,
+      // escondendo a causa. O erro real sobe aqui.
+      if (tierDelErr) throw tierDelErr;
       if (tiers.length > 0) {
         const { error: tierErr } = await supabase
           .from("product_price_tiers")
@@ -437,7 +445,14 @@ export function ProductForm({
       // Variações: substituição do estado final, como nas faixas. A UNIQUE por
       // (product_id, lower(name)) torna o delete-then-insert mais simples e
       // previsível que tentar casar linha por linha.
-      await supabase.from("product_variants").delete().eq("product_id", finalProductId!);
+      const { error: varDelErr } = await supabase
+        .from("product_variants")
+        .delete()
+        .eq("product_id", finalProductId!);
+      // `supabase-js` nao lanca: sem checar, um delete negado por RLS ou por
+      // rede deixava as linhas antigas e o insert seguinte falhava no UNIQUE,
+      // escondendo a causa. O erro real sobe aqui.
+      if (varDelErr) throw varDelErr;
       if (variants.length > 0) {
         const { error: varErr } = await supabase.from("product_variants").insert(
           variants.map((v) => ({
@@ -451,7 +466,14 @@ export function ProductForm({
       }
 
       // Datas comemorativas marcadas para este produto.
-      await supabase.from("product_commemorative_dates").delete().eq("product_id", finalProductId!);
+      const { error: dateDelErr } = await supabase
+        .from("product_commemorative_dates")
+        .delete()
+        .eq("product_id", finalProductId!);
+      // `supabase-js` nao lanca: sem checar, um delete negado por RLS ou por
+      // rede deixava as linhas antigas e o insert seguinte falhava no UNIQUE,
+      // escondendo a causa. O erro real sobe aqui.
+      if (dateDelErr) throw dateDelErr;
       if (dates.length > 0) {
         const { error: dateErr } = await supabase
           .from("product_commemorative_dates")
@@ -460,7 +482,14 @@ export function ProductForm({
       }
 
       // Mesma estratégia para as facetas: estado final substitui o anterior.
-      await supabase.from("product_facets").delete().eq("product_id", finalProductId!);
+      const { error: facetDelErr } = await supabase
+        .from("product_facets")
+        .delete()
+        .eq("product_id", finalProductId!);
+      // `supabase-js` nao lanca: sem checar, um delete negado por RLS ou por
+      // rede deixava as linhas antigas e o insert seguinte falhava no UNIQUE,
+      // escondendo a causa. O erro real sobe aqui.
+      if (facetDelErr) throw facetDelErr;
       if (facets.length > 0) {
         const { error: facetErr } = await supabase
           .from("product_facets")
