@@ -16,7 +16,9 @@ deste repositorio.
 
 ## Commits
 
-Mensagem no formato `tipo(escopo): assunto`, em PT-BR. Ative a guarda uma vez:
+Mensagem no formato `tipo(escopo): assunto`, em PT-BR. A guarda é ativada
+sozinha pelo `npm install` (script `prepare`, que aponta `core.hooksPath` para
+`.githooks`). Para ativar sem reinstalar:
 
 ```bash
 git config core.hooksPath .githooks
