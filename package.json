@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",
+    "prepare": "git config core.hooksPath .githooks || true",
     "check:lockfile": "node scripts/check-lockfile.mjs",
     "preinstall": "node scripts/check-lockfile.mjs --aviso"
   },
