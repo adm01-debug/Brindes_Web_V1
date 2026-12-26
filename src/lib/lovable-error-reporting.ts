@@ -20,7 +20,14 @@ declare global {
 
 export function reportLovableError(error: unknown, context: Record<string, unknown> = {}) {
   if (typeof window === "undefined") return;
-  window.__lovableEvents?.captureException?.(
+  // `__lovableEvents` so existe dentro do editor Lovable. Em producao a funcao
+  // era um no-op: falha de sincronizacao do carrinho (6 pontos) sumia sem
+  // deixar rastro. O console e o unico coletor que existe fora do Lovable.
+  if (!window.__lovableEvents?.captureException) {
+    console.error("[erro nao reportado]", error, { route: window.location.pathname, ...context });
+    return;
+  }
+  window.__lovableEvents.captureException(
     error,
     {
       source: "react_error_boundary",
