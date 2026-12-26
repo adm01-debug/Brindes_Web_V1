@@ -981,9 +981,12 @@ Mensagens: `.order("created_at", { ascending: false }).limit(200)`, inverter na 
 - Não há pre-commit, template de PR nem revisão.
 > **Situação em 26/12:** QUAL-01 a QUAL-07 corrigidos, cada um com teste que
 > falha sem a correção e passa com ela: #148 (02), #149 (01), #150 (03 e 04),
-> #151 (05), #152 (06). A #153 (07) mexe em `.github/` e espera o dono. Os
-> dois pontos de *embeddings* do QUAL-05 seguem abertos: dependem da busca
-> semântica, que espera a migration pendente em produção.
+> #151 (05), #152 (06), #155 (05, o último ponto de *embeddings*). A #153 (07)
+> mexe em `.github/` e espera o dono. O banco de produção foi conferido por
+> leitura: as migrations `20261225150000`, `20261225160000`, `20261225180000` e
+> `20261226210000` estão aplicadas, e o NEG-03 (índices apontando para a cópia
+> privada de `extract_storage_path`) está fechado — `anon` e `authenticated`
+> não executam mais a versão pública.
 
 
 #### Achados
@@ -993,7 +996,7 @@ Mensagens: `.order("created_at", { ascending: false }).limit(200)`, inverter na 
 | QUAL-02 | resolvido (#148) | ALTA | **O comprador não consegue digitar espaço na observação do item.** O campo é controlado por `customer_notes` (`quote-cart-drawer.tsx:100-101`) e `updateNotes` grava `notes.trim()` a cada tecla (`use-quote-cart.ts:300`). O espaço no fim é removido antes da próxima letra: "gravação a laser" vira "gravaçãoalaser". No código desde 04/12 (`git blame`). Conclusão por leitura; não executado em navegador. | Instrução de gravação chega ilegível ao fornecedor. |
 | QUAL-03 | resolvido (#150) | MÉDIA | `painel.admin.index.tsx:79-80`: `countOf` devolve `(await build()).count ?? 0` e descarta `error`, em 15 indicadores. O comentário em `:240-242` afirma que "falha de consulta não pode virar KPI zerado". O mesmo ocorre em `painel.index.tsx:52` (3 contadores do vendedor) e nos contadores de não lidos (`painel.tsx:73, 90, 184`). | Com o banco fora do ar, o painel diz "0 empresas pendentes". |
 | QUAL-04 | resolvido (#150) | MÉDIA | Indicador errado: o cartão "Visualizações (30 dias)" (`painel.admin.index.tsx:345`) usa `since`, que é **7 dias** (`:74`, uso em `:145`). O gráfico logo abaixo usa 30 (`:155`). | Admin lê audiência cerca de 4 vezes menor e vê número diferente do gráfico. |
-| QUAL-05 | resolvido (#151), menos 2 de embeddings | BAIXA | Outros erros engolidos: `deleteFile` ignora falha do storage (`portal.ts:95-98`); marcar mensagem como lida sem checar erro (`painel.mensagens.$id.tsx:231-239`); opções de faceta viram lista vazia guardada por 5 min (`facets-picker.tsx:96-99`); `is-admin` com erro vira `false` e expulsa o admin (`use-is-admin.ts:16`); leitura de embeddings existentes (`vector-search.functions.ts:145`, `embeddings.ts:89`). | Falha passageira aparece como "não tem permissão" ou "não há opções". |
+| QUAL-05 | resolvido (#151 e #155) | BAIXA | Outros erros engolidos: `deleteFile` ignora falha do storage (`portal.ts:95-98`); marcar mensagem como lida sem checar erro (`painel.mensagens.$id.tsx:231-239`); opções de faceta viram lista vazia guardada por 5 min (`facets-picker.tsx:96-99`); `is-admin` com erro vira `false` e expulsa o admin (`use-is-admin.ts:16`); leitura de embeddings existentes (`vector-search.functions.ts:145`, corrigida na #155 — sem ela o mapa ficava vazio e todo produto era reindexado sem sinal). | Falha passageira aparece como "não tem permissão" ou "não há opções". |
 | QUAL-06 | resolvido (#152) | BAIXA | Falha ao sincronizar o carrinho só vai para `reportLovableError`, que depende de `window.__lovableEvents` (`lovable-error-reporting.ts:23`): fora do editor Lovable não faz nada. Vale para os 6 pontos de `use-quote-cart.ts`. | Carrinho não sincroniza entre aparelhos e ninguém fica sabendo. |
 | QUAL-07 | corrigido (#153), espera o dono | BAIXA | Sem pre-commit, template de PR, CODEOWNERS ou CONTRIBUTING (`ls .github` = só `workflows`). Mensagens semânticas em 125 dos últimos 200 commits. | Qualidade depende só da CI e de quem escreveu. |
 
