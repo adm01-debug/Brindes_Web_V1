@@ -70,13 +70,15 @@ function PainelLayout() {
     queryKey: ["leads-unread-count", companyId],
     enabled: !!companyId,
     queryFn: async () => {
-      const { count } = await supabase
+      const { count, error } = await supabase
         .from("leads")
         .select("id", { count: "exact", head: true })
         // Mesmo motivo do escopo em /painel/leads: sem o filtro, o admin via no
         // menu o total de leads não lidos de TODAS as empresas.
         .eq("company_id", companyId!)
         .is("read_at", null);
+      // Falha de consulta virava badge "0" e escondia lead/mensagem sem ler.
+      if (error) throw new Error(error.message);
       return count ?? 0;
     },
     refetchInterval: 60_000,
@@ -87,11 +89,13 @@ function PainelLayout() {
     enabled: !!me,
     queryFn: async () => {
       if (!me) return 0;
-      const { count } = await supabase
+      const { count, error } = await supabase
         .from("messages")
         .select("id", { count: "exact", head: true })
         .neq("sender_id", me)
         .is("read_at", null);
+      // Falha de consulta virava badge "0" e escondia lead/mensagem sem ler.
+      if (error) throw new Error(error.message);
       return count ?? 0;
     },
     refetchInterval: 60_000,
@@ -181,11 +185,13 @@ function PainelLayout() {
     queryKey: ["questions-pending-count", companyId],
     enabled: !!companyId,
     queryFn: async () => {
-      const { count } = await supabase
+      const { count, error } = await supabase
         .from("product_questions")
         .select("id", { count: "exact", head: true })
         .eq("company_id", companyId!)
         .eq("status", "pending");
+      // Falha de consulta virava badge "0" e escondia lead/mensagem sem ler.
+      if (error) throw new Error(error.message);
       return count ?? 0;
     },
     refetchInterval: 60_000,

@@ -49,27 +49,35 @@ function DashboardPage() {
       // A RPC `get_company_daily_series` devolve a série já agregada (e com os
       // dias sem movimento preenchidos com zero), e os contadores de produto e
       // de leads novos continuam como `count` exato, que é barato.
-      const [{ count: totalProducts }, { count: activeProducts }, { count: newLeads }, serieRes] =
-        await Promise.all([
-          supabase
-            .from("products")
-            .select("id", { count: "exact", head: true })
-            .eq("company_id", company!.id)
-            .is("deleted_at", null),
-          supabase
-            .from("products")
-            .select("id", { count: "exact", head: true })
-            .eq("company_id", company!.id)
-            .eq("is_active", true)
-            .is("deleted_at", null),
-          supabase
-            .from("leads")
-            .select("id", { count: "exact", head: true })
-            .eq("company_id", company!.id)
-            .eq("status", "new"),
-          supabase.rpc("get_company_daily_series", { _company_id: company!.id, _days: 30 }),
-        ]);
+      const [
+        { count: totalProducts, error: produtosErro },
+        { count: activeProducts, error: ativosErro },
+        { count: newLeads, error: leadsErro },
+        serieRes,
+      ] = await Promise.all([
+        supabase
+          .from("products")
+          .select("id", { count: "exact", head: true })
+          .eq("company_id", company!.id)
+          .is("deleted_at", null),
+        supabase
+          .from("products")
+          .select("id", { count: "exact", head: true })
+          .eq("company_id", company!.id)
+          .eq("is_active", true)
+          .is("deleted_at", null),
+        supabase
+          .from("leads")
+          .select("id", { count: "exact", head: true })
+          .eq("company_id", company!.id)
+          .eq("status", "new"),
+        supabase.rpc("get_company_daily_series", { _company_id: company!.id, _days: 30 }),
+      ]);
 
+      // `count ?? 0` mostrava "0 produtos" quando a consulta falhava, sem
+      // distincao de empresa vazia. O erro agora sobe.
+      const falha = produtosErro ?? ativosErro ?? leadsErro;
+      if (falha) throw new Error(falha.message);
       if (serieRes.error) throw serieRes.error;
       const serie = serieRes.data ?? [];
 
