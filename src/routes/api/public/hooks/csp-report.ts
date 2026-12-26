@@ -153,15 +153,31 @@ export const Route = createFileRoute("/api/public/hooks/csp-report")({
               },
               { retries: 1, timeoutMs: 3_000, totalBudgetMs: 6_000, label: "csp-report.insert" },
             );
-          } catch {
-            // Fallback silencioso: sem service role, tenta client publishable.
+          } catch (adminError) {
+            // Sem service role, tenta o client publishable. O `anon` não tem
+            // GRANT de INSERT em `security_events` (de propósito), então o
+            // insert volta com erro em vez de lançar — por isso o `error` tem
+            // que ser checado, senão a telemetria some sem ninguém saber.
+            let gravou = false;
             try {
               const supabase = createClient(serverSupabaseUrl()!, serverSupabaseKey()!, {
                 auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
               });
-              await supabase.from("security_events").insert(rows);
+              const { error } = await supabase.from("security_events").insert(rows);
+              gravou = !error;
             } catch {
-              /* best-effort */
+              gravou = false;
+            }
+            if (!gravou) {
+              console.error(
+                "[csp-report] não gravou em security_events — relatório perdido",
+                {
+                  motivo: adminError instanceof Error ? adminError.message : String(adminError),
+                  reports: reports.length,
+                  directive: reports[0]?.directive ?? null,
+                  document_uri: reports[0]?.document_uri ?? null,
+                },
+              );
             }
           }
 
