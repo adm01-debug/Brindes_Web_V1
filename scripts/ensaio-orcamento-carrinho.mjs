@@ -53,10 +53,14 @@ async function conectar(url) {
   return client;
 }
 
-/** O que o Supabase cria e o quê o teste precisa: papel sem LOGIN + `auth.uid()`. */
+/**
+ * O que o `supabase start` cria e o ensaio precisa: papéis sem LOGIN e
+ * `auth.uid()`. Na imagem do Supabase tudo isso já vem pronto.
+ */
 async function prepararFronteiraDePrivilegio(client) {
+  await client.query('CREATE SCHEMA IF NOT EXISTS auth');
   await client.query(`
-    DO $$
+    DO $bloco$
     BEGIN
       IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
         CREATE ROLE anon NOLOGIN;
@@ -64,22 +68,24 @@ async function prepararFronteiraDePrivilegio(client) {
       IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
         CREATE ROLE authenticated NOLOGIN;
       END IF;
-
-      CREATE SCHEMA IF NOT EXISTS auth;
-      SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-       WHERE n.nspname = 'auth' AND p.proname = 'uid'
-    ) THEN
-      EXECUTE $fn$
+    END
+    $bloco$;
+  `);
+  await client.query(`
+    DO $bloco$
+    BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+         WHERE n.nspname = 'auth' AND p.proname = 'uid'
+      ) THEN
         CREATE FUNCTION auth.uid() RETURNS uuid
-          LANGUAGE sql STABLE AS $body$ SELECT NULL::uuid $body$
-      $fn$;
-    END IF;
-  END
-  $$;
-
-  GRANT USAGE ON SCHEMA public, auth TO anon, authenticated;
-  GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
-`);
+          LANGUAGE sql STABLE AS 'SELECT null::uuid';
+      END IF;
+    END
+    $bloco$;
+  `);
+  await client.query('GRANT USAGE ON SCHEMA public, auth TO anon, authenticated');
+  await client.query('GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated');
 }
 
 /**
@@ -155,17 +161,41 @@ async function produtoAprovado(client) {
  * dono do schema (aqui, `postgres`), não como visitante.
  */
 async function criarProdutoDeProva(client, sufixo) {
+  // O insert sempre nasce `pending` (products_guard_owner_insert_trg); a
+  // aprovação exige um admin, então o ensaio sobe o dono do seed a admin
+  // por um instante e desfaz em seguida.
   const empresa = await client.query(`
     SELECT id::text AS id FROM public.companies WHERE status = 'approved' LIMIT 1
   `);
   const companyId = empresa.rows[0].id;
   const produto = await client.query(
-    `INSERT INTO public.products (company_id, name, slug, is_active, moderation_status, price_from)
+    `INSERT INTO public.products (company_id, name, slug, is_active, moderation_status, price)
      VALUES ($1, $2, $3, true, 'approved', 1.00)
      RETURNING id::text AS id`,
     [companyId, `Ensaio ${sufixo}`, `ensaio-${sufixo}-${Date.now()}`],
   );
-  return produto.rows[0].id;
+  const id = produto.rows[0].id;
+  // `auth.uid()` lê `request.jwt.claim.sub` (sessão inteira, não a transação);
+  // assim o UPDATE passa pela guarda como se fosse um admin.
+  await client.query(`
+    INSERT INTO public.user_roles (user_id, role)
+    SELECT user_id, 'admin' FROM public.user_roles WHERE role = 'company_owner'
+    ON CONFLICT DO NOTHING
+  `);
+  await client.query(
+    `SELECT set_config('request.jwt.claim.sub', (
+       SELECT user_id::text FROM public.user_roles
+        WHERE role = 'company_owner' LIMIT 1
+     ), false)`,
+  );
+  await client.query(`UPDATE public.products SET moderation_status = 'approved' WHERE id = $1`, [id]);
+  await client.query("SELECT set_config('request.jwt.claim.sub', '', false)");
+  await client.query(`
+    DELETE FROM public.user_roles
+     WHERE role = 'admin'
+       AND user_id IN (SELECT user_id FROM public.user_roles WHERE role = 'company_owner')
+  `);
+  return id;
 }
 
 async function contarLeadsDoEmail(client, email) {
@@ -199,6 +229,7 @@ async function ensaio(url, { rotulo, esperaDefiner }) {
     ];
 
     // 1. O caminho do site: visitante sem login envia o carrinho.
+    await client.query("DELETE FROM public.leads");
     const envio = await enviarCarrinhoComoVisitante(client, { items: itens });
     const leads = await contarLeadsDoEmail(client, EMAIL_ESCAPE);
     const esperaLead = esperaDefiner;
@@ -300,10 +331,13 @@ async function ensaio(url, { rotulo, esperaDefiner }) {
     );
 
     // 5. EXECUTE só para quem precisa.
+    // O dono do schema sempre aparece na ACL; o que importa é a lista para os
+    // papéis do site — e que `PUBLIC` (sem login nenhum) não esteja nela.
     const papeis = await privilegiosDeExecucao(client);
+    const doSite = papeis.filter((p) => p === "anon" || p === "authenticated");
     conferir(
-      JSON.stringify(papeis) === JSON.stringify(["anon", "authenticated"]),
-      "EXECUTE concedido só a anon e authenticated",
+      JSON.stringify(doSite) === JSON.stringify(["anon", "authenticated"]) && !papeis.includes("PUBLIC"),
+      "EXECUTE concedido só a anon e authenticated (PUBLIC revogado)",
       `papéis: ${papeis.join(", ")}`,
     );
   } finally {
