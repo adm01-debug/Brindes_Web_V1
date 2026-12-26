@@ -13,7 +13,10 @@ export function useIsAdmin() {
         _user_id: user!.id,
         _role: "admin",
       });
-      if (error) return false;
+      // Falha de consulta NAO e "nao e admin": devolver `false` aqui expulsava
+      // o admin para /painel com uma mensagem de permissao que era falsa.
+      // O erro sobe e a tela mostra a falha real (react-query tenta de novo).
+      if (error) throw new Error(error.message);
       return !!data;
     },
     staleTime: 60_000,
