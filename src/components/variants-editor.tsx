@@ -11,6 +11,7 @@ import {
   variantLabel,
   type ProductVariantDraft,
 } from "@/lib/product-variants";
+import { precoEntendidoBR } from "@/lib/preco";
 
 /**
  * Cadastro de variações do produto (cor, tamanho, acabamento...).
@@ -84,6 +85,17 @@ export function VariantsEditor({
                     onChange={(e) => update(d.key, { price_adjustment: e.target.value })}
                     aria-label={`Variação ${i + 1}: ajuste de preço em reais`}
                   />
+                  {d.price_adjustment.trim() !== "" && (
+                    <p
+                      className="text-xs text-muted-foreground"
+                      aria-live="polite"
+                      aria-label={`Variação ${i + 1}: valor que será salvo`}
+                    >
+                      {precoEntendidoBR(d.price_adjustment)
+                        ? `Vai salvar ${precoEntendidoBR(d.price_adjustment)}.`
+                        : "Não entendi este valor. Use, por exemplo, 1.500,50."}
+                    </p>
+                  )}
                 </div>
                 <Button
                   type="button"

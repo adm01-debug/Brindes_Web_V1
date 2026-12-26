@@ -16,6 +16,8 @@
  *   sort_order >= 0                          (product_variants_sort_nonneg)
  */
 
+import { parsePrecoBR } from "@/lib/preco";
+
 export type ProductVariant = {
   id?: string;
   name: string;
@@ -50,11 +52,10 @@ export function draftsToVariants(drafts: ProductVariantDraft[]): ProductVariant[
   return drafts
     .filter((d) => d.name.trim() !== "" || d.price_adjustment.trim() !== "")
     .map((d, i) => {
-      const bruto = d.price_adjustment.replace(",", ".").trim();
       return {
         ...(d.id ? { id: d.id } : {}),
         name: d.name.trim(),
-        price_adjustment: bruto === "" ? null : Number(bruto),
+        price_adjustment: d.price_adjustment.trim() === "" ? null : parsePrecoBR(d.price_adjustment),
         sort_order: i,
       };
     });

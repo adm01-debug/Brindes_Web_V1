@@ -1,0 +1,58 @@
+#!/bin/bash
+# Ensaio de `20261226235000_salvar_produto_com_faixas.sql` num banco DESCARTÁVEL.
+#
+# Prova duas coisas:
+#   1. a migration pode ser aplicada duas vezes, a volta existe e funciona, e a
+#      reaplicação depois da volta também passa;
+#   2. uma falha no meio da gravação (faixas sobrepostas recusadas pela trigger do
+#      banco) NÃO apaga as faixas que o produto já tinha — nem grava metade do
+#      produto. Com o caminho antigo (vários pedidos separados), o DELETE das
+#      faixas já tinha acontecido quando o INSERT falhava.
+#
+# Uso (na raiz do repositório):
+#   pg-descartavel subir --imagem postgres:17 --nome ensaio-salvar-produto --horas 1
+#   scripts/sql/ensaio-salvar-produto/rodar.sh
+#   pg-descartavel apagar ensaio-salvar-produto
+#
+# O schema `auth`, os papéis `anon`/`authenticated` e a tabela de empresas são
+# reproduzidos no mínimo (1-base.sql): num Postgres limpo quem os cria é o Supabase.
+# Nada aqui toca produção — o ensaio só lê arquivos deste repositório.
+set -euo pipefail
+
+NOME="${PGD_NOME:-ensaio-salvar-produto}"
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RAIZ="$(cd "$DIR/../../.." && pwd)"
+MIG_DIR="$RAIZ/supabase/migrations"
+MIG="20261226235000_salvar_produto_com_faixas.sql"
+VOLTA="20261226235001_volta_salvar_produto_com_faixas.sql"
+
+rodar_sql() { pg-descartavel psql "$NOME" -q -v ON_ERROR_STOP=1 -f - < "$1"; }
+funcoes() { pg-descartavel psql "$NOME" -tA -c "select count(*) from pg_proc where proname = 'save_product_with_tiers'"; }
+zerar() {
+  pg-descartavel psql "$NOME" -q -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" >/dev/null
+  pg-descartavel psql "$NOME" -q -c "DROP SCHEMA IF EXISTS auth CASCADE; DROP FUNCTION IF EXISTS public.has_role(uuid,text);" >/dev/null
+  rodar_sql "$DIR/1-base.sql"
+}
+
+exigir() { # exigir <esperado> <recebido> <texto>
+  if [ "$1" != "$2" ]; then
+    echo "FALHOU: $3 (esperado $1, veio $2)"
+    exit 1
+  fi
+  echo "ok: $3"
+}
+
+zerar
+for passo in "$MIG 1a" "$MIG 2a"; do
+  arquivo="${passo% *}"; rotulo="${passo#* }"
+  rodar_sql "$MIG_DIR/$arquivo"
+  exigir 1 "$(funcoes)" "aplicação $rotulo"
+done
+rodar_sql "$DIR/2-prova.sql"
+rodar_sql "$MIG_DIR/$VOLTA"
+exigir 0 "$(funcoes)" "volta remove a função"
+rodar_sql "$MIG_DIR/$MIG"
+exigir 1 "$(funcoes)" "reaplicação depois da volta"
+rodar_sql "$DIR/2-prova.sql"
+
+echo "ENSAIO OK: aplicada duas vezes, volta, reaplicação e prova de atomicidade"
