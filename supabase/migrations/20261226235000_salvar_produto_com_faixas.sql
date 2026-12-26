@@ -16,7 +16,8 @@
 -- Qualquer exceção desfaz TUDO: o produto volta ao estado anterior, com as
 -- faixas que já estavam lá.
 --
--- SECURITY INVOKER de propósito: a autorização é a mesma de hoje — o RLS das
+-- SECURITY INVOKER de propósito: a autorização é a mesma de hoje (dono da
+-- empresa, ou admin — como a RPC de reenvio para análise) — o RLS das
 -- cinco tabelas (policy do dono da empresa) e a trigger
 -- `products_guard_owner_update` continuam valendo para quem chama. Nada aqui
 -- amplia o que o vendedor já pode fazer.
@@ -58,7 +59,8 @@ BEGIN
     IF NOT FOUND THEN
       RAISE EXCEPTION 'Produto não encontrado' USING ERRCODE = 'P0002';
     END IF;
-    IF v_owner IS DISTINCT FROM auth.uid() THEN
+    IF v_owner IS DISTINCT FROM auth.uid()
+       AND NOT public.has_role(auth.uid(), 'admin') THEN
       RAISE EXCEPTION 'Produto não encontrado' USING ERRCODE = 'P0002';
     END IF;
 
