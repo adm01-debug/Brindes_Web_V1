@@ -103,9 +103,9 @@ com o pai, e dá resultado enganoso.
 Guardas automáticos de outros agentes prendem cópia do trabalho em refs que
 **existem só no clone de cada máquina** (`refs/autosave/...`,
 `refs/autosave-conferido/...`, `refs/autosave-bloqueado/...`,
-`refs/prhead/<numero-da-PR>`). Elas não sobem para o GitHub, então **nenhum
-workflow as enxerga** — o `vigia-branches.mjs` varre `refs/remotes/origin` e
-passa longe delas.
+`refs/prhead/<numero-da-PR>`). Elas não sobem para o GitHub, então **o CI não
+as enxerga** — o `vigia-branches.mjs` varre `refs/remotes/origin` e passa longe
+delas. Quem as confere é o hook local (abaixo), no único clone onde elas existem.
 
 Medido em 26/12/2026 neste clone: **206 refs, 275 arquivos adicionados**, e
 todo o conteúdo já estava na `main`. As 4 exceções aparentes também estavam:
