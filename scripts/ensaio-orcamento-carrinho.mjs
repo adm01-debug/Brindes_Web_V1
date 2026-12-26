@@ -64,14 +64,22 @@ async function prepararFronteiraDePrivilegio(client) {
       IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
         CREATE ROLE authenticated NOLOGIN;
       END IF;
-    END
-    $$;
-    CREATE SCHEMA IF NOT EXISTS auth;
-    CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
-      LANGUAGE sql STABLE AS $fn$ SELECT NULL::uuid $fn$;
-    GRANT USAGE ON SCHEMA public, auth TO anon, authenticated;
-    GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
-  `);
+
+      CREATE SCHEMA IF NOT EXISTS auth;
+      SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+       WHERE n.nspname = 'auth' AND p.proname = 'uid'
+    ) THEN
+      EXECUTE $fn$
+        CREATE FUNCTION auth.uid() RETURNS uuid
+          LANGUAGE sql STABLE AS $body$ SELECT NULL::uuid $body$
+      $fn$;
+    END IF;
+  END
+  $$;
+
+  GRANT USAGE ON SCHEMA public, auth TO anon, authenticated;
+  GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
+`);
 }
 
 /**
