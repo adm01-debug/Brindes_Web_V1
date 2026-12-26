@@ -2,7 +2,7 @@
 /**
  * Ensaio do orçamento pelo carrinho contra um Postgres DESCARTÁVEL.
  *
- * Prova o que a migration 20261226170000 corrige: um visitante sem login (`anon`)
+ * Prova o que a migration 20261226234500 corrige: um visitante sem login (`anon`)
  * envia o carrinho pela RPC `public.submit_quote_cart` e a linha CHEGA em
  * `public.leads`. Antes da correção, a função rodava como SECURITY INVOKER, o
  * `INSERT INTO public.leads` interno executava com o privilégio do visitante e o
@@ -15,7 +15,7 @@
  *   * DATABASE_URL_INVOKER — banco com as migrations até 20261225150000 (estado que
  *     está em produção: `prosecdef = false`) e SEM a correção.
  *   * DATABASE_URL_DEFINER — banco com as mesmas migrations mais a
- *     20261226170000_orcamento_volta_a_gravar_lead.sql.
+ *     20261226234500_orcamento_volta_a_gravar_lead.sql.
  *
  * O schema de `auth` e os papéis `anon`/`authenticated` não existem num Postgres
  * limpo: quem os cria é o Supabase. O ensaio os reproduz no mínimo necessário
@@ -346,7 +346,7 @@ async function ensaio(url, { rotulo, esperaDefiner }) {
 }
 
 await ensaio(INVOKER_URL, { rotulo: "ANTES (20261225150000, como em produção)", esperaDefiner: false });
-await ensaio(DEFINER_URL, { rotulo: "DEPOIS (com 20261226170000)", esperaDefiner: true });
+await ensaio(DEFINER_URL, { rotulo: "DEPOIS (com 20261226234500)", esperaDefiner: true });
 
 console.log(`\n${falhas === 0 ? "OK" : "FALHOU"}: ${falhas} verificação(ões) fora do esperado.`);
 process.exit(falhas === 0 ? 0 : 1);
