@@ -236,7 +236,15 @@ function MessageThreadPage() {
       .from("messages")
       .update({ read_at: new Date().toISOString() })
       .in("id", unread)
-      .then(() => qc.invalidateQueries({ queryKey: ["messages", id] }));
+      .then(({ error }) => {
+        // Antes o erro era descartado: a conversa ficava marcada como lida
+        // so na tela e o badge de nao lidas nunca zerava, sem explicacao.
+        if (error) {
+          console.error(`Nao foi possivel marcar como lidas: ${error.message}`);
+          return;
+        }
+        qc.invalidateQueries({ queryKey: ["messages", id] });
+      });
   }, [me, messages, id, qc]);
 
   // Indicador "digitando…" via Realtime broadcast
