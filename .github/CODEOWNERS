@@ -1,0 +1,9 @@
+# Dono do repositorio. Toda alteracao pede revisao do dono quando envolve as
+# areas que a regra 8 do ~/REGRAS-DOS-AGENTES.md reserva a ele.
+* @adm01-debug
+
+# Banco de producao: migration so passa pelo caminho definido em docs/OPERACAO.md.
+/supabase/migrations/ @adm01-debug
+
+# CI, deploy e infra: PR fica aberta.
+/.github/ @adm01-debug
