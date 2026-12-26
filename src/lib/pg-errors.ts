@@ -16,8 +16,10 @@ export function pgErrorMessage(
     if (/limite/i.test(msg)) return msg;
     return "Requisição inválida. Verifique os dados enviados.";
   }
-  // Acesso negado
-  if (code === "42501") return "Acesso negado. Você não tem permissão para esta ação.";
+  // Acesso negado. Na RPC do carrinho isto significa "o pedido não foi
+  // gravado": prometer "tente novamente" esconde do visitante que o vendedor
+  // nunca vai receber o orçamento.
+  if (code === "42501") return "Não foi possível registrar seu pedido. Nenhum vendedor foi avisado.";
   // Violação de unicidade
   if (code === "23505") return "Já existe um registro com esses dados.";
   // Violação de FK

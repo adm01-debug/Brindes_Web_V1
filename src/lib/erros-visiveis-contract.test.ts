@@ -29,6 +29,21 @@ describe("falha de consulta nao pode passar como resposta valida", () => {
     }
   });
 
+  it("o carrinho de orcamento nao engole a recusa do banco", () => {
+    // Regressao da tarefa 204: com a RPC sem SECURITY DEFINER o visitante
+    // recebia 42501 e o lead nao era gravado. A tela precisa dizer que o
+    // pedido NAO entrou; "tente novamente" faz o visitante desistir achando
+    // que tentou.
+    const tela = ler("src/routes/orcamento.index.tsx");
+    expect(tela).toContain("if (error) throw error;");
+    expect(tela).toMatch(/catch[\s\S]{0,200}toast\.error\(pgErrorMessage\(err\)/);
+
+    const mensagens = ler("src/lib/pg-errors.ts");
+    expect(mensagens).toMatch(
+      /code === "42501"\)\s*return "Não foi possível registrar seu pedido/,
+    );
+  });
+
   it("marcar mensagem como lida confere o erro", () => {
     const src = ler("src/routes/_authenticated/painel.mensagens.$id.tsx");
     expect(src).toContain(".then(({ error }) =>");
