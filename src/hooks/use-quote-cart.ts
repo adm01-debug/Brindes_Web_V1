@@ -297,9 +297,14 @@ export function useQuoteCart() {
    */
   const updateNotes = useCallback(
     async (productId: string, notes: string | null) => {
-      const clean = notes && notes.trim().length > 0 ? notes.trim().slice(0, 500) : null;
+      // O texto é guardado exatamente como o comprador digitou. Aparar aqui, a
+      // cada tecla, apagava o espaço antes da letra seguinte: "gravação a
+      // laser" virava "gravaçãoalaser" e a instrução chegava ilegível ao
+      // fornecedor. O espaço das pontas só sai na hora de enviar ao servidor.
+      const texto = notes && notes.trim().length > 0 ? notes.slice(0, 500) : null;
+      const clean = texto ? texto.trim() : null;
       const next = readLocal().map((i) =>
-        i.product_id === productId ? { ...i, customer_notes: clean } : i,
+        i.product_id === productId ? { ...i, customer_notes: texto } : i,
       );
       writeLocal(next);
       setItems(next);

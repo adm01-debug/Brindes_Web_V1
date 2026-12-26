@@ -38,6 +38,23 @@ describe("observação do carrinho de orçamento", () => {
     expect(corpo).not.toMatch(/\bnotes:\s*clean\b/);
   });
 
+  it("digitar uma observação não come o espaço entre as palavras", () => {
+    const src = read("src/hooks/use-quote-cart.ts");
+    const inicio = src.indexOf("const updateNotes = useCallback(");
+    expect(inicio, "updateNotes não encontrado").toBeGreaterThan(-1);
+    const corpo = src.slice(inicio, src.indexOf("\n  );", inicio));
+    // O valor guardado tem de ser o texto digitado, não a versão aparada:
+    // `customer_notes: notas.trim()` roda a cada tecla e transforma
+    // "gravação a laser" em "gravaçãoalaser".
+    expect(
+      corpo,
+      "updateNotes apara o texto a cada tecla: o comprador não consegue digitar espaço entre palavras",
+    ).not.toMatch(/customer_notes:\s*\w+\.trim\(\)/);
+    expect(corpo).toMatch(/customer_notes:\s*texto/);
+    // O espaço das pontas continua saindo no que vai para o servidor.
+    expect(corpo).toMatch(/customer_notes:\s*clean/);
+  });
+
   it("adicionar ao carrinho nunca inicia customer_notes com a nota automática", () => {
     const src = read("src/components/add-to-quote-cart-button.tsx");
     // `notes` (tierNote) e `customer_notes` têm de ser campos DISTINTOS na
