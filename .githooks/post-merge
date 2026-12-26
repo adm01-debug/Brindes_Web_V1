@@ -1,0 +1,28 @@
+#!/bin/sh
+# Conferencia das refs de resgate depois de cada `git pull`/`git merge`.
+#
+# Ativar uma vez por clone/worktree (o `npm install` ja faz, via `prepare`):
+#   git config core.hooksPath .githooks
+#
+# Por que aqui e nao no CI: as refs `autosave/*` e `prhead/*` sao LOCAIS —
+# nascem no clone de cada maquina e nunca sao enviadas ao GitHub. Nenhum
+# workflow consegue ve-las. O unico momento em que dao para conferir e
+# logo depois que a main local avanca, que e exatamente quando este hook roda.
+#
+# Custo quando esta tudo certo: ~0,3s (git for-each-ref + um diff por ref).
+# Quando falta algo, imprime o arquivo e a ref, e o AGENTS.md ja proibe apagar
+# a ref antes de integrar o conteudo.
+#
+# Nunca falha o merge: um hook `post-merge` com exit != 0 nao desfaz nada mas
+# polui o terminal de quem so queria atualizar a branch.
+
+# O hook roda no topo do repo, mas o `core.hooksPath` tambem vale para
+# `git pull` feito dentro de submodulo/worktree — sem este guard o script
+# reclamaria de `origin/main` ausente num repo que nao tem refs de resgate.
+[ -f scripts/vigia-refs.mjs ] || exit 0
+command -v node >/dev/null 2>&1 || exit 0
+
+# Saida vai para stderr: assim nao se mistura com a do proprio merge.
+node scripts/vigia-refs.mjs >&2 2>&1 || true
+
+exit 0
