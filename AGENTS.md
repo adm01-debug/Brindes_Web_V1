@@ -97,3 +97,35 @@ Antes de gravar ou alterar a regra, teste com pares reais de commits:
 `git diff --quiet <commit-anterior> <commit> -- . ':!docs' ':!*.md'` dentro de um
 `if`. `git diff --quiet` com um SHA sozinho compara o **worktree**, não o commit
 com o pai, e dá resultado enganoso.
+
+## Refs de resgate (`autosave/*`, `prhead/*`) — conferir, nunca apagar no escuro
+
+Guardas automáticos de outros agentes prendem cópia do trabalho em refs que
+**existem só no clone de cada máquina** (`refs/autosave/...`,
+`refs/autosave-conferido/...`, `refs/autosave-bloqueado/...`,
+`refs/prhead/<numero-da-PR>`). Elas não sobem para o GitHub, então **nenhum
+workflow as enxerga** — o `vigia-branches.mjs` varre `refs/remotes/origin` e
+passa longe delas.
+
+Medido em 26/12/2026 neste clone: **206 refs, 275 arquivos adicionados**, e
+todo o conteúdo já estava na `main`. As 4 exceções aparentes também estavam:
+
+| Arquivo só nas refs | Onde o conteúdo foi absorvido |
+| --- | --- |
+| `supabase/migrations/20261202150000_storage_rls_por_objeto.sql` | `20261206120000_storage_rls_por_objeto.sql` |
+| `supabase/migrations/20261202160000_featured_until_ordenacao.sql` | `20261206120100_featured_until_ordenacao.sql` |
+| `supabase/migrations/20261202170000_quote_cart_customer_notes.sql` | `20261218110000_resgata_limite_customer_notes.sql` |
+| `src/lib/supabase-env.ts` + `.test.ts` | `src/integrations/supabase/env.server.ts` |
+
+Conferir: `node scripts/vigia-refs.mjs` (exit 0 = nada exclusivo; exit 1 =
+lista o arquivo e a ref). O `.githooks/post-merge` roda isso sozinho a cada
+`git pull`/`git merge`, porque é o único momento em que a `main` local avança.
+
+Para saber se um arquivo ausente é perda de verdade, **procure o identificador
+no código atual** antes de concluir — foi assim que os 4 acima se resolveram:
+`storage_object_is_public`, `plan_rank`, `customer_notes` e `serverSupabaseUrl`
+todos existem na `main`, em outro arquivo. Comparar por nome de arquivo dá
+falso positivo; comparar por conteúdo, não.
+
+**Não apague ref de resgate** para "limpar": a regra §5 vale igual. Ao apagar,
+`arquivo/<AAAAMMDD>/<nome>` no remoto primeiro, como qualquer branch.
