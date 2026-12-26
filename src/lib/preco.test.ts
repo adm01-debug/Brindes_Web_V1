@@ -78,8 +78,8 @@ describe("precoDoCampo: campo vazio é 'sem preço', não zero", () => {
 describe("precoEntendidoBR: o que a tela confirma antes de salvar", () => {
   it("mostra o valor em reais no formato brasileiro", () => {
     // Intl usa espaço não separável entre R$ e o número.
-    expect(precoEntendidoBR("1.500").replace(/\u00a0/g, " ")).toBe("R$ 1.500,00");
-    expect(precoEntendidoBR("1.500,50").replace(/\u00a0/g, " ")).toBe("R$ 1.500,50");
+    expect((precoEntendidoBR("1.500") ?? "").replace(/\u00a0/g, " ")).toBe("R$ 1.500,00");
+    expect((precoEntendidoBR("1.500,50") ?? "").replace(/\u00a0/g, " ")).toBe("R$ 1.500,50");
   });
 
   it("nada a confirmar quando o campo está vazio ou inválido", () => {
