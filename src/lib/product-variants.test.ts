@@ -28,6 +28,11 @@ describe("draftsToVariants", () => {
     expect(draftsToVariants([d("C", "-3")])[0].price_adjustment).toBe(-3);
   });
 
+  it("ajuste digitado no formato brasileiro: ponto é milhar, vírgula é decimal", () => {
+    expect(draftsToVariants([d("A", "1.500")])[0].price_adjustment).toBe(1500);
+    expect(draftsToVariants([d("B", "1.500,50")])[0].price_adjustment).toBe(1500.5);
+  });
+
   it("preço com texto inválido vira NaN para a validação recusar", () => {
     const [v] = draftsToVariants([d("A", "abc")]);
     expect(Number.isNaN(v.price_adjustment)).toBe(true);

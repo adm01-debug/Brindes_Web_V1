@@ -10,6 +10,7 @@ import {
   newTierDraft,
   type PriceTierDraft,
 } from "@/lib/price-tiers";
+import { precoEntendidoBR } from "@/lib/preco";
 
 export function PriceTiersEditor({
   drafts,
@@ -92,6 +93,17 @@ export function PriceTiersEditor({
                     value={d.unit_price}
                     onChange={(e) => update(d.key, { unit_price: e.target.value })}
                   />
+                  {d.unit_price.trim() !== "" && (
+                    <p
+                      className="text-xs text-muted-foreground"
+                      aria-live="polite"
+                      aria-label={`Faixa ${i + 1}: valor que será salvo`}
+                    >
+                      {precoEntendidoBR(d.unit_price)
+                        ? `Vai salvar ${precoEntendidoBR(d.unit_price)}.`
+                        : "Não entendi este valor. Use, por exemplo, 1.500,50."}
+                    </p>
+                  )}
                 </div>
                 <Button
                   type="button"

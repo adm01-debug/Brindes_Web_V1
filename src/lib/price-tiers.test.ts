@@ -154,6 +154,12 @@ describe("draftsToTiers", () => {
     expect(draftsToTiers([d("10", "", "9.50")])[0].unit_price).toBe(9.5);
   });
 
+  it("preço da faixa digitado como 1.500 é mil e quinhentos, não um e meio", () => {
+    expect(draftsToTiers([d("100", "", "1.500")])[0].unit_price).toBe(1500);
+    expect(draftsToTiers([d("100", "", "1.500,50")])[0].unit_price).toBe(1500.5);
+    expect(draftsToTiers([d("100", "", "1500,5")])[0].unit_price).toBe(1500.5);
+  });
+
   it("trata quantidade final vazia como 'desta quantidade em diante'", () => {
     expect(draftsToTiers([d("500", "", "8")])[0].max_qty).toBe(null);
   });
