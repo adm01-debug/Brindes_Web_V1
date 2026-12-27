@@ -789,11 +789,7 @@ export function ProductForm({
                 }
               />
               <FieldError id="promo_price" message={errors.promo_price?.message} />
-              <p
-                id="promo_price-lido"
-                className="text-xs text-muted-foreground"
-                aria-live="polite"
-              >
+              <p id="promo_price-lido" className="text-xs text-muted-foreground" aria-live="polite">
                 {promoDigitado?.trim()
                   ? promoLido
                     ? `Vai salvar ${promoLido}.`

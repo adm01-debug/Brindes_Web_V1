@@ -47,10 +47,11 @@ export function parsePrecoBR(raw: string): number {
       // Um ponto ou é milhar ("1.500") ou é decimal no jeito antigo
       // ("12.90"). Pontos múltiplos só podem ser milhar.
       const ultimo = pontos[pontos.length - 1];
-      const todosMilhar = pontos
-        .slice(0, -1)
-        .every((p, i) => (i === 0 ? p.length >= 1 && p.length <= 3 : p.length === 3))
-        && /^\d+$/.test(ultimo ?? "");
+      const todosMilhar =
+        pontos
+          .slice(0, -1)
+          .every((p, i) => (i === 0 ? p.length >= 1 && p.length <= 3 : p.length === 3)) &&
+        /^\d+$/.test(ultimo ?? "");
       if (ultimo.length === 2 && pontos.length === 2 && pontos[0].length >= 1) {
         inteiro = pontos[0];
         decimal = ultimo;

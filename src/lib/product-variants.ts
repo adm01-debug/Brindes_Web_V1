@@ -55,7 +55,8 @@ export function draftsToVariants(drafts: ProductVariantDraft[]): ProductVariant[
       return {
         ...(d.id ? { id: d.id } : {}),
         name: d.name.trim(),
-        price_adjustment: d.price_adjustment.trim() === "" ? null : parsePrecoBR(d.price_adjustment),
+        price_adjustment:
+          d.price_adjustment.trim() === "" ? null : parsePrecoBR(d.price_adjustment),
         sort_order: i,
       };
     });
