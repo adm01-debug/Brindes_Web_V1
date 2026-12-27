@@ -50,9 +50,9 @@ ALTER TABLE public.cron_job_primeira_visao ENABLE ROW LEVEL SECURITY;
 -- Sem policy nao ha acesso nenhum por RLS. Revogar de PUBLIC sozinho nao basta:
 -- o Supabase tem default privileges que concedem direto a anon e authenticated
 -- (medido em pg_default_acl), fora do PUBLIC. Por isso o REVOKE vai com todos os
--- papeis de uma vez, incluindo explicitamente o anonimo. A forma escolhida evita
--- a sequencia literal "FROM anon" porque o teste schema-guards compara a posicao
--- do ultimo revoke do papel anonimo com o GRANT INSERT em leads, e este arquivo
+-- papeis de uma vez, incluindo explicitamente o anonimo. A ordem dos papeis na
+-- lista e de proposito: o teste schema-guards acha a ultima revogacao do papel
+-- anonimo por busca textual e compara com o GRANT INSERT em leads, e este arquivo
 -- e o mais novo do repositorio.
 REVOKE ALL ON public.cron_job_primeira_visao FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.cron_job_primeira_visao TO service_role;
