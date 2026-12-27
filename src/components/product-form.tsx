@@ -40,6 +40,7 @@ import { PriceTiersEditor } from "@/components/price-tiers-editor";
 import { FacetsPicker } from "@/components/facets-picker";
 import { dedupeFacetIds, facetSelectionSchema } from "@/lib/facets";
 import { validateTiers, draftsToTiers, type PriceTierDraft } from "@/lib/price-tiers";
+import { precoDoCampo, precoEntendidoBR } from "@/lib/preco";
 import { Loader2, Upload, X } from "lucide-react";
 
 /** Limite de fotos por produto, para a grade não virar um catálogo inteiro. */
@@ -175,6 +176,12 @@ export function ProductForm({
   });
 
   const priceOnRequest = watch("price_on_request");
+  // Conferência do que a tela entendeu. "1.500" já foi salvo como 1,50 uma
+  // vez; agora o vendedor vê "R$ 1.500,00" antes de clicar em salvar.
+  const precoDigitado = watch("price");
+  const promoDigitado = watch("promo_price");
+  const precoLido = precoEntendidoBR(precoDigitado ?? "");
+  const promoLido = precoEntendidoBR(promoDigitado ?? "");
 
   useEffect(() => {
     if (!productId) return;
@@ -324,14 +331,14 @@ export function ProductForm({
       return;
     }
     clearErrors();
-    const priceRaw = values.price.replace(",", ".").trim();
-    const priceNum = values.price_on_request || !priceRaw ? null : Number(priceRaw);
+    // Leitura única (src/lib/preco.ts): número vazio é "sem preço"; texto
+    // ambíguo vira NaN e é recusado, em vez de virar um preço inventado.
+    const priceNum = values.price_on_request ? null : precoDoCampo(values.price);
     if (priceNum !== null && (Number.isNaN(priceNum) || priceNum < 0)) {
       return toast.error("Preço inválido");
     }
 
-    const promoRaw = values.promo_price.replace(",", ".").trim();
-    const promoNum = values.price_on_request || !promoRaw ? null : Number(promoRaw);
+    const promoNum = values.price_on_request ? null : precoDoCampo(values.promo_price);
     if (promoNum !== null && (Number.isNaN(promoNum) || promoNum < 0)) {
       return toast.error("Preço promocional inválido");
     }
@@ -755,9 +762,16 @@ export function ProductForm({
                 placeholder="Ex: 15.90"
                 {...register("price")}
                 aria-invalid={!!errors.price}
-                aria-describedby={errors.price ? "price-error" : undefined}
+                aria-describedby={errors.price ? "price-error price-lido" : "price-lido"}
               />
               <FieldError id="price" message={errors.price?.message} />
+              <p id="price-lido" className="text-xs text-muted-foreground" aria-live="polite">
+                {precoDigitado?.trim()
+                  ? precoLido
+                    ? `Vai salvar ${precoLido}.`
+                    : "Não entendi este valor. Use, por exemplo, 1.500,50."
+                  : null}
+              </p>
             </div>
           )}
           {!priceOnRequest && (
@@ -770,9 +784,18 @@ export function ProductForm({
                 placeholder="Ex: 12.90"
                 {...register("promo_price")}
                 aria-invalid={!!errors.promo_price}
-                aria-describedby={errors.promo_price ? "promo_price-error" : undefined}
+                aria-describedby={
+                  errors.promo_price ? "promo_price-error promo_price-lido" : "promo_price-lido"
+                }
               />
               <FieldError id="promo_price" message={errors.promo_price?.message} />
+              <p id="promo_price-lido" className="text-xs text-muted-foreground" aria-live="polite">
+                {promoDigitado?.trim()
+                  ? promoLido
+                    ? `Vai salvar ${promoLido}.`
+                    : "Não entendi este valor. Use, por exemplo, 1.500,50."
+                  : null}
+              </p>
               <p className="text-xs text-muted-foreground">
                 Se preenchido, o produto aparece em <strong>/ofertas</strong> com o desconto
                 calculado automaticamente.
