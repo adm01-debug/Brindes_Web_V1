@@ -247,6 +247,32 @@ medida — só de registro. Migration de DDL também pode ter sido aplicada fora
 então `pg_get_functiondef` / `information_schema` é a fonte da verdade, não a
 tabela de histórico.
 
+## Mergear a PR não aplica a migration no banco
+
+Medido em 27/12/2026: **nenhum workflow do repo aplica DDL.** São `ci.yml`,
+`deploy-producao.yml` e `vigia-branches.yml`, e nenhum roda `supabase db push`
+nem `psql`. O Vercel publica o site, não o banco.
+
+Sintoma que isso causa: mergear uma PR de migration, ver o CI verde, e o banco
+continuar com a versão antiga. Aconteceu com a `20261227230000` (retenção do
+histórico do cron): a `cron_history_purge` em produção continuou a antiga depois
+do merge da #188, e o watchdog seguiu levando 1.000 ms por rodada.
+
+Depois de mergear qualquer migration, **aplique à mão e prove**:
+
+```bash
+# db.<ref>.supabase.co é IPv6 e não resolve no WSL; use o pooler
+psql "postgresql://postgres.styrwgbaiexckidrmnha:<senha>@aws-0-us-east-2.pooler.supabase.com:5432/postgres" \
+  -v ON_ERROR_STOP=1 -f supabase/migrations/<arquivo>.sql
+
+# a prova é o objeto, não a tabela de histórico
+psql "$URL" -t -A -c "select pg_get_functiondef('public.cron_problems'::regproc)" | head -30
+```
+
+O host `aws-1-us-east-2.pooler.supabase.com` **não existe** (`ENOTFOUND`); é
+`aws-0`. E migration que só cria índice em `cron.*` não entra por aqui: essas
+tabelas pertencem a `supabase_admin` e `postgres` não tem `CREATE INDEX` nelas.
+
 ## `cron.job_run_details.status` não tem estado "em execução"
 
 Medido em 27/12/2026: **78.727 de 78.727** linhas com `status = 'succeeded'`. Não
