@@ -11,15 +11,21 @@
  * Estes casos travam a única regra que importa: todo arquivo de SEO tem de
  * anunciar a MESMA origem do canonical e dos sitemaps.
  */
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { SITE_URL } from "./site-url";
+import { appDisponivel, SERVER_BASE, SERVIDOR_AUSENTE } from "./contract-test-server";
 
-const BASE = process.env.CRAWL_BASE_URL ?? "http://localhost:8080";
+const BASE = SERVER_BASE;
 
 async function fetchText(path: string): Promise<{ status: number; text: string }> {
   const res = await fetch(`${BASE}${path}`, { headers: { "user-agent": "brindeshub-seo/1.0" } });
   return { status: res.status, text: await res.text() };
 }
+
+// Contrato HTTP: sem o app no ar o erro precisa dizer isso, nao "ECONNREFUSED".
+beforeAll(async () => {
+  if (!(await appDisponivel())) throw new Error(SERVIDOR_AUSENTE);
+});
 
 describe("arquivos de SEO anunciam a origem pública", () => {
   it("robots.txt aponta o sitemap para a origem do site", async () => {
