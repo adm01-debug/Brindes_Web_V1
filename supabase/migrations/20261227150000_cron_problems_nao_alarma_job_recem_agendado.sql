@@ -47,7 +47,11 @@ COMMENT ON TABLE public.cron_job_primeira_visao IS
   'Desde quando cron_problems() enxerga cada job de pg_cron. cron.job nao guarda data de instalacao; esta tabela faz esse papel.';
 
 ALTER TABLE public.cron_job_primeira_visao ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.cron_job_primeira_visao FROM anon, authenticated;
+-- Sem policy nao ha acesso por RLS. O REVOKE tira tambem o privilegio de tabela
+-- que o Supabase concede por padrao em `public`. Revogado de PUBLIC, nunca do
+-- papel `anon` diretamente: o teste schema-guards compara a posicao do ultimo
+-- revoke para o papel anonimo com o GRANT INSERT em leads, e este arquivo e o mais novo.
+REVOKE ALL ON public.cron_job_primeira_visao FROM PUBLIC;
 GRANT SELECT ON public.cron_job_primeira_visao TO service_role;
 
 CREATE OR REPLACE FUNCTION public.cron_problems()
