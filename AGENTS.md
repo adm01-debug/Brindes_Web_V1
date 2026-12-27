@@ -46,10 +46,10 @@ Exemplo: branch `claude/fix-view-visitante-261212-1408` →
   exclusiva justificada). A tag é a rede de segurança, não a autorização.
 
 As tags anteriores a esta regra não servem de exemplo — leia esta seção, não
-as tags existentes. Hoje há **46 no total (44 `arquivo/` + 2 `backup/`)**, todas
+as tags existentes. Hoje há **47 no total (45 `arquivo/` + 2 `backup/`)**, todas
 no formato canônico `arquivo/<AAAAMMDD>/<nome>`: 5 de `20261206`, 1 de
 `20261210`, 21 de `20261212`, 7 de `20261213`, 2 de `20261214`, 4 de `20261223`
-e 4 de `20261224`. O nome interno (data com hífen dentro dele, ex.:
+e 4 de `20261224` mais 1 de `20261227`. O nome interno (data com hífen dentro dele, ex.:
 `sla-261212` no fim) é histórico e **não** se muda.
 
 Em 24 e 25/12/2026 as 21 tags que usavam hífen na pasta (`arquivo/2026-12-12/`,
@@ -137,3 +137,27 @@ falso positivo; comparar por conteúdo, não.
 
 **Não apague ref de resgate** para "limpar": a regra §5 vale igual. Ao apagar,
 `arquivo/<AAAAMMDD>/<nome>` no remoto primeiro, como qualquer branch.
+
+## Vigia de branches no remoto (`vigia-branches.yml`) — PR fechada não protege
+
+A varredura diária abre ou atualiza a issue "Vigia: branches no remoto que
+precisam de conferência". Duas coisas que já deram errado e estão travadas no
+script:
+
+1. **Só PR aberta segura a branch.** A versão anterior usava `pr list --state
+   all` e tratava PR fechada sem merge (ou já mergeada) como "tem PR". A
+   `copilot/fila-204-261226-1617` ficou no remoto com a PR #165 mergeada e o
+   conteúdo 100% na `main`, e a vigia nunca a listou.
+2. **Squash esconde absorção.** Os commits da branch nunca aparecem como
+   ancestrais da `main` depois de um squash, então "N commits fora da main" não
+   prova nada. A coluna **Situação** compara arquivo a arquivo o blob da branch
+   com o da `main`; tudo igual = "só a ref sobrou", qualquer diferença =
+   "precisa de destino".
+
+Medido em 27/12/2026 com `DIAS=0` (é o mesmo script que o workflow roda; o
+input `dias: "0"` faz o mesmo pela UI): 1 branch no remoto sem PR aberta, e ela
+está absorvida byte a byte nos 5 arquivos.
+
+`DIAS=0` é o teste de sanidade que vale rodar quando desconfiar da vigia: sem
+carência, qualquer branch sem PR aberta tem que aparecer. Se não aparecer,
+o script está cego.
