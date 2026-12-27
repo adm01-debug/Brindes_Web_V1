@@ -11,9 +11,10 @@
  * produção (inclui runtime do Vite e styles de dev). Portanto o teto abaixo é
  * um teto de dev: se ele passa, produção passa com folga.
  */
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { appDisponivel, SERVER_BASE, SERVIDOR_AUSENTE } from "./contract-test-server";
 
-const BASE = process.env.CRAWL_BASE_URL ?? "http://localhost:8080";
+const BASE = SERVER_BASE;
 
 /**
  * Teto de HTML SSR por rota, em bytes (medido em dev, sem os andaimes do
@@ -68,6 +69,11 @@ async function load(path: string): Promise<{ status: number; html: string; bytes
   const html = new TextDecoder().decode(buf).replace(DEVTOOLS_SOURCE_ATTR, "");
   return { status: res.status, html, bytes: new TextEncoder().encode(html).byteLength };
 }
+
+// Contrato HTTP: sem o app no ar o erro precisa dizer isso, nao "ECONNREFUSED".
+beforeAll(async () => {
+  if (!(await appDisponivel())) throw new Error(SERVIDOR_AUSENTE);
+});
 
 describe("orçamento de performance das rotas críticas", () => {
   for (const path of ROUTES) {

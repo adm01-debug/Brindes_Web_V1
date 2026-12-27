@@ -55,3 +55,6 @@ dist-ssr
 # Artefatos do Supabase CLI (supabase start / worktrees locais)
 supabase/.temp/
 supabase/.branches/
+
+# Cache local de ferramenta: guarda caminho absoluto da maquina de quem rodou
+.impeccable/

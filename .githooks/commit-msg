@@ -1,0 +1,33 @@
+#!/bin/sh
+# Guarda de mensagem de commit deste repositorio (QUAL-07 da auditoria).
+#
+# Ativar uma vez por clone/worktree:
+#   git config core.hooksPath .githooks
+#
+# Por que aqui e nao no husky: `git config` e local ao clone e nao atropela o
+# hook de nenhum outro checkout. A regra e a mesma do AGENTS.md e do
+# ~/REGRAS-DOS-AGENTES.md §6: `tipo(escopo): assunto`, em PT-BR, tipos
+# fix|feat|chore|infra|fix|docs|refactor|test|perf|build|ci|style|revert.
+#
+# Escape consciente: `git commit --no-verify` (usar so quando a mensagem vier
+# de outra ferramenta que ja valida, como o merge commit do GitHub).
+
+mensagem=$(head -n 1 "$1")
+
+case "$mensagem" in
+  Merge*|Revert*|fixup!*|squash!*|amend!*)
+    exit 0
+    ;;
+esac
+
+if printf '%s' "$mensagem" | grep -Eq '^(feat|fix|chore|infra|docs|refactor|test|perf|build|ci|style|revert)(\([^)]+\))?!?: .+'; then
+  exit 0
+fi
+
+echo "ERRO: mensagem de commit fora do padrao." >&2
+echo "  recebido: $mensagem" >&2
+echo "  esperado: tipo(escopo): assunto   em PT-BR" >&2
+echo "  tipos:    feat fix chore infra docs refactor test perf build ci style revert" >&2
+echo "  exemplo:  fix(orcamento): comprador volta a digitar espaco" >&2
+echo "  (para ignorar uma vez: git commit --no-verify)" >&2
+exit 1

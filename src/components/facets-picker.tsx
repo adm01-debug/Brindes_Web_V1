@@ -93,6 +93,12 @@ export function FacetsPicker({
           .order("name"),
       ]);
 
+      // `data ?? []` transformava queda em "sem opcoes", e o `staleTime` de
+      // 5 min guardava essa lista vazia: o vendedor nao conseguia marcar
+      // faceta e nada explicava por que.
+      const falha = axesRes.error ?? termsRes.error;
+      if (falha) throw new Error(falha.message);
+
       const axes = ((axesRes.data ?? []) as FacetAxisOption[]).filter((a) =>
         (PANEL_AXES as readonly string[]).includes(a.slug),
       );

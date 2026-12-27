@@ -40,6 +40,7 @@ import { PriceTiersEditor } from "@/components/price-tiers-editor";
 import { FacetsPicker } from "@/components/facets-picker";
 import { dedupeFacetIds, facetSelectionSchema } from "@/lib/facets";
 import { validateTiers, draftsToTiers, type PriceTierDraft } from "@/lib/price-tiers";
+import { precoDoCampo, precoEntendidoBR, precoParaCampo } from "@/lib/preco";
 import { Loader2, Upload, X } from "lucide-react";
 
 /** Limite de fotos por produto, para a grade não virar um catálogo inteiro. */
@@ -98,7 +99,7 @@ function toFormValues(initial?: Partial<ProductInput>): FormValues {
     category_id: initial?.category_id ?? null,
     short_description: initial?.short_description ?? "",
     description: initial?.description ?? "",
-    price: initial?.price != null ? String(initial.price) : "",
+    price: precoParaCampo(initial?.price),
     price_on_request: initial?.price_on_request ?? false,
     material: initial?.material ?? "",
     dimensions: initial?.dimensions ?? "",
@@ -109,7 +110,7 @@ function toFormValues(initial?: Partial<ProductInput>): FormValues {
       initial?.production_time_days != null ? String(initial.production_time_days) : "",
     customization_options: initial?.customization_options ?? "",
     is_active: initial?.is_active ?? true,
-    promo_price: initial?.promo_price != null ? String(initial.promo_price) : "",
+    promo_price: precoParaCampo(initial?.promo_price),
     is_clearance: initial?.is_clearance ?? false,
     is_unusual: initial?.is_unusual ?? false,
     video_url: initial?.video_url ?? "",
@@ -175,6 +176,12 @@ export function ProductForm({
   });
 
   const priceOnRequest = watch("price_on_request");
+  // Conferência do que a tela entendeu. "1.500" já foi salvo como 1,50 uma
+  // vez; agora o vendedor vê "R$ 1.500,00" antes de clicar em salvar.
+  const precoDigitado = watch("price");
+  const promoDigitado = watch("promo_price");
+  const precoLido = precoEntendidoBR(precoDigitado ?? "");
+  const promoLido = precoEntendidoBR(promoDigitado ?? "");
 
   useEffect(() => {
     if (!productId) return;
@@ -220,35 +227,42 @@ export function ProductForm({
         // Segue para marcar `initialLoaded` e mostrar o aviso em vez de um
         // esqueleto para sempre — mas o formulário não deixa salvar.
       }
-      const rows = imagesRes.data ?? [];
-      const withUrls = await Promise.all(
-        rows.map(async (r) => ({
-          id: r.id,
-          path: r.url,
-          previewUrl: await getSignedUrlCached("product-images", r.url),
-          sort_order: r.sort_order,
-        })),
-      );
-      setImages(withUrls);
-      setTierDrafts(
-        (tiersRes.data ?? []).map((t) => ({
-          key: t.id,
-          min_qty: String(t.min_qty),
-          max_qty: t.max_qty == null ? "" : String(t.max_qty),
-          unit_price: String(t.unit_price),
-        })),
-      );
-      setFacetIds((facetsRes.data ?? []).map((f) => f.term_id));
-      setVariantDrafts(
-        (variantsRes.data ?? []).map((v) => ({
-          key: v.id,
-          id: v.id,
-          name: v.name,
-          price_adjustment: v.price_adjustment == null ? "" : String(v.price_adjustment),
-        })),
-      );
-      setDateIds((datesRes.data ?? []).map((d) => d.date_id));
-      setInitialLoaded(true);
+      try {
+        const rows = imagesRes.data ?? [];
+        const withUrls = await Promise.all(
+          rows.map(async (r) => ({
+            id: r.id,
+            path: r.url,
+            previewUrl: await getSignedUrlCached("product-images", r.url),
+            sort_order: r.sort_order,
+          })),
+        );
+        setImages(withUrls);
+        setTierDrafts(
+          (tiersRes.data ?? []).map((t) => ({
+            key: t.id,
+            min_qty: String(t.min_qty),
+            max_qty: t.max_qty == null ? "" : String(t.max_qty),
+            unit_price: precoParaCampo(t.unit_price),
+          })),
+        );
+        setFacetIds((facetsRes.data ?? []).map((f) => f.term_id));
+        setVariantDrafts(
+          (variantsRes.data ?? []).map((v) => ({
+            key: v.id,
+            id: v.id,
+            name: v.name,
+            price_adjustment: precoParaCampo(v.price_adjustment),
+          })),
+        );
+        setDateIds((datesRes.data ?? []).map((d) => d.date_id));
+      } catch (err) {
+        setCargaFalhou(pgErrorMessage(err, "Não foi possível montar os dados deste produto."));
+      } finally {
+        // Sem o `finally`, uma foto que falha em assinar a URL deixava a tela
+        // em esqueleto para sempre, sem erro e sem saída.
+        setInitialLoaded(true);
+      }
     })();
   }, [productId]);
 
@@ -317,14 +331,14 @@ export function ProductForm({
       return;
     }
     clearErrors();
-    const priceRaw = values.price.replace(",", ".").trim();
-    const priceNum = values.price_on_request || !priceRaw ? null : Number(priceRaw);
+    // Leitura única (src/lib/preco.ts): número vazio é "sem preço"; texto
+    // ambíguo vira NaN e é recusado, em vez de virar um preço inventado.
+    const priceNum = values.price_on_request ? null : precoDoCampo(values.price);
     if (priceNum !== null && (Number.isNaN(priceNum) || priceNum < 0)) {
       return toast.error("Preço inválido");
     }
 
-    const promoRaw = values.promo_price.replace(",", ".").trim();
-    const promoNum = values.price_on_request || !promoRaw ? null : Number(promoRaw);
+    const promoNum = values.price_on_request ? null : precoDoCampo(values.promo_price);
     if (promoNum !== null && (Number.isNaN(promoNum) || promoNum < 0)) {
       return toast.error("Preço promocional inválido");
     }
@@ -419,7 +433,15 @@ export function ProductForm({
 
       // Substituição atômica do ponto de vista do usuário: apaga as faixas
       // antigas e reinsere as atuais em uma única ida ao banco.
-      await supabase.from("product_price_tiers").delete().eq("product_id", finalProductId!);
+      const { error: tierDelErr } = await supabase
+        .from("product_price_tiers")
+        .delete()
+        .eq("product_id", finalProductId!);
+
+      // `supabase-js` nao lanca: sem checar, um delete negado por RLS ou por
+      // rede deixava as linhas antigas e o insert seguinte falhava no UNIQUE,
+      // escondendo a causa. O erro real sobe aqui.
+      if (tierDelErr) throw tierDelErr;
       if (tiers.length > 0) {
         const { error: tierErr } = await supabase
           .from("product_price_tiers")
@@ -430,7 +452,14 @@ export function ProductForm({
       // Variações: substituição do estado final, como nas faixas. A UNIQUE por
       // (product_id, lower(name)) torna o delete-then-insert mais simples e
       // previsível que tentar casar linha por linha.
-      await supabase.from("product_variants").delete().eq("product_id", finalProductId!);
+      const { error: varDelErr } = await supabase
+        .from("product_variants")
+        .delete()
+        .eq("product_id", finalProductId!);
+      // `supabase-js` nao lanca: sem checar, um delete negado por RLS ou por
+      // rede deixava as linhas antigas e o insert seguinte falhava no UNIQUE,
+      // escondendo a causa. O erro real sobe aqui.
+      if (varDelErr) throw varDelErr;
       if (variants.length > 0) {
         const { error: varErr } = await supabase.from("product_variants").insert(
           variants.map((v) => ({
@@ -444,7 +473,14 @@ export function ProductForm({
       }
 
       // Datas comemorativas marcadas para este produto.
-      await supabase.from("product_commemorative_dates").delete().eq("product_id", finalProductId!);
+      const { error: dateDelErr } = await supabase
+        .from("product_commemorative_dates")
+        .delete()
+        .eq("product_id", finalProductId!);
+      // `supabase-js` nao lanca: sem checar, um delete negado por RLS ou por
+      // rede deixava as linhas antigas e o insert seguinte falhava no UNIQUE,
+      // escondendo a causa. O erro real sobe aqui.
+      if (dateDelErr) throw dateDelErr;
       if (dates.length > 0) {
         const { error: dateErr } = await supabase
           .from("product_commemorative_dates")
@@ -453,7 +489,14 @@ export function ProductForm({
       }
 
       // Mesma estratégia para as facetas: estado final substitui o anterior.
-      await supabase.from("product_facets").delete().eq("product_id", finalProductId!);
+      const { error: facetDelErr } = await supabase
+        .from("product_facets")
+        .delete()
+        .eq("product_id", finalProductId!);
+      // `supabase-js` nao lanca: sem checar, um delete negado por RLS ou por
+      // rede deixava as linhas antigas e o insert seguinte falhava no UNIQUE,
+      // escondendo a causa. O erro real sobe aqui.
+      if (facetDelErr) throw facetDelErr;
       if (facets.length > 0) {
         const { error: facetErr } = await supabase
           .from("product_facets")
@@ -719,9 +762,16 @@ export function ProductForm({
                 placeholder="Ex: 15.90"
                 {...register("price")}
                 aria-invalid={!!errors.price}
-                aria-describedby={errors.price ? "price-error" : undefined}
+                aria-describedby={errors.price ? "price-error price-lido" : "price-lido"}
               />
               <FieldError id="price" message={errors.price?.message} />
+              <p id="price-lido" className="text-xs text-muted-foreground" aria-live="polite">
+                {precoDigitado?.trim()
+                  ? precoLido
+                    ? `Vai salvar ${precoLido}.`
+                    : "Não entendi este valor. Use, por exemplo, 1.500,50."
+                  : null}
+              </p>
             </div>
           )}
           {!priceOnRequest && (
@@ -734,9 +784,18 @@ export function ProductForm({
                 placeholder="Ex: 12.90"
                 {...register("promo_price")}
                 aria-invalid={!!errors.promo_price}
-                aria-describedby={errors.promo_price ? "promo_price-error" : undefined}
+                aria-describedby={
+                  errors.promo_price ? "promo_price-error promo_price-lido" : "promo_price-lido"
+                }
               />
               <FieldError id="promo_price" message={errors.promo_price?.message} />
+              <p id="promo_price-lido" className="text-xs text-muted-foreground" aria-live="polite">
+                {promoDigitado?.trim()
+                  ? promoLido
+                    ? `Vai salvar ${promoLido}.`
+                    : "Não entendi este valor. Use, por exemplo, 1.500,50."
+                  : null}
+              </p>
               <p className="text-xs text-muted-foreground">
                 Se preenchido, o produto aparece em <strong>/ofertas</strong> com o desconto
                 calculado automaticamente.

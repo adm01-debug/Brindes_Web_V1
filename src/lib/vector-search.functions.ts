@@ -142,9 +142,14 @@ export const reindexProductEmbeddings = createServerFn({ method: "POST" })
     const { data: products, error } = await query;
     if (error) throw new Error(`Falha ao listar produtos: ${error.message}`);
 
-    const { data: existing } = await supabaseAdmin
+    const { data: existing, error: existingError } = await supabaseAdmin
       .from("product_embeddings")
       .select("product_id, content");
+    // Sem esta checagem, uma falha de leitura virava mapa vazio: todo produto
+    // parecia desatualizado, era reindexado do zero e o custo/tempo estourava
+    // sem nenhum sinal de que a causa era a leitura.
+    if (existingError)
+      throw new Error(`Falha ao ler embeddings existentes: ${existingError.message}`);
 
     const contentByProduct = new Map((existing ?? []).map((e) => [e.product_id, e.content]));
 

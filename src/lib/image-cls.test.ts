@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { appDisponivel, SERVER_BASE, SERVIDOR_AUSENTE } from "./contract-test-server";
+
+const BASE = SERVER_BASE;
 
 /**
  * Contrato de estabilidade visual (CLS).
@@ -8,8 +11,6 @@ import { describe, expect, it } from "vitest";
  * o navegador reserva 0px antes do download e o layout "pula" — o principal
  * gerador de CLS em catálogos com grade de imagens.
  */
-
-const BASE = process.env.TEST_BASE_URL ?? "http://localhost:8080";
 
 const ROUTES = ["/", "/empresas", "/buscar", "/kits", "/comparar"];
 
@@ -25,6 +26,11 @@ async function fetchHtml(path: string): Promise<string> {
   expect(res.status, `${path} deve responder 200`).toBe(200);
   return await res.text();
 }
+
+// Contrato HTTP: sem o app no ar o erro precisa dizer isso, nao "ECONNREFUSED".
+beforeAll(async () => {
+  if (!(await appDisponivel())) throw new Error(SERVIDOR_AUSENTE);
+});
 
 describe("Contrato de CLS — imagens do SSR", () => {
   for (const route of ROUTES) {

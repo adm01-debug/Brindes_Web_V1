@@ -7,6 +7,8 @@
  * confia nisso cegamente — ordenamos e validamos antes de usar.
  */
 
+import { parsePrecoBR } from "@/lib/preco";
+
 export type PriceTier = {
   id?: string;
   min_qty: number;
@@ -141,7 +143,8 @@ export function draftsToTiers(drafts: PriceTierDraft[]): PriceTier[] {
       // recebe "Preço unitário inválido." em vez de um preço errado publicado.
       min_qty: d.min_qty.trim() === "" ? Number.NaN : Number(d.min_qty.replace(/\D/g, "")),
       max_qty: d.max_qty.trim() === "" ? null : Number(d.max_qty.replace(/\D/g, "")),
-      unit_price:
-        d.unit_price.trim() === "" ? Number.NaN : Number(d.unit_price.replace(",", ".").trim()),
+      // O preço da faixa passa pela MESMA leitura do preço do produto: "1.500"
+      // é mil e quinhentos, não um e cinquenta.
+      unit_price: d.unit_price.trim() === "" ? Number.NaN : parsePrecoBR(d.unit_price),
     }));
 }

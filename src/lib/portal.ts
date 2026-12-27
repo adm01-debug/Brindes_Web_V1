@@ -92,9 +92,20 @@ export async function uploadFile(bucket: string, path: string, file: File) {
   return path;
 }
 
+/**
+ * Apaga um arquivo do storage e AVISA quando falha.
+ *
+ * As chamadas usam `void` (o registro no banco já está salvo e o arquivo é
+ * sobra, não pode desfazer o salvamento). Antes o erro era descartado: o
+ * arquivo ficava órfão e ninguém sabia. Agora vai para o console com o
+ * caminho, que é o dado necessário para limpar depois.
+ */
 export async function deleteFile(bucket: string, path: string) {
   if (!path || path.startsWith("http")) return;
-  await supabase.storage.from(bucket).remove([path]);
+  const { error } = await supabase.storage.from(bucket).remove([path]);
+  if (error) {
+    console.error(`Nao foi possivel apagar ${bucket}/${path}: ${error.message}`);
+  }
 }
 
 export function formatBRL(value: number | null | undefined) {

@@ -34,6 +34,31 @@ function commitsExclusivos(branch) {
   return Number(git("rev-list", "--count", `origin/main..origin/${branch}`)) || 0;
 }
 
+// Squash-merge esconde a absorção: os commits da branch nunca são ancestrais da
+// main, mesmo com o conteúdo todo lá. A prova é arquivo a arquivo — se todo
+// arquivo que a branch toca tem o mesmo conteúdo na main, a branch já cumpriu
+// o papel e só a ref sobrou.
+function absorvidaNaMain(branch) {
+  const tocados = git("diff", "--name-only", `origin/main...origin/${branch}`)
+    .split("\n")
+    .filter(Boolean);
+  if (tocados.length === 0) return true;
+  for (const caminho of tocados) {
+    const daMain = blobOuNulo(`origin/main:${caminho}`);
+    const daBranch = blobOuNulo(`origin/${branch}:${caminho}`);
+    if (daMain !== daBranch) return false;
+  }
+  return true;
+}
+
+function blobOuNulo(rev) {
+  try {
+    return git("rev-parse", rev);
+  } catch {
+    return null;
+  }
+}
+
 function arquivosDeCodigo(branch) {
   const saida = git(
     "diff",
@@ -59,22 +84,26 @@ function main() {
     .filter(([ref]) => !["origin", "origin/HEAD", "origin/main"].includes(ref))
     .map(([ref, data]) => ({ nome: ref.replace(/^origin\//, ""), data }));
 
-  const comPR = new Set(
-    JSON.parse(gh("pr", "list", "--state", "all", "--limit", "200", "--json", "headRefName")).map(
-      (p) => p.headRefName,
-    ),
+  const prs = JSON.parse(
+    gh("pr", "list", "--state", "all", "--limit", "200", "--json", "headRefName,state,number"),
   );
+  // Só PR ABERTA segura a branch. `--state all` sozinho era o defeito: PR
+  // fechada sem merge e PR mergeada deixavam a branch invisível para sempre —
+  // a #165 foi mergeada e a branch ficou no remoto sem ninguém ver.
+  const abertas = new Set(prs.filter((p) => p.state === "OPEN").map((p) => p.headRefName));
 
   const orfas = linhas
-    .filter((b) => !comPR.has(b.nome))
+    .filter((b) => !abertas.has(b.nome))
     .map((b) => ({
       ...b,
       idade: diasDesde(b.data),
       commits: commitsExclusivos(b.nome),
-      codigo: arquivosDeCodigo(b.nome),
+      absorvida: absorvidaNaMain(b.nome),
     }))
     .filter((b) => b.idade >= DIAS_CARENCIA)
     .sort((a, b) => b.idade - a.idade);
+
+  for (const b of orfas) b.codigo = arquivosDeCodigo(b.nome);
 
   if (orfas.length === 0) {
     console.log(`Nenhuma branch remota órfã com ${DIAS_CARENCIA}+ dias.`);
@@ -85,12 +114,14 @@ function main() {
     `Branches no remoto **sem PR e sem movimento há ${DIAS_CARENCIA}+ dias**.`,
     "Cada uma precisa de um destino — integrar, arquivar em tag `arquivo/` ou provar que já está na `main` (regras do `AGENTS.md`).",
     "",
-    "| Branch | Dias parada | Commits fora da main | Toca código? |",
-    "| --- | --- | --- | --- |",
+    "| Branch | Dias parada | Commits fora da main | Toca código? | Situação |",
+    "| --- | --- | --- | --- | --- |",
     ...orfas.map(
       (b) =>
         `| \`${b.nome}\` | ${b.idade} | ${b.commits} | ${
           b.codigo.length ? `sim (${b.codigo.length} arquivo[s])` : "não, só doc"
+        } | ${
+          b.absorvida ? "PR mergeada, conteúdo na main — só a ref sobrou" : "precisa de destino"
         } |`,
     ),
     "",

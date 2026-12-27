@@ -72,12 +72,24 @@ function AdminDashboard() {
     enabled: !!isAdmin,
     queryFn: async (): Promise<KPI> => {
       const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+      // O cartao "Visualizacoes (30 dias)" usava `since` (7 dias) enquanto o
+      // grafico logo abaixo usava 30: o admin lia audiencia ~4x menor e com
+      // numero diferente do grafico.
+      const since30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
       // Cada contagem monta o seu proprio builder dentro do thunk: assim o
       // TypeScript infere a tabela e valida as colunas de cada filtro. O helper
       // anterior recebia `(q: any) => any` e perdia toda essa checagem.
       const COUNT = { count: "exact", head: true } as const;
-      const countOf = async (build: () => PromiseLike<{ count: number | null }>) =>
-        (await build()).count ?? 0;
+      // `count ?? 0` transformava queda de banco em "0 empresas pendentes",
+      // indistinguivel de um dia sem movimento — e derrubava o `throw` abaixo,
+      // que nunca disparava. O erro sobe e a rota mostra a falha.
+      const countOf = async (
+        build: () => PromiseLike<{ count: number | null; error: { message: string } | null }>,
+      ) => {
+        const { count, error } = await build();
+        if (error) throw new Error(error.message);
+        return count ?? 0;
+      };
 
       const [
         companiesPending,
@@ -142,7 +154,7 @@ function AdminDashboard() {
         // mesma visita do mesmo visitante no mesmo dia, então esta contagem é
         // "quantas pessoas abriram um produto", não "quantas vezes a página
         // recarregou". `head: true` traz apenas o número: nenhuma linha trafega.
-        countOf(() => supabase.from("product_views").select("id", COUNT).gte("viewed_at", since)),
+        countOf(() => supabase.from("product_views").select("id", COUNT).gte("viewed_at", since30)),
         // Série agregada NO BANCO. Antes eram duas consultas baixando
         // `created_at` com `.limit(5000)` e a contagem feita em JavaScript —
         // mesmo padrão que truncava os números do painel do vendedor. E o
