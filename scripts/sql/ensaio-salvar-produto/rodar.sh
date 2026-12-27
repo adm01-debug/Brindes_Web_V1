@@ -26,7 +26,7 @@ MIG_DIR="$RAIZ/supabase/migrations"
 MIG="20261226235000_salvar_produto_com_faixas.sql"
 VOLTA="20261226235001_volta_salvar_produto_com_faixas.sql"
 
-rodar_sql() { pg-descartavel psql "$NOME" -q -v ON_ERROR_STOP=1 -f - < "$1"; }
+rodar_sql() { pg-descartavel psql "$NOME" -v ON_ERROR_STOP=1 -f - < "$1" >/dev/null; }
 funcoes() { pg-descartavel psql "$NOME" -tA -c "select count(*) from pg_proc where proname = 'save_product_with_tiers'"; }
 zerar() {
   pg-descartavel psql "$NOME" -q -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" >/dev/null
