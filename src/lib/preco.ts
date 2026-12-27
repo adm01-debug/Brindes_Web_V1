@@ -79,6 +79,20 @@ export function precoDoCampo(raw: string): number | null {
   return parsePrecoBR(raw);
 }
 
+/**
+ * O inverso de `precoDoCampo`: valor do banco -> texto do campo ("12,90"). Todo
+ * preço carregado para edição passa por aqui. `String(12.9)` dá "12.9", que a
+ * leitura acima recusa — e o produto não salvava nem sem mexer no preço.
+ *
+ * Completa duas casas, mas nunca corta: `promo_price` é `numeric` sem escala e
+ * pode ter 3 casas gravadas; 0.125 vira "0,125" e volta 0.125.
+ */
+export function precoParaCampo(valor: number | string | null | undefined): string {
+  if (valor == null || valor === "") return "";
+  const [inteiro, decimal = ""] = String(valor).split(".");
+  return `${inteiro},${decimal.padEnd(2, "0")}`;
+}
+
 /** Texto de conferência: "R$ 1.500,50". `null` quando o campo está vazio ou inválido. */
 export function precoEntendidoBR(raw: string): string | null {
   const valor = precoDoCampo(raw);
