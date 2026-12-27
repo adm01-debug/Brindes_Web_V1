@@ -1443,3 +1443,34 @@ havia antes.
 
 > Lição: uma otimização que depende de privilégio que ninguém tem é uma otimização que não
 > existe. Medir a alternativa que **não** depende do privilégio evita travar a entrega.
+### O bug que a própria otimização criou: o corte sem folga (27/12/2026)
+
+A #188 encurtou a varredura de `cron_problems()` limitando-a às **N linhas mais recentes** de
+`cron.job_run_details`, com *N* = número de jobs (18). O raciocínio era: com *N* jobs, as *N*
+execuções mais recentes cobrem uma de cada. A premissa está errada quando a frequência não é
+uniforme.
+
+Medido em produção: `expire-conversation-mutes` roda a cada minuto e responde por **44.300** das
+**79.230** linhas; `refresh-facet-term-counts` (2 min) por mais **16.000**. Juntas, 76% do
+histórico. Consequência: as 18 linhas mais recentes eram **todas** desses dois jobs, e qualquer
+tarefa de 30 minutos caía fora do recorte e era classificada como `never_ran`.
+
+O sintoma em produção foi exatamente esse: `company-stats-refresh | never_ran`, sendo que a
+tarefa tinha rodado 18 minutos antes e somava **1.477** execuções. Pior, o `cron-watchdog`
+(15 min) se autoalarmava pelo mesmo motivo.
+
+O ensaio no Postgres descartável **não pegou** o defeito porque a distribuição de histórico ali
+era uniforme — o teste só vale quando reproduz a distribuição real.
+
+Correção (`20261227240000_`, PR #191): o corte passou de `count(*)` para **`25 * count(*)`**,
+com folga suficiente para que as tarefas lentas sempre apareçam entre as linhas recentes. Custo
+medido no descartável com a distribuição de produção (64.952 linhas): **28,0 ms** com corte 18
+contra **29,8 ms** com a folga — diferença dentro do ruído, o ganho da #188 preservado.
+
+Prova da correção no descartável, com uma primeira visão de 30 dias atrás: corte 18 devolveu **7
+alertas** (dois deles falsos, `company-stats-refresh` e `cron-watchdog`); com a folga, só os **5
+genuínos**. Em produção, após aplicação, a rodada seguinte do watchdog gravou **0 eventos e 0
+notificações**.
+
+> Lição: todo corte por "as últimas *N* linhas" precisa de folga quando a frequência dos
+> produtores é desigual. A distribuição de produção é parte do cenário de teste, não detalhe.
