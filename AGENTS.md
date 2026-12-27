@@ -217,3 +217,32 @@ falso positivo:
    sucessor para qualquer coisa.
 2. O cache era indexado apenas pelo arquivo conferido, sem o que foi procurado,
    então a resposta de um contaminava a consulta de outro. A chave agora inclui o alvo.
+
+## Migration marcada como aplicada não prova que o SQL rodou
+
+Medido em 27/12/2026 neste projeto (`styrwgbaiexckidrmnha`): a
+`20261226233000_limpa_alertas_cron_falsos` estava em `supabase_migrations` como
+aplicada, mas os 3.108 eventos que ela apaga já não existiam antes dela — foram
+apagados à mão no painel do Supabase. O histórico começa em `20261202120000`,
+com carimbos em `12:00:00` redondos e em ordem: é marca de aplicação pelo
+dashboard, não de `supabase db push`.
+
+Consequência que engana: **`supabase db push` não re-aplica migration que já
+consta como aplicada.** Uma migration de *dado* (DELETE, UPDATE, backfill) pode
+estar registrada e nunca ter surtido efeito, e o repo fica parecendo em dia.
+
+Como conferir, sempre que a migration mexer em dado e não só em estrutura:
+
+```sql
+DELETE FROM ...   -- na PR: comentar a quantidade que espera remover
+```
+
+Depois do deploy, medir em produção (Management API, `SELECT`) e comparar com o
+número escrito na PR. Se o registro diz `sim` e o dado continua lá, é o caso
+acima: abre PR nova com o `DELETE` que faltou — **não** apague linha de
+`supabase_migrations` para forçar o push.
+
+Arquivos: 169/169 batendo em 27/12/2026, mas nenhuma diferença *estrutural* foi
+medida — só de registro. Migration de DDL também pode ter sido aplicada fora,
+então `pg_get_functiondef` / `information_schema` é a fonte da verdade, não a
+tabela de histórico.
