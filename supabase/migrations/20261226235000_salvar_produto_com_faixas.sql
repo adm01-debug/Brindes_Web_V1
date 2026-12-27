@@ -23,14 +23,16 @@
 --
 -- A troca NÃO recria o id das linhas filhas. Hoje nada aponta para
 -- `product_price_tiers` nem para `product_variants` (nenhuma FK, nenhum id
--- guardado em orçamento, pedido ou carrinho), mas DELETE + INSERT daria id
--- novo a cada salvamento e quebraria qualquer ligação futura — ou apagaria em
--- cascata quem apontasse para a linha apagada. Por isso a troca casa linha a
--- linha e faz UPDATE na que já existe:
---   faixas     → pela quantidade mínima (única por produto: uq_..._product_min)
---   variações  → pelo nome, sem diferenciar maiúsculas (uq_product_variants_product_lname)
--- O mesmo vale para `created_at`, `updated_at` e `attributes` das variações,
--- que o DELETE + INSERT perdia.
+-- guardado em orçamento, pedido ou carrinho — conferido nas migrations e no
+-- código nesta PR), mas DELETE + INSERT daria id novo a cada salvamento e
+-- quebraria qualquer ligação futura — ou apagaria em cascata quem apontasse
+-- para a linha apagada. Por isso cada item de `_tiers` e `_variants` aceita
+-- um `id`:
+--   com `id`  → UPDATE naquela linha (o formulário já tem os ids da tela);
+--   sem `id`  → INSERT de linha nova;
+--   o que não veio → DELETE.
+-- `created_at`, `updated_at` e `attributes` das variações também sobrevivem,
+-- coisa que o DELETE + INSERT perdia.
 --
 -- SECURITY INVOKER de propósito: a autorização é a mesma de hoje (dono da
 -- empresa, ou admin — como a RPC de reenvio para análise) — o RLS das
@@ -186,22 +188,29 @@ BEGIN
   END IF;
 
   -- ------------------------------------------------ faixas de preço
-  -- O trigger `product_price_tiers_validate` segue conferindo limite e
-  -- sobreposição dentro desta mesma transação.
+  -- As faixas existentes são gravadas com o id que o formulário mandou (id NULL
+  -- = linha nova) e o resto é apagado. O DELETE vem antes: o trigger
+  -- `product_price_tiers_validate` olha as OUTRAS linhas do produto como estão
+  -- na hora e recusaria estado transitório (a faixa que sai ainda sobre a que
+  -- entra). Quem casa a linha antiga com a nova é o navegador, que já tem os
+  -- ids da tela; aqui o id chega pronto.
   IF jsonb_typeof(_tiers) = 'array' THEN
-    UPDATE public.product_price_tiers t
-       SET max_qty    = NULLIF(j->>'max_qty', '')::integer,
-           unit_price = (j->>'unit_price')::numeric
-      FROM jsonb_array_elements(_tiers) AS j
-     WHERE t.product_id = v_id
-       AND t.min_qty = (j->>'min_qty')::integer;
-
     DELETE FROM public.product_price_tiers t
      WHERE t.product_id = v_id
        AND NOT EXISTS (
          SELECT 1 FROM jsonb_array_elements(_tiers) AS j
-          WHERE (j->>'min_qty')::integer = t.min_qty
+          WHERE j ? 'id'
+            AND (j->>'id')::uuid = t.id
        );
+
+    UPDATE public.product_price_tiers t
+       SET min_qty    = (j->>'min_qty')::integer,
+           max_qty    = NULLIF(j->>'max_qty', '')::integer,
+           unit_price = (j->>'unit_price')::numeric
+      FROM jsonb_array_elements(_tiers) AS j
+     WHERE t.product_id = v_id
+       AND j ? 'id'
+       AND (j->>'id')::uuid = t.id;
 
     INSERT INTO public.product_price_tiers (product_id, min_qty, max_qty, unit_price)
     SELECT v_id,
@@ -209,42 +218,50 @@ BEGIN
            NULLIF(j->>'max_qty', '')::integer,
            (j->>'unit_price')::numeric
       FROM jsonb_array_elements(_tiers) AS j
-     WHERE NOT EXISTS (
+     WHERE NOT (j ? 'id')
+        OR NOT EXISTS (
              SELECT 1 FROM public.product_price_tiers t
               WHERE t.product_id = v_id
-                AND t.min_qty = (j->>'min_qty')::integer
+                AND t.id = (j->>'id')::uuid
            );
   END IF;
 
   -- ------------------------------------------------ variações
-  -- O trigger `trg_product_variants_sanitize` limpa o nome no UPDATE e no
-  -- INSERT, como hoje.
+  -- Mesma regra das faixas: id vindo do formulário = UPDATE naquela linha
+  -- (nome, acréscimo e ordem); id NULL = linha nova; o que não veio sai.
+  -- `created_at` e `attributes` ficam como estavam. O trigger
+  -- `trg_product_variants_sanitize` limpa o nome no UPDATE e no INSERT, como
+  -- hoje.
   IF jsonb_typeof(_variants) = 'array' THEN
+    DELETE FROM public.product_variants v
+     WHERE v.product_id = v_id
+       AND NOT EXISTS (
+         SELECT 1 FROM jsonb_array_elements(_variants) AS j
+          WHERE j ? 'id'
+            AND (j->>'id')::uuid = v.id
+       );
+
     UPDATE public.product_variants v
        SET name             = j->>'name',
            price_adjustment = NULLIF(j->>'price_adjustment', '')::numeric,
            sort_order       = COALESCE((j->>'sort_order')::integer, 0)
       FROM jsonb_array_elements(_variants) AS j
      WHERE v.product_id = v_id
-       AND lower(v.name) = lower(j->>'name');
+       AND j ? 'id'
+       AND (j->>'id')::uuid = v.id;
 
-    DELETE FROM public.product_variants v
-     WHERE v.product_id = v_id
-       AND NOT EXISTS (
-         SELECT 1 FROM jsonb_array_elements(_variants) AS j
-          WHERE lower(j->>'name') = lower(v.name)
-       );
-
-    INSERT INTO public.product_variants (product_id, name, price_adjustment, sort_order)
+    INSERT INTO public.product_variants (product_id, name, price_adjustment, sort_order, attributes)
     SELECT v_id,
            j->>'name',
            NULLIF(j->>'price_adjustment', '')::numeric,
-           COALESCE((j->>'sort_order')::integer, 0)
+           COALESCE((j->>'sort_order')::integer, 0),
+           COALESCE(j->'attributes', '{}'::jsonb)
       FROM jsonb_array_elements(_variants) AS j
-     WHERE NOT EXISTS (
+     WHERE NOT (j ? 'id')
+        OR NOT EXISTS (
              SELECT 1 FROM public.product_variants v
               WHERE v.product_id = v_id
-                AND lower(v.name) = lower(j->>'name')
+                AND v.id = (j->>'id')::uuid
            );
   END IF;
 

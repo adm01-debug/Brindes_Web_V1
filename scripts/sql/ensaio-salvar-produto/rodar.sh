@@ -1,7 +1,7 @@
 #!/bin/bash
 # Ensaio de `20261226235000_salvar_produto_com_faixas.sql` num banco DESCARTÁVEL.
 #
-# Prova duas coisas:
+# Prova (detalhe de cada caso em 2-prova.sql):
 #   1. a migration pode ser aplicada duas vezes, a volta existe e funciona, e a
 #      reaplicação depois da volta também passa;
 #   2. uma falha no meio da gravação (faixas sobrepostas recusadas pela trigger do
@@ -14,8 +14,16 @@
 #   scripts/sql/ensaio-salvar-produto/rodar.sh
 #   pg-descartavel apagar ensaio-salvar-produto
 #
-# O schema `auth`, os papéis `anon`/`authenticated` e a tabela de empresas são
-# reproduzidos no mínimo (1-base.sql): num Postgres limpo quem os cria é o Supabase.
+# O schema `auth`, os papéis `anon`/`authenticated` e as tabelas são recortados
+# das migrations do repositório em 1-base.sql (cada bloco cita o arquivo de
+# origem; o que ficou de fora está no corpo da PR): num Postgres limpo quem os
+# cria é o Supabase. RLS fica LIGADA, com as policies reais, porque um dos casos
+# roda como `authenticated` (dono, outro vendedor e administrador).
+#
+# A volta é `volta.sql`, nesta mesma pasta — NÃO é migração: ficava em
+# supabase/migrations com número seguinte e, ao aplicar as pendentes, criaria a
+# função e a apagaria logo depois.
+#
 # Nada aqui toca produção — o ensaio só lê arquivos deste repositório.
 set -euo pipefail
 
@@ -24,13 +32,14 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RAIZ="$(cd "$DIR/../../.." && pwd)"
 MIG_DIR="$RAIZ/supabase/migrations"
 MIG="20261226235000_salvar_produto_com_faixas.sql"
-VOLTA="20261226235001_volta_salvar_produto_com_faixas.sql"
+VOLTA="$DIR/volta.sql"
 
-rodar_sql() { pg-descartavel psql "$NOME" -v ON_ERROR_STOP=1 -f - < "$1" >/dev/null; }
+# A saída do psql (tags de comando, SELECTs) some; NOTICE (o que cada caso
+# provou) e ERROR (com contexto) continuam aparecendo.
+rodar_sql() { pg-descartavel psql "$NOME" -v ON_ERROR_STOP=1 -q -f - < "$1" 2>&1 >/dev/null; }
 funcoes() { pg-descartavel psql "$NOME" -tA -c "select count(*) from pg_proc where proname = 'save_product_with_tiers'"; }
 zerar() {
-  pg-descartavel psql "$NOME" -q -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" >/dev/null
-  pg-descartavel psql "$NOME" -q -c "DROP SCHEMA IF EXISTS auth CASCADE; DROP FUNCTION IF EXISTS public.has_role(uuid,text);" >/dev/null
+  pg-descartavel psql "$NOME" -q -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public; DROP SCHEMA IF EXISTS auth CASCADE;" >/dev/null
   rodar_sql "$DIR/1-base.sql"
 }
 
@@ -49,7 +58,7 @@ for passo in "$MIG 1a" "$MIG 2a"; do
   exigir 1 "$(funcoes)" "aplicação $rotulo"
 done
 rodar_sql "$DIR/2-prova.sql"
-rodar_sql "$MIG_DIR/$VOLTA"
+rodar_sql "$VOLTA"
 exigir 0 "$(funcoes)" "volta remove a função"
 rodar_sql "$MIG_DIR/$MIG"
 exigir 1 "$(funcoes)" "reaplicação depois da volta"
