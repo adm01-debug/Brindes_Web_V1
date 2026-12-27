@@ -184,3 +184,20 @@ A moderna rotaciona sozinha no painel (Settings › API) e exige apenas atualiza
 **Segredo morto a remover:** `SUPABASE_JWT_SECRET` existe no Vercel e **nenhum
 código o lê** (`git grep` em toda a `main`: zero). Guardar um segredo sem uso é
 superfície de ataque sem contrapartida — apagar do Vercel não muda comportamento.
+
+## Rodar os testes localmente exige o dev server
+
+Oito suítes de `src/lib/` fazem `fetch` em `http://localhost:8080` e conferem
+o HTML/HTTP de verdade: `media-route`, `ssr-integrity`, `seo-arquivos`,
+`preload-contract`, `performance-budget`, `crawl-coverage`, `image-cls` e
+`search-url`. Sem servidor, elas **falham todas** (33 falhas) — e não é defeito:
+o `ci.yml` tem o passo **"Subir o dev server"** antes de **"Testes"**, e lá passam.
+
+Pior: se outra coisa estiver escutando na 8080, elas passam ou falham por
+motivo alheio. Vi 200 em `/i/bucket-inventado/arquivo.jpg` sem nenhum servidor
+deste projeto rodando. Para saber se a falha é real, rode com
+`TEST_BASE_URL=http://127.0.0.1:9` **sem** servidor: o que falhar é dependente
+de servidor; o que passar é lógica pura e vale como sinal.
+
+Conclusão prática: **falha nessas 8 suítes sem dev server não é bug.** Leia o
+`ci.yml` antes de "consertar" teste quebrado.
