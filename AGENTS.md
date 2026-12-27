@@ -246,3 +246,30 @@ Arquivos: 169/169 batendo em 27/12/2026, mas nenhuma diferença *estrutural* foi
 medida — só de registro. Migration de DDL também pode ter sido aplicada fora,
 então `pg_get_functiondef` / `information_schema` é a fonte da verdade, não a
 tabela de histórico.
+
+## `cron.job_run_details.status` não tem estado "em execução"
+
+Medido em 27/12/2026: **78.727 de 78.727** linhas com `status = 'succeeded'`. Não
+existe `running` nem `scheduled` — a linha nasce já finalizada, e `end_time` só é
+preenchido ao terminar. Consequência prática: **é impossível detectar "está rodando
+agora" olhando `status`**. Qualquer campo `em_curso` que exija `status = 'scheduled'`
+é código morto: nunca será verdadeiro.
+
+O sintoma que isso já causou: o `cron-watchdog` avalia `cron_problems()` a cada
+15 min e, no mesmo segundo em que ele inicia, outros jobs do pg_cron também iniciam
+(`:00`, `:15`, `:30`, `:45`). Um run recém-começado tem `end_time IS NULL`, caía no
+ramo "interrompido no meio" e alarmava como `stalled`. Em 27/12 as 15:00Z gerou 4
+`cron_stalled` falsos, um deles com 165 ms de vida (corrigido na #179 com carência
+de 1 minuto).
+
+Regras ao mexer em `cron_problems()`:
+
+- Nunca usar `status` para saber se um run está em curso. Use `end_time IS NULL`
+  **com** uma carência (hoje 1 minuto) para não confundir startup com run morto.
+- Ao aplicar migration que troca a função ou suas tabelas, evite os minutos
+  `:00/:15/:30/:45`: se o watchdog rodar no meio da troca, ele pode avaliar um
+  estado transitório e gravar alerta falso. Depois de aplicar, **não** conclua pelo
+  `count(*)` do instante — espere a próxima janela do watchdog e confira que
+  `security_events` com `event_type LIKE 'cron_%'` não cresceu.
+- Não apague os eventos falsos como "limpeza": sem entender a corrida, eles voltam
+  na janela seguinte.
