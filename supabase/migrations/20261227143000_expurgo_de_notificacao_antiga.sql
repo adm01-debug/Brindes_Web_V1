@@ -1,4 +1,4 @@
--- Expurgo de notificacao antiga que ninguem leu.
+-- Expurgo de notificacao de sistema antiga.
 --
 -- `security_events_purge` (180 dias, job `security_events_purge_job`) cuida do
 -- historico de seguranca, mas `notifications` nunca teve expurgo: toda
@@ -6,10 +6,13 @@
 -- usuario, mesmo que o fato nao exista mais. Em 27/12/2026 eram 26 avisos de
 -- cron preso, todos nao lidos, de um problema que ja tinha sido corrigido.
 --
--- Regra: notificacao de sistema nao lida, com mais de 90 dias, sai. As lidas
--- tambem (nao servem de nada depois de lidas), e as de `lead`, `question`,
--- `message` e `review`, que sao conversa e nao alerta, ficam intocadas -
--- qualquer expurgo delas e decisao de negocio, nao de manutencao.
+-- Regra executada pelo DELETE abaixo, unica fonte de verdade:
+--   kind = 'system' E created_at mais antigo que _older_than_days  ->  sai
+-- Tudo mais fica: `lead`, `question`, `message` e `review` sao conversa e nao
+-- alerta, e notificacao ja lida continua registrada como historico do usuario.
+-- Expurgo fora dessa condicao e decisao de negocio, nao de manutencao. (O
+-- cabecalho anterior dizia que "as lidas tambem" saiam; o DELETE nunca fez
+-- isso - nao existe filtro de leitura na funcao.)
 --
 -- Idade 90 dias escolhida porque o aviso mais util no painel e o da semana;
 -- 90 da margem para investigar com calma sem encher a campainha.
