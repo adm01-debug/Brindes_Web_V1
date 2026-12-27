@@ -1,0 +1,10 @@
+{
+  "leia": "Arquivos apagados de proposito que continuam existindo nas refs de resgate. Cada entrada precisa de motivo escrito; o vigia (scripts/vigia-refs.mjs) deixa de alarmar esses caminhos. Nao use isto para esconder perda de trabalho: so para o que foi removido de forma consciente, com o conteudo provado obsoleto.",
+  "removidos": [
+    {
+      "caminho": ".impeccable/hook.cache.json",
+      "em": "2026-12-27",
+      "motivo": "Cache local da ferramenta impeccable: guarda caminho absoluto da maquina de quem rodou e muda a cada execucao. Foi removido do versionamento na PR #170 e passou a ser ignorado no .gitignore. Nao e codigo nem dado do produto."
+    }
+  ]
+}

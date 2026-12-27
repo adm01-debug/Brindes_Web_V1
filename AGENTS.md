@@ -201,3 +201,19 @@ de servidor; o que passar é lógica pura e vale como sinal.
 
 Conclusão prática: **falha nessas 8 suítes sem dev server não é bug.** Leia o
 `ci.yml` antes de "consertar" teste quebrado.
+
+**Teste 7 — remoção declarada.** Arquivo apagado de propósito (cache de ferramenta,
+artefato gerado) continua existindo nas refs de resgate para sempre. Em vez de
+alarme eterno, ele se registra em `scripts/remocoes-declaradas.json` com data e
+motivo escrito. O vigia lê esse arquivo e deixa de alarmar o caminho. **Não use
+para esconder perda de trabalho:** só para o que foi removido de forma consciente,
+com o conteúdo provado obsoleto.
+
+Duas armadilhas que o critério de "sucessor declarado" já caiu, e que custaram
+falso positivo:
+
+1. A citação na `main` costuma ser o caminho **relativo** (`lib/supabase-env.ts`),
+   não o nome do arquivo sozinho. Procurar só pelo nome achava tudo e "provava"
+   sucessor para qualquer coisa.
+2. O cache era indexado apenas pelo arquivo conferido, sem o que foi procurado,
+   então a resposta de um contaminava a consulta de outro. A chave agora inclui o alvo.

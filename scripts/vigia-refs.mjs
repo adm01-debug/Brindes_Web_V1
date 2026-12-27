@@ -32,6 +32,7 @@
 //      DETALHADO=1 node scripts/vigia-refs.mjs   -> lista cada arquivo conferido
 
 import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 
 const REFS = ["refs/autosave", "refs/autosave-conferido", "refs/autosave-bloqueado", "refs/prhead"];
 const DETALHADO = process.env.DETALHADO === "1";
@@ -84,6 +85,17 @@ function linhas(blob) {
   );
 }
 
+// Teste 7: remocao declarada. Arquivo apagado de proposito (cache de ferramenta,
+// artefato gerado) continua nas refs de resgate e parecia orfao para sempre. O
+// registro fica em scripts/remocoes-declaradas.json, versionado, com o motivo —
+// apagar sem motivo escrito nao passa em revisao.
+const REMOCOES = (() => {
+  const caminho = new URL("./remocoes-declaradas.json", import.meta.url);
+  if (!existsSync(caminho)) return new Set();
+  const dados = JSON.parse(readFileSync(caminho, "utf8"));
+  return new Set((dados.removidos || []).map((r) => r.caminho));
+})();
+
 // Cache: ler 2 mil blobs a cada arquivo conferido trava o script.
 const cacheLinhas = new Map();
 const cacheCita = new Map();
@@ -115,17 +127,29 @@ function indicePorLinha(naMain) {
 // É a prova mais forte de absorção intencional: "lib/supabase-env.ts, que não
 // existe mais: a fonte única hoje é integrations/supabase/env.server.ts".
 function citadoNaMain(naMain, caminho, cacheCita) {
-  const nome = caminho.split("/").pop();
+  const partes = caminho.split("/");
+  const nome = partes.pop();
+  // A citacao costuma ser o caminho relativo dentro de src ("lib/supabase-env.ts"),
+  // nao o nome solto: procurar so pelo nome acha tudo e o "sucessor" vira falso
+  // positivo, escondendo orfao de verdade.
+  const relativos = new Set([nome]);
+  for (let i = 1; i < partes.length; i += 1) relativos.add(partes.slice(i).concat(nome).join("/"));
+
   for (const outro of naMain.keys()) {
     if (outro === caminho) continue;
-    if (!cacheCita.has(outro)) {
-      const texto = execFileSync("git", ["cat-file", "blob", `origin/main:${outro}`], {
-        encoding: "utf8",
-        maxBuffer: 64 * 1024 * 1024,
-      });
-      cacheCita.set(outro, texto.includes(nome));
+    for (const alvo of relativos) {
+      // A chave inclui o que foi procurado: indexar so pelo arquivo fazia a
+      // resposta de um contaminar a consulta de outro.
+      const chave = outro + "\u0000" + alvo;
+      if (!cacheCita.has(chave)) {
+        const texto = execFileSync("git", ["cat-file", "blob", "origin/main:" + outro], {
+          encoding: "utf8",
+          maxBuffer: 64 * 1024 * 1024,
+        });
+        cacheCita.set(chave, texto.includes(alvo));
+      }
+      if (cacheCita.get(chave)) return outro;
     }
-    if (cacheCita.get(outro)) return outro;
   }
   return null;
 }
@@ -203,6 +227,12 @@ function main() {
       const sucessor = citadoNaMain(naMain, caminho, cacheCita);
       if (sucessor) {
         if (DETALHADO) console.log(`  > ${caminho} citado em ${sucessor}`);
+        continue;
+      }
+
+      if (REMOCOES.has(caminho)) {
+        if (DETALHADO)
+          console.log(`  > ${caminho} removido de proposito (remocoes-declaradas.json)`);
         continue;
       }
 
