@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePrecoBR, precoDoCampo, precoEntendidoBR } from "@/lib/preco";
+import { parsePrecoBR, precoDoCampo, precoEntendidoBR, precoParaCampo } from "@/lib/preco";
 
 describe("parsePrecoBR: ponto é separador de MILHAR", () => {
   /**
@@ -72,6 +72,28 @@ describe("precoDoCampo: campo vazio é 'sem preço', não zero", () => {
 
   it("milhar brasileiro passa", () => {
     expect(precoDoCampo("1.500")).toBe(1500);
+  });
+});
+
+describe("precoParaCampo: valor do banco volta igual depois de passar pelo campo", () => {
+  it("escreve no formato brasileiro, com duas casas", () => {
+    expect(precoParaCampo(12.9)).toBe("12,90");
+    expect(precoParaCampo(1500)).toBe("1500,00");
+    expect(precoParaCampo(-2.5)).toBe("-2,50");
+    expect(precoParaCampo("12.90")).toBe("12,90");
+  });
+
+  it("nulo vira campo vazio; zero continua zero", () => {
+    expect(precoParaCampo(null)).toBe("");
+    expect(precoParaCampo(undefined)).toBe("");
+    expect(precoDoCampo(precoParaCampo(0))).toBe(0);
+  });
+
+  it("ida e volta sem perda: todos os centavos até R$ 200, negativos, extremos e 3 casas", () => {
+    const valores = [1500.5, 99_999_999.99, 0.125, 12.345, 1234567.8];
+    for (let c = 0; c <= 20_000; c++) valores.push(c / 100, -c / 100);
+    const errados = valores.filter((v) => precoDoCampo(precoParaCampo(v)) !== v && v !== 0);
+    expect(errados).toEqual([]);
   });
 });
 

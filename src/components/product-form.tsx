@@ -40,7 +40,7 @@ import { PriceTiersEditor } from "@/components/price-tiers-editor";
 import { FacetsPicker } from "@/components/facets-picker";
 import { dedupeFacetIds, facetSelectionSchema } from "@/lib/facets";
 import { validateTiers, draftsToTiers, type PriceTierDraft } from "@/lib/price-tiers";
-import { precoDoCampo, precoEntendidoBR } from "@/lib/preco";
+import { precoDoCampo, precoEntendidoBR, precoParaCampo } from "@/lib/preco";
 import { Loader2, Upload, X } from "lucide-react";
 
 /** Limite de fotos por produto, para a grade não virar um catálogo inteiro. */
@@ -99,7 +99,7 @@ function toFormValues(initial?: Partial<ProductInput>): FormValues {
     category_id: initial?.category_id ?? null,
     short_description: initial?.short_description ?? "",
     description: initial?.description ?? "",
-    price: initial?.price != null ? String(initial.price) : "",
+    price: precoParaCampo(initial?.price),
     price_on_request: initial?.price_on_request ?? false,
     material: initial?.material ?? "",
     dimensions: initial?.dimensions ?? "",
@@ -110,7 +110,7 @@ function toFormValues(initial?: Partial<ProductInput>): FormValues {
       initial?.production_time_days != null ? String(initial.production_time_days) : "",
     customization_options: initial?.customization_options ?? "",
     is_active: initial?.is_active ?? true,
-    promo_price: initial?.promo_price != null ? String(initial.promo_price) : "",
+    promo_price: precoParaCampo(initial?.promo_price),
     is_clearance: initial?.is_clearance ?? false,
     is_unusual: initial?.is_unusual ?? false,
     video_url: initial?.video_url ?? "",
@@ -243,7 +243,7 @@ export function ProductForm({
             key: t.id,
             min_qty: String(t.min_qty),
             max_qty: t.max_qty == null ? "" : String(t.max_qty),
-            unit_price: String(t.unit_price),
+            unit_price: precoParaCampo(t.unit_price),
           })),
         );
         setFacetIds((facetsRes.data ?? []).map((f) => f.term_id));
@@ -252,7 +252,7 @@ export function ProductForm({
             key: v.id,
             id: v.id,
             name: v.name,
-            price_adjustment: v.price_adjustment == null ? "" : String(v.price_adjustment),
+            price_adjustment: precoParaCampo(v.price_adjustment),
           })),
         );
         setDateIds((datesRes.data ?? []).map((d) => d.date_id));
