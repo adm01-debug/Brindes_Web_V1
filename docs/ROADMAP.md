@@ -1361,3 +1361,27 @@ SELECT cron.alter_job(jobid, active := true) FROM cron.job
                    'storage-purge-kit-assets',
                    'storage-purge-chat-attachments');
 ```
+
+### Medição de órfãos por bucket — 27/12/2026
+
+Contagem anterior desta sessão atribuiu 4 órfãos a `kit-assets`. **Estava errada**: aplicou a
+regra de `product-images` (cruzar com `product_images.url`) aos quatro buckets. Cada bucket
+tem a sua própria referência — `companies.logo_url`/`banner_url`, `kits.cover_url`,
+`messages.attachment_url` — e a varredura de `storage_purge_orphans` usa a certa em cada ramo.
+
+Rodando a condição **exata** de cada ramo, em leitura, contra produção em 27/12/2026:
+
+| Bucket | Objetos | Órfãos | Referência cruzada |
+| --- | --- | --- | --- |
+| `product-images` | 12 | 0 | `product_images.url` (12 linhas) |
+| `company-assets` | 0 | 0 | `companies.logo_url`, `banner_url` |
+| `kit-assets` | 4 | **0** | `kits.cover_url` (4 kits, 4 com capa, os nomes batem) |
+| `chat-attachments` | 0 | 0 | `messages.attachment_url` |
+
+Os 4 PNG de `kit-assets` (`boas-vindas`, `eventos-corporativos`, `fim-de-ano`, `sustentavel`)
+são as capas dos 4 kits ativos. Religar a varredura **não** os apaga — se o resultado acima
+tivesse sido 4, religar a limpeza teria destruído as capas e o hub `/kit/<slug>` voltaria ao
+placeholder.
+
+> Lição: "sem referência" só existe em relação a **uma** tabela. Reaproveitar o `NOT EXISTS`
+> de um bucket para outro responde a pergunta errada, e a resposta errada aqui era destrutiva.
