@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { appDisponivel, SERVER_BASE, SERVIDOR_AUSENTE } from "./contract-test-server";
+
+const BASE = SERVER_BASE;
 
 /**
  * Contrato de preload de imagem.
@@ -11,8 +14,6 @@ import { describe, expect, it } from "vitest";
  * Estes testes rodam contra o HTML de SSR real — o único lugar onde a
  * divergência aparece.
  */
-
-const BASE = process.env.TEST_BASE_URL ?? "http://localhost:8080";
 
 /**
  * Host de onde o storage serve as imagens. Vinha escrito como ".supabase.co"
@@ -86,6 +87,11 @@ async function firstUrlFrom(sitemapPath: string): Promise<string | null> {
   if (!match) return null;
   return new URL(match[1]).pathname;
 }
+
+// Contrato HTTP: sem o app no ar o erro precisa dizer isso, nao "ECONNREFUSED".
+beforeAll(async () => {
+  if (!(await appDisponivel())) throw new Error(SERVIDOR_AUSENTE);
+});
 
 describe("Contrato de preload de imagem (LCP)", () => {
   it("home não desperdiça preload em imagem ausente do documento", async () => {

@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { appDisponivel, SERVER_BASE, SERVIDOR_AUSENTE } from "./contract-test-server";
+
+const BASE = SERVER_BASE;
 
 /**
  * Regressão crítica: um erro lançado durante o SSR (ex.: hook exigindo
@@ -6,8 +9,6 @@ import { describe, expect, it } from "vitest";
  * para client-rendering. O HTML fica sem conteúdo indexável, mas a resposta
  * ainda é 200 — falha silenciosa. Este gate detecta o marcador do React.
  */
-
-const BASE = process.env.TEST_BASE_URL ?? "http://localhost:8080";
 
 const ROUTES = [
   "/",
@@ -27,6 +28,11 @@ const ROUTES = [
  * antes de a trilha passar a declará-lo.
  */
 const ROTAS_COM_TRILHA = ["/planos", "/blog", "/datas-comemorativas", "/ideias", "/categorias"];
+
+// Contrato HTTP: sem o app no ar o erro precisa dizer isso, nao "ECONNREFUSED".
+beforeAll(async () => {
+  if (!(await appDisponivel())) throw new Error(SERVIDOR_AUSENTE);
+});
 
 describe("JSON-LD da trilha de navegação", () => {
   for (const route of ROTAS_COM_TRILHA) {

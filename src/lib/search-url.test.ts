@@ -1,12 +1,18 @@
-import { describe, it, expect } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { appDisponivel, SERVER_BASE, SERVIDOR_AUSENTE } from "./contract-test-server";
 
-const BASE = process.env.TEST_BASE_URL ?? "http://localhost:8080";
+const BASE = SERVER_BASE;
 
 /**
  * Regressão: `/buscar` não pode responder 3xx normalizando parâmetros padrão.
  * Um redirect para `?q=&categoria=&...` divergiria do canonical, poluiria o
  * histórico do navegador e custaria um round-trip extra em toda entrada.
  */
+// Contrato HTTP: sem o app no ar o erro precisa dizer isso, nao "ECONNREFUSED".
+beforeAll(async () => {
+  if (!(await appDisponivel())) throw new Error(SERVIDOR_AUSENTE);
+});
+
 describe("URL de busca — canônica e sem redirect", () => {
   const urls = [
     "/buscar",

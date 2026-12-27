@@ -13,5 +13,10 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
+    // Os contratos HTTP buscam rotas reais no `vite dev`; a primeira visita a
+    // uma rota compila no meio do teste e passa dos 5s padrao, o que aparecia
+    // como falha intermitente conforme a ordem de execucao.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });
