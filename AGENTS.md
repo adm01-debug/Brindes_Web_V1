@@ -190,7 +190,7 @@ superfície de ataque sem contrapartida — apagar do Vercel não muda comportam
 Oito suítes de `src/lib/` fazem `fetch` em `http://localhost:8080` e conferem
 o HTML/HTTP de verdade: `media-route`, `ssr-integrity`, `seo-arquivos`,
 `preload-contract`, `performance-budget`, `crawl-coverage`, `image-cls` e
-`search-url`. Sem servidor, elas **falham todas** (33 falhas) — e não é defeito:
+`search-url`. Sem servidor, elas **falham todas** (51 falhas) — e não é defeito:
 o `ci.yml` tem o passo **"Subir o dev server"** antes de **"Testes"**, e lá passam.
 
 Pior: se outra coisa estiver escutando na 8080, elas passam ou falham por
