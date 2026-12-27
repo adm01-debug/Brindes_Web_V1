@@ -10,10 +10,12 @@
  * É amostral por desenho: o objetivo é detectar regressão de rota/render, não
  * varrer o catálogo inteiro a cada commit.
  */
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { robotsRuleToRegExp } from "./robots-rules";
+import { appDisponivel, SERVER_BASE, SERVIDOR_AUSENTE } from "./contract-test-server";
 
-const BASE = process.env.CRAWL_BASE_URL ?? "http://localhost:8080";
+const BASE = SERVER_BASE;
+
 /** Quantas URLs checar por sitemap filho. */
 const SAMPLE_PER_SITEMAP = 4;
 
@@ -41,6 +43,11 @@ async function fetchText(url: string): Promise<{ status: number; text: string }>
 function sample<T>(items: T[], n: number): T[] {
   return items.slice(0, n);
 }
+
+// Contrato HTTP: sem o app no ar o erro precisa dizer isso, nao "ECONNREFUSED".
+beforeAll(async () => {
+  if (!(await appDisponivel())) throw new Error(SERVIDOR_AUSENTE);
+});
 
 describe("Cobertura de crawl — sitemap x rotas reais", () => {
   it("índice de sitemaps é XML válido e aponta para filhos acessíveis", async () => {

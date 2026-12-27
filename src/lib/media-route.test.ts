@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import { appDisponivel, SERVER_BASE, SERVIDOR_AUSENTE } from "./contract-test-server";
+
+const BASE = SERVER_BASE;
 
 /**
  * Contrato da rota de mídia `/i/<bucket>/<path>` (src/routes/i.$.ts).
@@ -7,11 +10,15 @@ import { describe, expect, it } from "vitest";
  * um endpoint público que fala com o storage, os limites (allow-list de
  * buckets, ausência de path traversal) são parte do contrato — não detalhes.
  */
-const BASE = process.env.TEST_BASE_URL ?? "http://localhost:8080";
 
 async function head(path: string) {
   return fetch(`${BASE}${path}`, { redirect: "manual" });
 }
+
+// Contrato HTTP: sem o app no ar o erro precisa dizer isso, nao "ECONNREFUSED".
+beforeAll(async () => {
+  if (!(await appDisponivel())) throw new Error(SERVIDOR_AUSENTE);
+});
 
 describe("rota de mídia /i/$", () => {
   it("rejeita bucket fora da allow-list", async () => {
