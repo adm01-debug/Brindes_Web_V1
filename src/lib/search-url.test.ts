@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-const BASE = "http://localhost:8080";
+const BASE = process.env.TEST_BASE_URL ?? "http://localhost:8080";
 
 /**
  * Regressão: `/buscar` não pode responder 3xx normalizando parâmetros padrão.
