@@ -1312,3 +1312,52 @@ Decisão registrada: **não criar retenção nova**. A de 180 dias já expressa
 "guardar tudo, sempre auditável", tem janela maior que a de qualquer outra tabela
 operacional e está desligada junto com os demais expurgos pela
 `20261226210000_pausa_rotinas_de_expurgo.sql`. Criar outra seria duplicata.
+### Limpeza de arquivo x limpeza de histórico (medido em 27/12/2026)
+
+A pausa de `20261226210000_` desligou 9 jobs de uma vez, e eles não são a mesma
+coisa:
+
+| Job | O que apaga | Tabela de negócio | Estado |
+|---|---|---|---|
+| `storage-cleanup-worker` (`*/5`) | arquivo da fila `storage_cleanup_queue` | nenhuma | pausado |
+| `storage-purge-orphans-product-images` (dom 04:35) | arquivo sem `product_images` que aponte | intocada | pausado |
+| `storage-purge-orphans-company-assets` (dom 04:50) | arquivo sem `companies.logo_url`/`banner_url` | intocada | pausado |
+| `storage-purge-kit-assets` (dom 05:05) | arquivo sem `kits.cover_url` | intocada | pausado |
+| `storage-purge-chat-attachments` (dom 05:20) | arquivo sem `messages.attachment_url` | intocada | pausado |
+| `audit-log-purge-monthly` | **linha** de `audit_log` | — | pausado |
+| `leads_purge_job` | **linha** de `leads` | — | pausado |
+| `product-views-daily-purge` | **linha** de `product_views` | — | pausado |
+| `security_events_purge_job` | **linha** de `security_events` | — | pausado |
+
+Os cinco primeiros só removem **arquivo órfão do Storage**: todos têm
+`NOT EXISTS` contra a tabela que deveria apontar para o arquivo e corte de 1 dia
+em `created_at` (`storage_purge_orphans`, em
+`20261218120000_limpeza_storage_volta_a_apagar.sql`). Não apagam linha de
+negócio nenhuma. Os quatro últimos são os expurgos de histórico que a decisão
+acima mantém pausados — e continuam.
+
+Volume medido em produção em 27/12/2026, com os jobs pausados:
+
+- `storage.objects`: **16 objetos** — 12 em `product-images`, 4 em `kit-assets`,
+  0 em `chat-attachments`, 0 em `company-assets`;
+- **todos os 16 têm referência** (1 cada) em `product_images`/`kits`: zero
+  órfão acumulado até aqui;
+- `storage_cleanup_queue`: **0 linhas**;
+- `audit_log` com `action = 'storage_cleanup_gave_up'`: **0 linhas**.
+
+Ou seja: a pausa não está criando lixo hoje. O risco é futuro — trocar a capa de
+um kit ou apagar uma mensagem com anexo não apaga o arquivo, e nada mais varre.
+Com o volume atual, o custo disso é de alguns kilobytes por ano.
+
+**Pendência para o dono:** religar **só** os 5 jobs de arquivo exige alterar
+`cron.job` em produção (DDL/agendamento), então não foi feito por conta própria.
+O comando está no cabeçalho de `20261226210000_pausa_rotinas_de_expurgo.sql`:
+
+```sql
+SELECT cron.alter_job(jobid, active := true) FROM cron.job
+ WHERE jobname IN ('storage-cleanup-worker',
+                   'storage-purge-orphans-product-images',
+                   'storage-purge-orphans-company-assets',
+                   'storage-purge-kit-assets',
+                   'storage-purge-chat-attachments');
+```
