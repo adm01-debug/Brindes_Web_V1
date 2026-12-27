@@ -45,3 +45,16 @@ jobs:
           DIAS: ${{ inputs.dias || '7' }}
           # No cron não existe `inputs.dias`; o script cai no padrão 7.
         run: node scripts/vigia-branches.mjs
+
+      # O repositorio do runner nao traz as refs refs/autosave, refs/prhead e
+      # refs/resgate (o checkout padrao so busca branches e tags), e sem elas
+      # o vigia de refs responderia "Nenhuma ref de resgate" — verde falso.
+      - name: Trazer as refs de resgate
+        run: git fetch --no-tags origin "+refs/autosave/*:refs/autosave/*" "+refs/prhead/*:refs/prhead/*" "+refs/resgate/*:refs/resgate/*"
+
+      # O trabalho guardado nessas refs so era auditado a mao: os 200 e poucos
+      # pontos de resgate ficaram redundantes e ninguem sabia, entao o proximo
+      # agente refazia a mesma analise. Aqui a conferencia roda junto com a
+      # varredura de branch e falha (status vermelho) quando aparece orfao real.
+      - name: Conferir o conteudo das refs de resgate
+        run: node scripts/vigia-refs.mjs
