@@ -15,3 +15,10 @@
 -- revertida antes (o histórico de migrações do projeto é a fonte da verdade).
 
 DROP FUNCTION IF EXISTS public.save_product_with_tiers(uuid, jsonb, jsonb, jsonb, jsonb, jsonb);
+
+-- As duas policies de administrador nas tabelas filhas também saem: antes desta
+-- migração elas não existiam.
+DROP POLICY IF EXISTS "Admins can manage all product price tiers" ON public.product_price_tiers;
+DROP POLICY IF EXISTS "Admins can manage all product variants" ON public.product_variants;
+
+DROP FUNCTION IF EXISTS public.save_product_with_tiers_trava(boolean);

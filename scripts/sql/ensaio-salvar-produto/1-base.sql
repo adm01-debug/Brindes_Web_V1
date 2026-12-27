@@ -13,6 +13,10 @@
 --   * `products_guard_owner_update` (moderação) e `products_updated_at`;
 --   * RLS LIGADA nas cinco tabelas, com as policies reais do dono da empresa e
 --     do admin — a prova de permissão roda com a sessão `authenticated`.
+--     Nenhuma policy é suposta: `product_facets` e `product_commemorative_dates`
+--     têm as policies do repositório, nome por nome, inclusive a do admin. A
+--     policy de admin em `product_price_tiers`/`product_variants` é criada pela
+--     própria migration em prova (a do 1-base é só a do dono, como era antes).
 --
 -- Fica de fora, de propósito: `categories` (a função só converte o id em uuid,
 -- não há FK aqui), `views_count`, `currency`, `weight_grams`, `slug` e
@@ -34,6 +38,7 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated;
 CREATE SCHEMA IF NOT EXISTS auth;
 CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE
   AS $$ SELECT current_setting('ensaio.uid', true)::uuid $$;
+GRANT USAGE ON SCHEMA auth TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
 
 CREATE TYPE public.app_role AS ENUM ('admin', 'company_owner');
@@ -319,7 +324,12 @@ FOR EACH ROW EXECUTE FUNCTION public.product_variants_sanitize();
 
 -- ---------------------------------------------------------------- facetas
 -- 20260726184058 (product_facets).
-CREATE TABLE public.facet_terms (id uuid PRIMARY KEY DEFAULT gen_random_uuid());
+-- 20260726184058 (facet_terms): só as colunas que a policy de escrita do dono
+-- consulta (`is_active`).
+CREATE TABLE public.facet_terms (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  is_active boolean NOT NULL DEFAULT true
+);
 
 CREATE TABLE public.product_facets (
   product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
@@ -332,12 +342,39 @@ GRANT SELECT ON public.product_facets TO anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.product_facets TO authenticated;
 ALTER TABLE public.product_facets ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Owners can manage their product facets"
-  ON public.product_facets FOR ALL TO authenticated
+-- As policies de `product_facets` são as REAIS (20260726184058), nome por
+-- nome: leitura pública, leitura do dono, escrita do dono (produto não
+-- apagado e termo ativo), exclusão do dono e admin. A policy de admin NÃO é
+-- suposta: é a do repositório.
+CREATE POLICY "product_facets_public_read"
+  ON public.product_facets FOR SELECT
   USING (EXISTS (SELECT 1 FROM public.products p JOIN public.companies c ON c.id = p.company_id
-                  WHERE p.id = product_facets.product_id AND c.owner_id = auth.uid()))
-  WITH CHECK (EXISTS (SELECT 1 FROM public.products p JOIN public.companies c ON c.id = p.company_id
-                       WHERE p.id = product_facets.product_id AND c.owner_id = auth.uid()));
+                  WHERE p.id = product_facets.product_id AND p.is_active = true
+                    AND p.deleted_at IS NULL AND c.status = 'approved'));
+
+CREATE POLICY "product_facets_owner_read"
+  ON public.product_facets FOR SELECT TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.products p JOIN public.companies c ON c.id = p.company_id
+                  WHERE p.id = product_facets.product_id AND c.owner_id = auth.uid()));
+
+CREATE POLICY "product_facets_owner_write"
+  ON public.product_facets FOR INSERT TO authenticated
+  WITH CHECK (
+    EXISTS (SELECT 1 FROM public.products p JOIN public.companies c ON c.id = p.company_id
+             WHERE p.id = product_facets.product_id AND c.owner_id = auth.uid()
+               AND p.deleted_at IS NULL)
+    AND EXISTS (SELECT 1 FROM public.facet_terms t WHERE t.id = product_facets.term_id AND t.is_active = true)
+  );
+
+CREATE POLICY "product_facets_owner_delete"
+  ON public.product_facets FOR DELETE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.products p JOIN public.companies c ON c.id = p.company_id
+                  WHERE p.id = product_facets.product_id AND c.owner_id = auth.uid()));
+
+CREATE POLICY "product_facets_admin_all"
+  ON public.product_facets FOR ALL TO authenticated
+  USING (public.has_role(auth.uid(), 'admin'))
+  WITH CHECK (public.has_role(auth.uid(), 'admin'));
 
 -- ---------------------------------------------------------------- datas
 -- 20260726155422 (product_commemorative_dates).
@@ -355,9 +392,18 @@ GRANT SELECT ON public.product_commemorative_dates TO anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.product_commemorative_dates TO authenticated;
 ALTER TABLE public.product_commemorative_dates ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Owners can manage their product dates"
+-- As policies de `product_commemorative_dates` são as REAIS (20260726155422).
+CREATE POLICY "pcd_public_read"
+  ON public.product_commemorative_dates FOR SELECT
+  USING (true);
+
+CREATE POLICY "pcd_owner_or_admin_write"
   ON public.product_commemorative_dates FOR ALL TO authenticated
-  USING (EXISTS (SELECT 1 FROM public.products p JOIN public.companies c ON c.id = p.company_id
-                  WHERE p.id = product_commemorative_dates.product_id AND c.owner_id = auth.uid()))
-  WITH CHECK (EXISTS (SELECT 1 FROM public.products p JOIN public.companies c ON c.id = p.company_id
-                       WHERE p.id = product_commemorative_dates.product_id AND c.owner_id = auth.uid()));
+  USING (
+    public.has_role(auth.uid(), 'admin')
+    OR EXISTS (SELECT 1 FROM public.products p JOIN public.companies c ON c.id = p.company_id
+                WHERE p.id = product_commemorative_dates.product_id AND c.owner_id = auth.uid()))
+  WITH CHECK (
+    public.has_role(auth.uid(), 'admin')
+    OR EXISTS (SELECT 1 FROM public.products p JOIN public.companies c ON c.id = p.company_id
+                WHERE p.id = product_commemorative_dates.product_id AND c.owner_id = auth.uid()));
