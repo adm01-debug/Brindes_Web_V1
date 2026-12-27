@@ -1312,3 +1312,134 @@ Decisão registrada: **não criar retenção nova**. A de 180 dias já expressa
 "guardar tudo, sempre auditável", tem janela maior que a de qualquer outra tabela
 operacional e está desligada junto com os demais expurgos pela
 `20261226210000_pausa_rotinas_de_expurgo.sql`. Criar outra seria duplicata.
+### Limpeza de arquivo x limpeza de histórico (medido em 27/12/2026)
+
+A pausa de `20261226210000_` desligou 9 jobs de uma vez, e eles não são a mesma
+coisa:
+
+| Job | O que apaga | Tabela de negócio | Estado |
+|---|---|---|---|
+| `storage-cleanup-worker` (`*/5`) | arquivo da fila `storage_cleanup_queue` | nenhuma | pausado |
+| `storage-purge-orphans-product-images` (dom 04:35) | arquivo sem `product_images` que aponte | intocada | pausado |
+| `storage-purge-orphans-company-assets` (dom 04:50) | arquivo sem `companies.logo_url`/`banner_url` | intocada | pausado |
+| `storage-purge-kit-assets` (dom 05:05) | arquivo sem `kits.cover_url` | intocada | pausado |
+| `storage-purge-chat-attachments` (dom 05:20) | arquivo sem `messages.attachment_url` | intocada | pausado |
+| `audit-log-purge-monthly` | **linha** de `audit_log` | — | pausado |
+| `leads_purge_job` | **linha** de `leads` | — | pausado |
+| `product-views-daily-purge` | **linha** de `product_views` | — | pausado |
+| `security_events_purge_job` | **linha** de `security_events` | — | pausado |
+
+Os cinco primeiros só removem **arquivo órfão do Storage**: todos têm
+`NOT EXISTS` contra a tabela que deveria apontar para o arquivo e corte de 1 dia
+em `created_at` (`storage_purge_orphans`, em
+`20261218120000_limpeza_storage_volta_a_apagar.sql`). Não apagam linha de
+negócio nenhuma. Os quatro últimos são os expurgos de histórico que a decisão
+acima mantém pausados — e continuam.
+
+Volume medido em produção em 27/12/2026, com os jobs pausados:
+
+- `storage.objects`: **16 objetos** — 12 em `product-images`, 4 em `kit-assets`,
+  0 em `chat-attachments`, 0 em `company-assets`;
+- **todos os 16 têm referência** (1 cada) em `product_images`/`kits`: zero
+  órfão acumulado até aqui;
+- `storage_cleanup_queue`: **0 linhas**;
+- `audit_log` com `action = 'storage_cleanup_gave_up'`: **0 linhas**.
+
+Ou seja: a pausa não está criando lixo hoje. O risco é futuro — trocar a capa de
+um kit ou apagar uma mensagem com anexo não apaga o arquivo, e nada mais varre.
+Com o volume atual, o custo disso é de alguns kilobytes por ano.
+
+**Pendência para o dono:** religar **só** os 5 jobs de arquivo exige alterar
+`cron.job` em produção (DDL/agendamento), então não foi feito por conta própria.
+O comando está no cabeçalho de `20261226210000_pausa_rotinas_de_expurgo.sql`:
+
+```sql
+SELECT cron.alter_job(jobid, active := true) FROM cron.job
+ WHERE jobname IN ('storage-cleanup-worker',
+                   'storage-purge-orphans-product-images',
+                   'storage-purge-orphans-company-assets',
+                   'storage-purge-kit-assets',
+                   'storage-purge-chat-attachments');
+```
+
+### Medição de órfãos por bucket — 27/12/2026
+
+Contagem anterior desta sessão atribuiu 4 órfãos a `kit-assets`. **Estava errada**: aplicou a
+regra de `product-images` (cruzar com `product_images.url`) aos quatro buckets. Cada bucket
+tem a sua própria referência — `companies.logo_url`/`banner_url`, `kits.cover_url`,
+`messages.attachment_url` — e a varredura de `storage_purge_orphans` usa a certa em cada ramo.
+
+Rodando a condição **exata** de cada ramo, em leitura, contra produção em 27/12/2026:
+
+| Bucket | Objetos | Órfãos | Referência cruzada |
+| --- | --- | --- | --- |
+| `product-images` | 12 | 0 | `product_images.url` (12 linhas) |
+| `company-assets` | 0 | 0 | `companies.logo_url`, `banner_url` |
+| `kit-assets` | 4 | **0** | `kits.cover_url` (4 kits, 4 com capa, os nomes batem) |
+| `chat-attachments` | 0 | 0 | `messages.attachment_url` |
+
+Os 4 PNG de `kit-assets` (`boas-vindas`, `eventos-corporativos`, `fim-de-ano`, `sustentavel`)
+são as capas dos 4 kits ativos. Religar a varredura **não** os apaga — se o resultado acima
+tivesse sido 4, religar a limpeza teria destruído as capas e o hub `/kit/<slug>` voltaria ao
+placeholder.
+
+> Lição: "sem referência" só existe em relação a **uma** tabela. Reaproveitar o `NOT EXISTS`
+> de um bucket para outro responde a pergunta errada, e a resposta errada aqui era destrutiva.
+### Deploy do Vercel destravado — 27/12/2026
+
+A producao ficou congelada em `3e0586a` (07/12) por vinte dias: apos o merge de cada PR a
+`main` andava mas o site nao. Medido em 27/12/2026 pela API do Vercel, o projeto voltou a
+publicar sozinho:
+
+| Deploy | Estado | Commit | Hora |
+| --- | --- | --- | --- |
+| `brindes-web-v1-fw6oylgrt` | **READY (producao)** | `e6c9800` (a `main`) | 18:11 |
+| `brindes-web-v1-51ivllfmu` | READY | `10b8467` | 17:37 |
+| `brindes-web-v1-hx2e50vdc` | READY | `1207475` | 17:04 |
+
+Tres builds seguidos a partir de `main`, todos READY, o ultimo no commit atual — o deploy
+automatico por push voltou a funcionar. Verificado tambem `https://brindes-web-v1.vercel.app/`
+responde **200** e o build correspondente a `e6c9800` responde 200 no dominio de preview.
+
+> Consequencia pratica: a partir daqui, merge na `main` = producao. Antes, o merge nao chegava
+
+### Vigia de tarefas agendadas: medição que fechou a PR #184 (27/12/2026)
+
+A PR #184 propunha trocar o `DISTINCT ON` de `cron_problems()` por um `LATERAL` por job, com o
+índice `(jobid, start_time DESC)` em `cron.job_run_details` como condição. O índice não é
+criável por quem aplica as migrations: a tabela pertence a `supabase_admin` e o papel atual não
+é dono dela nem tem `CREATE` no schema `cron` (`42501: must be owner of table
+job_run_details`). A PR ficou portanto dependendo de uma ação no painel.
+
+Medido em Postgres descartável, com as 18 tarefas reais e **77.765 linhas** de histórico (o
+volume de produção naquele dia), tempo de `cron_problems()` inteira:
+
+| Versão | Tempo por chamada |
+| --- | --- |
+| em produção até a #188 | **68–95 ms** (média 82) |
+| só o `LATERAL` por job, sem índice (o que a #184 trazia) | **556–586 ms** |
+| #188 (varredura das últimas execuções, `LATERAL` só na memória) | **17–32 ms** (média 27) |
+
+O número do cabeçalho da #184 para o mesmo caso (377,9 ms) estava subestimado pela metade. A
+conclusão prática mudou: **a migração do `LATERAL` por job não pode ir sozinha** — ela é 8×
+pior sem o índice, e o índice pode nunca existir. A PR foi fechada com essa medição; a branch
+ficou arquivada na tag `arquivo/2026-12-27/pr184-cron-problems-lateral`.
+
+A #188 resolveu o mesmo problema sem depender do índice: em vez de 18 varreduras completas, faz
+**uma** varredura limitada às execuções recentes (a mais antiga entre as últimas *N* linhas, com
+*N* = número de jobs), e o `DISTINCT ON` roda sobre ~20 linhas em memória. Nenhum índice novo.
+
+O `LATERAL` por job continua sendo a solução definitiva **se** o índice for criado pelo painel
+(SQL Editor):
+
+```sql
+CREATE INDEX IF NOT EXISTS job_run_details_jobid_start_idx
+    ON cron.job_run_details (jobid, start_time DESC);
+ANALYZE cron.job_run_details;
+```
+
+Com o índice, a #188 herda o ganho sem alteração nenhuma. Sem ele, a #188 já entrega 3× o que
+havia antes.
+
+> Lição: uma otimização que depende de privilégio que ninguém tem é uma otimização que não
+> existe. Medir a alternativa que **não** depende do privilégio evita travar a entrega.
