@@ -1385,3 +1385,21 @@ placeholder.
 
 > Lição: "sem referência" só existe em relação a **uma** tabela. Reaproveitar o `NOT EXISTS`
 > de um bucket para outro responde a pergunta errada, e a resposta errada aqui era destrutiva.
+### Deploy do Vercel destravado — 27/12/2026
+
+A producao ficou congelada em `3e0586a` (07/12) por vinte dias: apos o merge de cada PR a
+`main` andava mas o site nao. Medido em 27/12/2026 pela API do Vercel, o projeto voltou a
+publicar sozinho:
+
+| Deploy | Estado | Commit | Hora |
+| --- | --- | --- | --- |
+| `brindes-web-v1-fw6oylgrt` | **READY (producao)** | `e6c9800` (a `main`) | 18:11 |
+| `brindes-web-v1-51ivllfmu` | READY | `10b8467` | 17:37 |
+| `brindes-web-v1-hx2e50vdc` | READY | `1207475` | 17:04 |
+
+Tres builds seguidos a partir de `main`, todos READY, o ultimo no commit atual — o deploy
+automatico por push voltou a funcionar. Verificado tambem `https://brindes-web-v1.vercel.app/`
+responde **200** e o build correspondente a `e6c9800` responde 200 no dominio de preview.
+
+> Consequencia pratica: a partir daqui, merge na `main` = producao. Antes, o merge nao chegava
+> ao site e as guardas de CI valiam so no repositorio.
