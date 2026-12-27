@@ -8,29 +8,52 @@
 --
 -- A função recebe o documento inteiro do formulário e faz, numa só transação
 -- (a própria chamada):
---   products              UPDATE (quando _product_id vem) ou INSERT
---   product_price_tiers   DELETE + INSERT
---   product_variants      DELETE + INSERT
---   product_facets        DELETE + INSERT
---   product_commemorative_dates  DELETE + INSERT
+--   products                      UPDATE (quando _product_id vem) ou INSERT
+--   product_price_tiers           troca conforme `_tiers`
+--   product_variants              troca conforme `_variants`
+--   product_facets                troca conforme `_facets`
+--   product_commemorative_dates   troca conforme `_dates`
 -- Qualquer exceção desfaz TUDO: o produto volta ao estado anterior, com as
 -- faixas que já estavam lá.
+--
+-- NULL x lista vazia nas quatro listas (antes tudo caía em '[]' e apagava):
+--   NULL (o padrão)  → não mexe; as linhas que estão lá continuam.
+--   '[]'             → limpa de propósito (o formulário mandou lista vazia).
+--   [ ... ]          → troca: atualiza o que já existe e apaga o que sobrou.
+--
+-- A troca NÃO recria o id das linhas filhas. Hoje nada aponta para
+-- `product_price_tiers` nem para `product_variants` (nenhuma FK, nenhum id
+-- guardado em orçamento, pedido ou carrinho), mas DELETE + INSERT daria id
+-- novo a cada salvamento e quebraria qualquer ligação futura — ou apagaria em
+-- cascata quem apontasse para a linha apagada. Por isso a troca casa linha a
+-- linha e faz UPDATE na que já existe:
+--   faixas     → pela quantidade mínima (única por produto: uq_..._product_min)
+--   variações  → pelo nome, sem diferenciar maiúsculas (uq_product_variants_product_lname)
+-- O mesmo vale para `created_at`, `updated_at` e `attributes` das variações,
+-- que o DELETE + INSERT perdia.
 --
 -- SECURITY INVOKER de propósito: a autorização é a mesma de hoje (dono da
 -- empresa, ou admin — como a RPC de reenvio para análise) — o RLS das
 -- cinco tabelas (policy do dono da empresa) e a trigger
 -- `products_guard_owner_update` continuam valendo para quem chama. Nada aqui
--- amplia o que o vendedor já pode fazer.
+-- amplia o que o vendedor já pode fazer. A checagem de dono no início é só
+-- para a recusa ser legível; quem decide de verdade é o RLS.
 --
--- Caminho de volta: `supabase/migrations/20261226235001_volta_salvar_produto_com_faixas.sql`.
+-- UPDATE que não atinge linha nenhuma (RLS, produto de outro dono, empresa
+-- alheia) é erro, não sucesso calado: a função confere ROW_COUNT em cada
+-- UPDATE e no INSERT do produto novo.
+--
+-- Caminho de volta: `scripts/sql/ensaio-salvar-produto/volta.sql` — fora de
+-- `supabase/migrations` de propósito, porque com número de migração quem
+-- aplicasse as pendentes criaria a função e a apagaria logo depois.
 
 CREATE OR REPLACE FUNCTION public.save_product_with_tiers(
   _product_id uuid,
   _product jsonb,
-  _tiers jsonb DEFAULT '[]'::jsonb,
-  _variants jsonb DEFAULT '[]'::jsonb,
-  _facets jsonb DEFAULT '[]'::jsonb,
-  _dates jsonb DEFAULT '[]'::jsonb
+  _tiers jsonb DEFAULT NULL,
+  _variants jsonb DEFAULT NULL,
+  _facets jsonb DEFAULT NULL,
+  _dates jsonb DEFAULT NULL
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -41,9 +64,23 @@ DECLARE
   v_id uuid;
   v_company_id uuid;
   v_owner uuid;
+  v_linhas integer;
 BEGIN
   IF _product IS NULL OR jsonb_typeof(_product) <> 'object' THEN
     RAISE EXCEPTION 'Dados do produto ausentes' USING ERRCODE = '22023';
+  END IF;
+
+  IF _tiers IS NOT NULL AND jsonb_typeof(_tiers) <> 'array' THEN
+    RAISE EXCEPTION 'Faixas de preço devem vir como lista' USING ERRCODE = '22023';
+  END IF;
+  IF _variants IS NOT NULL AND jsonb_typeof(_variants) <> 'array' THEN
+    RAISE EXCEPTION 'Variações devem vir como lista' USING ERRCODE = '22023';
+  END IF;
+  IF _facets IS NOT NULL AND jsonb_typeof(_facets) <> 'array' THEN
+    RAISE EXCEPTION 'Facetas devem vir como lista' USING ERRCODE = '22023';
+  END IF;
+  IF _dates IS NOT NULL AND jsonb_typeof(_dates) <> 'array' THEN
+    RAISE EXCEPTION 'Datas comemorativas devem vir como lista' USING ERRCODE = '22023';
   END IF;
 
   IF _product_id IS NOT NULL THEN
@@ -99,6 +136,13 @@ BEGIN
                                        THEN _product->>'video_url' ELSE video_url END
      WHERE id = _product_id;
 
+    -- Produto que existe mas o banco não deixou gravar não pode voltar como
+    -- "salvo".
+    GET DIAGNOSTICS v_linhas = ROW_COUNT;
+    IF v_linhas <> 1 THEN
+      RAISE EXCEPTION 'Produto não foi atualizado: nenhuma linha atingida' USING ERRCODE = 'P0002';
+    END IF;
+
     v_id := _product_id;
   ELSE
     IF COALESCE(_product->>'company_id', '') = '' THEN
@@ -134,42 +178,112 @@ BEGIN
       _product->>'video_url'
     )
     RETURNING id INTO v_id;
+
+    GET DIAGNOSTICS v_linhas = ROW_COUNT;
+    IF v_linhas <> 1 THEN
+      RAISE EXCEPTION 'Produto não foi criado: nenhuma linha gravada' USING ERRCODE = 'P0002';
+    END IF;
   END IF;
 
-  -- Faixas de preço: troca inteira. O trigger `product_price_tiers_validate`
-  -- segue conferindo limite e sobreposição dentro desta mesma transação.
+  -- ------------------------------------------------ faixas de preço
+  -- O trigger `product_price_tiers_validate` segue conferindo limite e
+  -- sobreposição dentro desta mesma transação.
   IF jsonb_typeof(_tiers) = 'array' THEN
-    DELETE FROM public.product_price_tiers WHERE product_id = v_id;
+    UPDATE public.product_price_tiers t
+       SET max_qty    = NULLIF(j->>'max_qty', '')::integer,
+           unit_price = (j->>'unit_price')::numeric
+      FROM jsonb_array_elements(_tiers) AS j
+     WHERE t.product_id = v_id
+       AND t.min_qty = (j->>'min_qty')::integer;
+
+    DELETE FROM public.product_price_tiers t
+     WHERE t.product_id = v_id
+       AND NOT EXISTS (
+         SELECT 1 FROM jsonb_array_elements(_tiers) AS j
+          WHERE (j->>'min_qty')::integer = t.min_qty
+       );
+
     INSERT INTO public.product_price_tiers (product_id, min_qty, max_qty, unit_price)
     SELECT v_id,
-           (t->>'min_qty')::integer,
-           NULLIF(t->>'max_qty', '')::integer,
-           (t->>'unit_price')::numeric
-      FROM jsonb_array_elements(_tiers) AS t;
+           (j->>'min_qty')::integer,
+           NULLIF(j->>'max_qty', '')::integer,
+           (j->>'unit_price')::numeric
+      FROM jsonb_array_elements(_tiers) AS j
+     WHERE NOT EXISTS (
+             SELECT 1 FROM public.product_price_tiers t
+              WHERE t.product_id = v_id
+                AND t.min_qty = (j->>'min_qty')::integer
+           );
   END IF;
 
+  -- ------------------------------------------------ variações
+  -- O trigger `trg_product_variants_sanitize` limpa o nome no UPDATE e no
+  -- INSERT, como hoje.
   IF jsonb_typeof(_variants) = 'array' THEN
-    DELETE FROM public.product_variants WHERE product_id = v_id;
+    UPDATE public.product_variants v
+       SET name             = j->>'name',
+           price_adjustment = NULLIF(j->>'price_adjustment', '')::numeric,
+           sort_order       = COALESCE((j->>'sort_order')::integer, 0)
+      FROM jsonb_array_elements(_variants) AS j
+     WHERE v.product_id = v_id
+       AND lower(v.name) = lower(j->>'name');
+
+    DELETE FROM public.product_variants v
+     WHERE v.product_id = v_id
+       AND NOT EXISTS (
+         SELECT 1 FROM jsonb_array_elements(_variants) AS j
+          WHERE lower(j->>'name') = lower(v.name)
+       );
+
     INSERT INTO public.product_variants (product_id, name, price_adjustment, sort_order)
     SELECT v_id,
-           t->>'name',
-           NULLIF(t->>'price_adjustment', '')::numeric,
-           COALESCE((t->>'sort_order')::integer, 0)
-      FROM jsonb_array_elements(_variants) AS t;
+           j->>'name',
+           NULLIF(j->>'price_adjustment', '')::numeric,
+           COALESCE((j->>'sort_order')::integer, 0)
+      FROM jsonb_array_elements(_variants) AS j
+     WHERE NOT EXISTS (
+             SELECT 1 FROM public.product_variants v
+              WHERE v.product_id = v_id
+                AND lower(v.name) = lower(j->>'name')
+           );
   END IF;
 
+  -- ------------------------------------------------ facetas
   IF jsonb_typeof(_facets) = 'array' THEN
-    DELETE FROM public.product_facets WHERE product_id = v_id;
+    DELETE FROM public.product_facets f
+     WHERE f.product_id = v_id
+       AND NOT EXISTS (
+         SELECT 1 FROM jsonb_array_elements(_facets) AS j
+          WHERE (j #>> '{}')::uuid = f.term_id
+       );
+
     INSERT INTO public.product_facets (product_id, term_id)
-    SELECT v_id, (t #>> '{}')::uuid
-      FROM jsonb_array_elements(_facets) AS t;
+    SELECT v_id, (j #>> '{}')::uuid
+      FROM jsonb_array_elements(_facets) AS j
+     WHERE NOT EXISTS (
+             SELECT 1 FROM public.product_facets f
+              WHERE f.product_id = v_id
+                AND f.term_id = (j #>> '{}')::uuid
+           );
   END IF;
 
+  -- ------------------------------------------------ datas comemorativas
   IF jsonb_typeof(_dates) = 'array' THEN
-    DELETE FROM public.product_commemorative_dates WHERE product_id = v_id;
+    DELETE FROM public.product_commemorative_dates d
+     WHERE d.product_id = v_id
+       AND NOT EXISTS (
+         SELECT 1 FROM jsonb_array_elements(_dates) AS j
+          WHERE (j #>> '{}')::uuid = d.date_id
+       );
+
     INSERT INTO public.product_commemorative_dates (product_id, date_id)
-    SELECT v_id, (t #>> '{}')::uuid
-      FROM jsonb_array_elements(_dates) AS t;
+    SELECT v_id, (j #>> '{}')::uuid
+      FROM jsonb_array_elements(_dates) AS j
+     WHERE NOT EXISTS (
+             SELECT 1 FROM public.product_commemorative_dates d
+              WHERE d.product_id = v_id
+                AND d.date_id = (j #>> '{}')::uuid
+           );
   END IF;
 
   RETURN v_id;
