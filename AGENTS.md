@@ -161,3 +161,26 @@ está absorvida byte a byte nos 5 arquivos.
 `DIAS=0` é o teste de sanidade que vale rodar quando desconfiar da vigia: sem
 carência, qualquer branch sem PR aberta tem que aparecer. Se não aparecer,
 o script está cego.
+
+## Chaves administrativas do Supabase — duas, e o código escolhe uma
+
+O projeto expõe **duas** chaves de acesso administrativo, ambas já configuradas
+no Vercel de produção:
+
+| Variável | Formato | Estado |
+| --- | --- | --- |
+| `SUPABASE_SECRET_KEY` | `sb_secret_...` (moderna) | **preferida** por `client.server.ts` |
+| `SUPABASE_SERVICE_ROLE_KEY` | `eyJ...` (legacy) | fallback, usada só se a moderna faltar |
+
+As duas ignoram RLS. `supabaseAdmin` é o único ponto que as lê — quem precisa de
+acesso sem RLS importa de lá, nunca lê `process.env` direto.
+
+**Por que a ordem importa:** a chave legacy só pode ser revogada junto com a
+`anon`, que vai embutida no bundle do site. Revogá-la derruba o site publicado.
+A moderna rotaciona sozinha no painel (Settings › API) e exige apenas atualizar
+`SUPABASE_SECRET_KEY` no Vercel. Se alguém trocar a ordem, o
+`src/integrations/supabase/client.server.test.ts` acusa.
+
+**Segredo morto a remover:** `SUPABASE_JWT_SECRET` existe no Vercel e **nenhum
+código o lê** (`git grep` em toda a `main`: zero). Guardar um segredo sem uso é
+superfície de ataque sem contrapartida — apagar do Vercel não muda comportamento.
