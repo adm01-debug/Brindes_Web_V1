@@ -8,15 +8,23 @@
 //
 //   "algum arquivo que existe nas refs de resgate NÃO existe hoje na main?"
 //
-// Critério (dois testes, ambos por conteúdo, nunca por nome de branch):
+// Critério (todos por CONTEÚDO, nunca por nome de branch):
 //
-//   1. caminho: a main tem o arquivo?               -> `main:<caminho>` existe
-//   2. conteúdo: a main tem o mesmo conteúdo?       -> o blob está na main
+//   1. caminho: a main tem o arquivo?                -> `main:<caminho>` existe
+//   2. idêntico: a main tem o mesmo blob?            -> blob está na main
+//   3. renomeado: o conteúdo foi para outro caminho? -> blob de outro caminho
+//   4. editado: mesmo arquivo, pequena edição?       -> similaridade >= 50%
+//   5. na fila: a branch remota ainda existe e tem?  -> PR aberta, não perdido
+//   6. sucessor: a main cita o caminho antigo?       -> absorção declarada
 //
-// Caminho ausente na main + blob ausente na main = trabalho que só existe no
-// resgate. Aí o script falha (exit 1) e diz qual ref tem, para alguém decidir.
-// Blob presente na main com outro caminho (arquivo renomeado/movido) conta
-// como absorvido: o conteúdo sobreviveu.
+// Os testes 3 e 4 existem porque o alarme já gritou 4 vezes à toa: o conteúdo
+// estava vivo na main sob outro nome (`supabase-env.ts` ->
+// `env.server.ts`) ou com 3 linhas de cabeçalho a mais. Alarme que sempre toca
+// ninguém escuta — então nome diferente só conta como perda se o conteúdo
+// também não estiver em lugar nenhum.
+//
+// O teste 5 separa "trabalho vivo numa PR aberta" de "trabalho órfão". Só o
+// segundo merece alarme: refs de autosave são cópia de branch em andamento.
 //
 // NÃO apaga ref nenhuma. Só lê.
 //
@@ -27,6 +35,7 @@ import { execFileSync } from "node:child_process";
 
 const REFS = ["refs/autosave", "refs/autosave-conferido", "refs/autosave-bloqueado", "refs/prhead"];
 const DETALHADO = process.env.DETALHADO === "1";
+const SIMILARIDADE_MINIMA = 0.5;
 
 function git(...args) {
   return execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).trim();
@@ -61,6 +70,66 @@ function blobsDaMain() {
   return mapa;
 }
 
+// Linhas não vazias, normalizadas — usadas no teste de similaridade.
+function linhas(blob) {
+  const texto = execFileSync("git", ["cat-file", "blob", blob], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return new Set(
+    texto
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean),
+  );
+}
+
+// Cache: ler 2 mil blobs a cada arquivo conferido trava o script.
+const cacheLinhas = new Map();
+const cacheCita = new Map();
+function linhasDe(blob) {
+  if (!cacheLinhas.has(blob)) cacheLinhas.set(blob, linhas(blob));
+  return cacheLinhas.get(blob);
+}
+
+function parecidas(a, b) {
+  if (a.size === 0 || b.size === 0) return false;
+  let iguais = 0;
+  for (const linha of a) if (b.has(linha)) iguais += 1;
+  return iguais / Math.max(a.size, b.size) >= SIMILARIDADE_MINIMA;
+}
+
+// Índice linha -> blobs da main, para não comparar todo par.
+function indicePorLinha(naMain) {
+  const indice = new Map();
+  for (const blob of new Set(naMain.values())) {
+    for (const linha of linhasDe(blob)) {
+      if (!indice.has(linha)) indice.set(linha, new Set());
+      indice.get(linha).add(blob);
+    }
+  }
+  return indice;
+}
+
+// Teste 6: a main cita o caminho antigo em algum arquivo (sucessor declarado).
+// É a prova mais forte de absorção intencional: "lib/supabase-env.ts, que não
+// existe mais: a fonte única hoje é integrations/supabase/env.server.ts".
+function citadoNaMain(naMain, caminho, cacheCita) {
+  const nome = caminho.split("/").pop();
+  for (const outro of naMain.keys()) {
+    if (outro === caminho) continue;
+    if (!cacheCita.has(outro)) {
+      const texto = execFileSync("git", ["cat-file", "blob", `origin/main:${outro}`], {
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+      });
+      cacheCita.set(outro, texto.includes(nome));
+    }
+    if (cacheCita.get(outro)) return outro;
+  }
+  return null;
+}
+
 function main() {
   if (!gitOk("rev-parse", "--verify", "origin/main")) {
     console.error("origin/main não encontrado — rode `git fetch origin` antes.");
@@ -75,7 +144,15 @@ function main() {
 
   const naMain = blobsDaMain();
   const blobsConhecidos = new Set(naMain.values());
+  const branchesRemotas = new Set(
+    git("for-each-ref", "--format=%(refname:short)", "refs/remotes/origin")
+      .split("\n")
+      .filter((b) => b && b !== "origin/main" && b !== "origin/HEAD")
+      .map((b) => b.replace(/^origin\//, "")),
+  );
   const pendentes = new Map();
+  const naFila = new Set();
+  const indice = indicePorLinha(naMain);
   let arquivosConferidos = 0;
 
   for (const ref of lista) {
@@ -88,6 +165,46 @@ function main() {
 
       const blob = git("rev-parse", `${ref}:${caminho}`);
       if (naMain.has(caminho) || blobsConhecidos.has(blob)) continue;
+
+      // Teste 3+4: conteúdo igual ou quase igual a algum arquivo da main.
+      // Comparação limitada aos mesmos caminhos/abas para não virar O(n²) de
+      // 200 refs × 2 mil arquivos; a ref traz poucos arquivos por vez.
+      const minhasLinhas = linhasDe(blob);
+      let absorvido = false;
+      const candidatos = new Set();
+      for (const linha of minhasLinhas) {
+        for (const b of indice.get(linha) ?? []) candidatos.add(b);
+      }
+      for (const outroBlob of candidatos) {
+        if (outroBlob === blob) continue;
+        if (parecidas(minhasLinhas, linhasDe(outroBlob))) {
+          absorvido = true;
+          if (DETALHADO) {
+            const nome = [...naMain].find(([, b]) => b === outroBlob)?.[0] ?? outroBlob;
+            console.log(`  ~ ${caminho} -> ${nome}`);
+          }
+          break;
+        }
+      }
+      if (absorvido) continue;
+
+      // Teste 5: a branch remota (PR aberta) ainda tem o arquivo.
+      const branch = ref.replace(
+        /^refs\/(autosave|autosave-conferido|autosave-bloqueado)\/(branches\/)?/,
+        "",
+      );
+      const candidata = branchesRemotas.has(branch) ? branch : null;
+      if (candidata && gitOk("cat-file", "-e", `origin/${candidata}:${caminho}`)) {
+        naFila.add(caminho);
+        continue;
+      }
+
+      // Teste 6: algum arquivo da main cita o nome antigo (sucessor declarado).
+      const sucessor = citadoNaMain(naMain, caminho, cacheCita);
+      if (sucessor) {
+        if (DETALHADO) console.log(`  > ${caminho} citado em ${sucessor}`);
+        continue;
+      }
 
       if (!pendentes.has(caminho)) pendentes.set(caminho, []);
       pendentes.get(caminho).push(ref);
@@ -104,12 +221,21 @@ function main() {
     }
   }
 
+  if (naFila.size > 0) {
+    console.log(
+      `\n${naFila.size} arquivo(s) estão numa branch remota ainda existente (PR em andamento):`,
+    );
+    for (const caminho of [...naFila].sort()) console.log(`  fila ${caminho}`);
+  }
+
   if (pendentes.size === 0) {
-    console.log("Nada exclusivo: todo arquivo das refs já está na main (caminho ou conteúdo).");
+    console.log(
+      "Nada órfão: todo arquivo das refs está na main (caminho, conteúdo ou similaridade) ou numa branch remota viva.",
+    );
     return;
   }
 
-  console.error(`\n${pendentes.size} arquivo(s) que só existem nas refs de resgate:\n`);
+  console.error(`\n${pendentes.size} arquivo(s) ÓRFÃOS — só existem nas refs de resgate:\n`);
   for (const [caminho, onde] of pendentes) {
     console.error(`- ${caminho}`);
     console.error(

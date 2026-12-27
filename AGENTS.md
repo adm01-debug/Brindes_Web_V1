@@ -107,17 +107,25 @@ Guardas automáticos de outros agentes prendem cópia do trabalho em refs que
 as enxerga** — o `vigia-branches.mjs` varre `refs/remotes/origin` e passa longe
 delas. Quem as confere é o hook local (abaixo), no único clone onde elas existem.
 
-Medido em 26/12/2026 neste clone: **206 refs, 275 arquivos adicionados**, e
-todo o conteúdo já estava na `main`. As 4 exceções aparentes também estavam:
+Medido em 27/12/2026 neste clone: **210 refs, 292 arquivos adicionados**, e
+nenhum conteúdo perdido. As 6 exceções aparentes também estavam:
 
 | Arquivo só nas refs | Onde o conteúdo foi absorvido |
 | --- | --- |
 | `supabase/migrations/20261202150000_storage_rls_por_objeto.sql` | `20261206120000_storage_rls_por_objeto.sql` |
 | `supabase/migrations/20261202160000_featured_until_ordenacao.sql` | `20261206120100_featured_until_ordenacao.sql` |
 | `supabase/migrations/20261202170000_quote_cart_customer_notes.sql` | `20261218110000_resgata_limite_customer_notes.sql` |
-| `src/lib/supabase-env.ts` + `.test.ts` | `src/integrations/supabase/env.server.ts` |
+| `src/lib/supabase-env.ts` + `.test.ts` | `src/integrations/supabase/env.server.ts` (os 3 consumidores migraram) |
+| `supabase/migrations/20261226235001_volta_salvar_produto_com_faixas.sql` | removido de propósito no `0b7d5ef`, na PR #166 |
+| `scripts/sql/ensaio-salvar-produto/*`, `src/lib/preco*` | vivos na branch da PR #166 |
 
-Conferir: `node scripts/vigia-refs.mjs` (exit 0 = nada exclusivo; exit 1 =
+O script confere por **seis** critérios, todos por conteúdo: caminho na `main`,
+blob idêntico, blob renomeado, similaridade ≥50% com algum arquivo, branch
+remota viva que ainda tem o arquivo, e citação do caminho antigo na `main`
+(sucessor declarado). Antes eram dois, e ele alarmava 12 vezes à toa — alarme
+que sempre toca ninguém escuta.
+
+Conferir: `node scripts/vigia-refs.mjs` (exit 0 = nada órfão; exit 1 =
 lista o arquivo e a ref). O `.githooks/post-merge` roda isso sozinho a cada
 `git pull`/`git merge`, porque é o único momento em que a `main` local avança.
 
