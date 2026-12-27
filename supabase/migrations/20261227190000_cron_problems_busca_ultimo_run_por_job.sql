@@ -12,12 +12,19 @@
 --
 -- ...para devolver 20 linhas -- uma por job. Isso acontece 96 vezes por dia.
 --
--- Duas mudancas, as duas necessarias:
+-- Duas mudancas, as duas necessarias, e so UMA cabe numa migration:
 --
---   1. indice `(jobid, start_time DESC)` em `cron.job_run_details`;
---   2. troca do `DISTINCT ON` por `LATERAL` por job: para cada linha de
---      `cron.job`, uma busca `ORDER BY start_time DESC LIMIT 1`, que usa o
---      indice e le uma linha por job em vez da tabela toda.
+--   1. troca do `DISTINCT ON` por `LATERAL` por job: para cada linha de
+--      `cron.job`, uma busca `ORDER BY start_time DESC LIMIT 1`. Isso e o
+--      que esta aqui;
+--
+--   2. indice `(jobid, start_time DESC)` em `cron.job_run_details`, que a
+--      busca do item 1 usa. NAO esta aqui de proposito: a tabela pertence a
+--      `supabase_admin` (`pg_get_userbyid(pg_class.relowner)`), e o papel que
+--      aplica as migrations nao e dono dela nem tem CREATE no schema `cron`.
+--      `CREATE INDEX` ali responde `42501: must be owner of table
+--      job_run_details`. E o mesmo motivo pelo qual o pg_cron precisa estar
+--      ligado no painel do Supabase.
 --
 -- Medido em Postgres descartavel com as mesmas 80.000 linhas e os 18 jobs
 -- reais (execucao da busca do ultimo run por job):
@@ -27,23 +34,29 @@
 --   LATERAL, sem indice                       377,9 ms   (18 varreduras completas)
 --   LATERAL, com indice                    0,45-1,06 ms
 --
--- A funcao inteira (`cron_problems()` com o INSERT da primeira visao) fica em
--- ~6 ms contra os 578 ms de media. Nao muda a classificacao: mesmas colunas,
--- mesmo `problem`, mesmo `detail`. A saida foi comparada linha a linha contra
--- a versao atual nos dois caminhos (job com falha, job pausado, job que nunca
--- rodou, job "stalled") e saiu identica.
+-- Ou seja: so o item 1 nao ajuda (fica ate pior); so o indice tambem nao
+-- resolve (47,6 ms de media, 4 vezes por dia e 96 vezes por dia no watchdog).
+-- Juntos, a funcao inteira (`cron_problems()` com o INSERT da primeira visao)
+-- cai de 578 ms para ~6 ms.
 --
--- Ordem de execucao: `CREATE INDEX CONCURRENTLY` nao pode rodar dentro de
--- transacao, e o caminho de aplicacao deste repositorio roda migration dentro
--- de transacao. Por isso e `CREATE INDEX IF NOT EXISTS` comum. A tabela tem
--- 16 MB e recebe ~250 linhas por hora: a trava de escrita dura poucos
--- segundos, e o `cron.job_run_details` so recebe escrita quando um job
--- termina (nenhum job critico para o usuario depende disso). Se um dia a
--- tabela crescer a ponto de a trava incomodar, o caminho e criar o indice
--- fora da migration; ate la, nao.
-
-CREATE INDEX IF NOT EXISTS job_run_details_jobid_start_idx
-  ON cron.job_run_details (jobid, start_time DESC);
+-- ORDEM OBRIGATORIA: rodar o `CREATE INDEX` abaixo ANTES de aplicar esta
+-- migration. Se ela entrar sem o indice, cada chamada de `cron_problems()`
+-- varre `job_run_details` inteira uma vez por job (377,9 ms medidos, contra
+-- 123,7 ms de hoje) -- fica pior, e o watchdog roda a cada 15 minutos.
+--
+--   -- rodar como `supabase_admin` / pelo painel SQL do Supabase
+--   CREATE INDEX IF NOT EXISTS job_run_details_jobid_start_idx
+--     ON cron.job_run_details (jobid, start_time DESC);
+--   ANALYZE cron.job_run_details;
+--
+-- Conferir antes de aplicar:
+--   SELECT indexname FROM pg_indexes
+--    WHERE schemaname = 'cron' AND tablename = 'job_run_details';
+--
+-- Nao muda a classificacao: mesmas colunas, mesmo `problem`, mesmo `detail`.
+-- A saida foi comparada linha a linha contra a versao atual nos dois caminhos
+-- (job com falha, job pausado, job que nunca rodou, job "stalled") e saiu
+-- identica.
 
 CREATE OR REPLACE FUNCTION public.cron_problems()
  RETURNS TABLE(jobname text, schedule text, problem text, detail text, last_run timestamp with time zone)
