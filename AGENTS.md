@@ -202,6 +202,11 @@ de servidor; o que passar é lógica pura e vale como sinal.
 Conclusão prática: **falha nessas 8 suítes sem dev server não é bug.** Leia o
 `ci.yml` antes de "consertar" teste quebrado.
 
+Medido na `main` de 28/12/2026 (`a186a6e`): com o dev server no ar, a suíte
+inteira dá **49 arquivos, 697 testes passando, 2 pulados, 0 falhas**. Sem
+servidor, as mesmas 8 suítes falham e as outras 42 passam. Portanto, se algo
+estiver vermelho com o servidor no ar, é bug de verdade.
+
 **Teste 7 — remoção declarada.** Arquivo apagado de propósito (cache de ferramenta,
 artefato gerado) continua existindo nas refs de resgate para sempre. Em vez de
 alarme eterno, ele se registra em `scripts/remocoes-declaradas.json` com data e
