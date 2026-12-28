@@ -1474,3 +1474,29 @@ notificações**.
 
 > Lição: todo corte por "as últimas *N* linhas" precisa de folga quando a frequência dos
 > produtores é desigual. A distribuição de produção é parte do cenário de teste, não detalhe.
+
+### 28/12/2026: a producao saiu do ar por pausa da Vercel, nao por codigo
+
+Sintoma: `https://brindes-web-v1.vercel.app/` passou a devolver **503 em todas as rotas**
+(`/`, `/sitemap.xml`, `/robots.txt`), de forma persistente. O corpo da resposta e
+`The deployment is currently unavailable` e o cabecalho traz:
+
+```
+X-Vercel-Error: DEPLOYMENT_PAUSED
+```
+
+Nao havia deploy falhando nem commit ruim: a `main` estava em `0f27828`, com CI verde e
+697 testes passando. O que aconteceu e que a **Vercel pausou o projeto**, situacao que se
+resolve no painel da conta (faturamento em aberto ou deploy pausado manualmente) e **nao
+por alteracao no repositorio**.
+
+Por que registrar: um 503 generico faz o proximo agente procurar bug em codigo, migration
+ou env var, e gastar horas num problema que nenhum commit resolve. Regra pratica para este
+projeto:
+
+1. `curl -s -i https://brindes-web-v1.vercel.app/` e leia o cabecalho;
+2. se aparecer `X-Vercel-Error`, o problema e de plataforma — pare e chame o dono da conta;
+3. so investigue codigo quando o 503 vier **sem** esse cabecalho (aí e o runtime).
+
+Contexto: o mesmo projeto ja tinha ficado 20 dias sem publicar (07/12 a 27/12) pelo mesmo
+motivo de conta. A recuperacao do deploy automatico foi registrada na secao anterior.
