@@ -1500,3 +1500,32 @@ projeto:
 
 Contexto: o mesmo projeto ja tinha ficado 20 dias sem publicar (07/12 a 27/12) pelo mesmo
 motivo de conta. A recuperacao do deploy automatico foi registrada na secao anterior.
+### 28/12/2026: varredura das 215 refs de resgate — zero trabalho perdido
+
+As refs `autosave/` (115), `prhead/` (99) e `arquivo/` (1) guardam cópias de branches de
+agentes anteriores. Uma varredura confirmou que **nenhuma delas tem trabalho exclusivo**:
+
+- 215 refs, **215** commits fora da `main` (normal: o merge é por squash, então o histórico
+  não é ancestral mesmo quando o conteúdo entrou);
+- **205** refs "adicionam" arquivo que a `main` não tem pelo caminho;
+- ao conferir arquivo por arquivo, os 7 caminhos que aparecem em todas são **3 substituições
+  conscientes e 4 obsoletos**:
+
+| Caminho nas refs | Situação hoje |
+| --- | --- |
+| `public/opensearch.xml` | virou rota `src/routes/opensearch[.]xml.ts`, usando `SITE_URL` |
+| `public/security.txt` e `public/.well-known/security.txt` | viraram rota `src/routes/security[.]txt.ts` |
+| `public/robots.txt` | virou rota dinâmica |
+| `src/routes/sitemap-produtos.$page[.]xml.ts` | sucessora: `sitemap-produtos.{$page}[.]xml.ts` (chaves obrigatórias) |
+| `supabase/functions/migrate-helper/index.ts` | auxiliar de migração, obsoleto depois do deploy pelo Vercel |
+| `src/lib/sanitize.ts` | **nunca foi ligado**: ninguém importa, e os dois únicos `dangerouslySetInnerHTML` injetam CSS de tema e o nonce em JSON, sem HTML de usuário |
+
+Por que isso importa: os quatro estáticos apontavam para `https://brinde-gallery.lovable.app`,
+a origem antiga do Lovable, que responde 500. Recreá-los a partir da ref **pioraria** a
+produção — o próprio `seo-arquivos.test.ts` cobra que `opensearch.xml` use URLs absolutas da
+origem atual. O `src/lib/sanitize.ts` é um utilitário de DOMPurify cujo pacote
+(`isomorphic-dompurify`) nem está instalado; recuperá-lo significa instalar dependência nova
+para código sem uso.
+
+Conclusão: as refs podem ficar como rede de segurança, mas **não contêm trabalho pendente**.
+A próxima varredura pode partir de "conteúdo já conferido" em vez de refazer a análise.
