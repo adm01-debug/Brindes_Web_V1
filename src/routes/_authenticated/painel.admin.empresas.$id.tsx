@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useAudienciaHistorico, avisoDeInicioDoHistorico } from "@/hooks/use-audiencia-historico";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,6 +53,8 @@ function AdminEmpresaAudienciaPage() {
   const { id } = Route.useParams();
   const { data: isAdmin, isLoading: checando } = useIsAdmin();
   const [dias, setDias] = useState<Periodo>(30);
+  const { data: inicioHistorico } = useAudienciaHistorico();
+  const avisoHistorico = avisoDeInicioDoHistorico(dias, inicioHistorico);
 
   const empresaQ = useQuery({
     queryKey: ["admin-empresa", id],
@@ -259,6 +262,10 @@ function AdminEmpresaAudienciaPage() {
             </SelectContent>
           </Select>
         </CardHeader>
+        {/* A janela escolhida só cobre o que `product_views` guardou. */}
+        {avisoHistorico && (
+          <p className="-mt-2 px-6 text-right text-xs text-muted-foreground">{avisoHistorico}</p>
+        )}
         <CardContent>
           <ChartContainer
             config={{ views: { label: "Visualizações", color: "hsl(var(--primary))" } }}

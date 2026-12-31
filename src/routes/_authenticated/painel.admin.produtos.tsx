@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { useAudienciaHistorico, avisoDeInicioDoHistorico } from "@/hooks/use-audiencia-historico";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/use-is-admin";
@@ -131,6 +132,8 @@ function AdminProdutosPage() {
    * "mais vistos entre os 200 primeiros", errado sem avisar.
    */
   const [rankDias, setRankDias] = useState<30 | 90 | 365>(30);
+  const { data: inicioHistorico } = useAudienciaHistorico();
+  const avisoHistorico = avisoDeInicioDoHistorico(rankDias, inicioHistorico);
   const {
     data: topViews,
     isError: topViewsErro,
@@ -308,6 +311,10 @@ function AdminProdutosPage() {
               </SelectContent>
             </Select>
           </div>
+          {/* A janela de 12 meses só cobre o que `product_views` guardou. */}
+          {avisoHistorico && (
+            <p className="mb-2 text-right text-xs text-muted-foreground">{avisoHistorico}</p>
+          )}
           {topViewsLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
           {topViewsErro && (
             <p className="text-sm text-destructive">

@@ -120,12 +120,12 @@ E118,Mostrar no painel do vendedor os itens de cada pedido do carrinho,Onda 6,NE
 E119,Mostrar o pedido mínimo no carrinho e em /orcamento e avisar quando a quantidade for menor,Onda 6,NEG-15,código-front,R1,M,,E117; E118; E120; E121; E122; E123,,não,concluida,copilot,PR #216,aguarda merge da PR #216,2026-12-31
 E120,Preparar migration: edição de produto ou empresa aprovados volta para análise sem sair do ar,Onda 6,NEG-07,banco,R3,G,,E118; E119; E124; E126; E127; E128,,sim,pendente,,,,
 E121,Aplicar em produção a reanálise após edição e provar pelos objetos,Onda 6,NEG-07,banco,R3,P,E120,E118; E119; E124; E126; E127; E128,,sim,pendente,,,,
-E122,"Avisar o vendedor, no formulário de produto e no perfil, que a alteração está em análise",Onda 6,NEG-07,código-front,R1,M,E121,E118; E119; E123; E124; E125; E126,,não,pendente,,,,
+E122,"Avisar o vendedor, no formulário de produto e no perfil, que a alteração está em análise",Onda 6,NEG-07,código-front,R1,M,E121,E118; E119; E123; E124; E125; E126,,não,pendente,,PR #217 - bloqueada: E121 (R3),,
 E123,"Mostrar ao admin as alterações pendentes de produto e empresa, com antes e depois",Onda 6,NEG-07,código-front,R1,M,E121,E118; E119; E122; E125; E126; E127,,não,pendente,,,,
-E124,"Avisar nas telas de audiência desde quando há dado, em vez de prometer 12 meses",Onda 6,NEG-12,código-front,R1,P,E003,E120; E121; E122; E125; E126; E128,,não,pendente,,,,
+E124,"Avisar nas telas de audiência desde quando há dado, em vez de prometer 12 meses",Onda 6,NEG-12,código-front,R1,P,E003,E120; E121; E122; E125; E126; E128,,não,concluida,copilot,PR #217,aguarda o dono autorizar o deploy (DDL: RPC audiencia_historico_inicio),2026-12-31
 E125,Cortar o dia das séries diárias no horário de Brasília e aplicar em produção,Onda 6,NEG-13,banco,R3,P,,E122; E123; E124; E126; E127; E128,,sim,pendente,,,,
 E126,Parar de apagar fotos quando o vendedor exclui um produto e aplicar em produção,Onda 6,DAD-05,banco,R3,P,,E122; E123; E124; E125; E128; E129,,sim,concluida,copilot,PR #218,aguarda o dono aplicar a migration em produção (DDL); deploy Vercel NÃO VERIFICADO,2026-12-31
-E127,Mostrar no painel os produtos excluídos com botão de restaurar,Onda 6,DAD-05,código-front,R1,M,E126,E123; E125; E128; E129; E130; E131,,não,pendente,,,,
+E127,Mostrar no painel os produtos excluídos com botão de restaurar,Onda 6,DAD-05,código-front,R1,M,E126,E123; E125; E128; E129; E130; E131,,não,concluida,copilot,PR #217,aguarda merge da PR #217,2026-12-31
 E128,"Tirar a exclusão de empresa da API, registrar plano e exclusão no log e aplicar em produção",Onda 6,DAD-11; OBS-DAD-02,banco,R3,P,,E125; E126; E127; E129; E130; E131,,sim,pendente,,,,
 E129,"Criar a chave de reenvio de produto e orçamento, com erro que cita o item, e aplicar em produção",Onda 6,DAD-07; VAL-06,banco,R3,M,E117,E126; E127; E128; E131; E132; E133,,sim,pendente,,,,
 E130,Enviar a chave de reenvio no orçamento e no produto novo,Onda 6,DAD-07,código-front,R1,P,E129; E073,E126; E127; E128; E131; E132; E133,,não,bloqueada,,,,
