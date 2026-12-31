@@ -2,16 +2,19 @@
 --
 -- Quatro funcoes de painel cortavam o dia em UTC: pedido ou visita entre 21h e
 -- meia-noite de Brasilia (00h-03h UTC do dia seguinte) contava no dia errado.
--- Recria as quatro com o mesmo corpo, trocando apenas 'UTC' por
--- 'America/Sao_Paulo'. Assinatura, SECURITY DEFINER, search_path e grants
--- ficam identicos: o site no ar continua chamando as mesmas funcoes.
+-- Recria as quatro com o mesmo corpo, trocando UTC por America/Sao_Paulo no
+-- corte do dia e no dia de cada evento. A janela de leitura passa a comecar a
+-- meia-noite de Brasilia do primeiro dia (ate agora filtrava desde 00:00 UTC):
+-- sem isso, o evento das 21h a meia-noite do primeiro dia da janela seria
+-- contado no dia certo e descartado por estar antes de v_from.
+-- Assinatura, SECURITY DEFINER, search_path e grants ficam identicos: o site no
+-- ar continua chamando as mesmas funcoes.
 --
 -- VOLTA: reaplicar as definicoes anteriores, que estao inteiras em
 --   supabase/migrations/20261202130300_company_daily_series.sql,
 --   20261202140200_admin_daily_series.sql, 20261212190000_painel_admin_metricas_no_banco.sql
---   e 20261212200000_painel_admin_audiencia_por_empresa_e_periodo.sql (trocar
---   'America/Sao_Paulo' por 'UTC' em cada uma). Nenhum dado historico e gravado
---   por estas funcoes: elas so agregam na leitura.
+--   e 20261212200000_painel_admin_audiencia_por_empresa_e_periodo.sql. Nenhum dado
+--   historico e gravado por estas funcoes: elas so agregam na leitura.
 --
 -- Sem recalculo de historico e sem mexer em web_vitals_rollup nem em cron.
 -- Idempotente: CREATE OR REPLACE, pode rodar mais de uma vez.
@@ -51,14 +54,14 @@ BEGIN
         FROM public.product_views pv
         JOIN public.products p ON p.id = pv.product_id
        WHERE p.company_id = _company_id
-         AND pv.viewed_at >= v_from
+         AND pv.viewed_at >= (v_from::timestamp AT TIME ZONE 'America/Sao_Paulo')
        GROUP BY 1
     ),
     l AS (
       SELECT (ld.created_at AT TIME ZONE 'America/Sao_Paulo')::date AS day, count(*) AS n
         FROM public.leads ld
        WHERE ld.company_id = _company_id
-         AND ld.created_at >= v_from
+         AND ld.created_at >= (v_from::timestamp AT TIME ZONE 'America/Sao_Paulo')
        GROUP BY 1
     )
     SELECT d.day,
@@ -93,13 +96,13 @@ BEGIN
     l AS (
       SELECT (created_at AT TIME ZONE 'America/Sao_Paulo')::date AS day, count(*) AS n
         FROM public.leads
-       WHERE created_at >= v_from
+       WHERE created_at >= (v_from::timestamp AT TIME ZONE 'America/Sao_Paulo')
        GROUP BY 1
     ),
     p AS (
       SELECT (created_at AT TIME ZONE 'America/Sao_Paulo')::date AS day, count(*) AS n
         FROM public.products
-       WHERE created_at >= v_from
+       WHERE created_at >= (v_from::timestamp AT TIME ZONE 'America/Sao_Paulo')
          AND deleted_at IS NULL
        GROUP BY 1
     )
@@ -134,7 +137,7 @@ BEGIN
     v AS (
       SELECT (pv.viewed_at AT TIME ZONE 'America/Sao_Paulo')::date AS dia, count(*) AS n
         FROM public.product_views pv
-       WHERE pv.viewed_at >= v_from
+       WHERE pv.viewed_at >= (v_from::timestamp AT TIME ZONE 'America/Sao_Paulo')
        GROUP BY 1
     )
     SELECT d.dia,
