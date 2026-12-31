@@ -1,4 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { appDisponivel, SERVER_BASE, SERVIDOR_AUSENTE } from "./contract-test-server";
 
 const BASE = SERVER_BASE;
@@ -30,11 +32,11 @@ const ROUTES = [
 const ROTAS_COM_TRILHA = ["/planos", "/blog", "/datas-comemorativas", "/ideias", "/categorias"];
 
 // Contrato HTTP: sem o app no ar o erro precisa dizer isso, nao "ECONNREFUSED".
-beforeAll(async () => {
-  if (!(await appDisponivel())) throw new Error(SERVIDOR_AUSENTE);
-});
-
 describe("JSON-LD da trilha de navegação", () => {
+  beforeAll(async () => {
+    if (!(await appDisponivel())) throw new Error(SERVIDOR_AUSENTE);
+  });
+
   for (const route of ROTAS_COM_TRILHA) {
     it(`${route} declara BreadcrumbList no HTML do servidor`, async () => {
       const html = await (await fetch(`${BASE}${route}`)).text();
@@ -55,6 +57,10 @@ describe("JSON-LD da trilha de navegação", () => {
 });
 
 describe("Integridade do SSR", () => {
+  beforeAll(async () => {
+    if (!(await appDisponivel())) throw new Error(SERVIDOR_AUSENTE);
+  });
+
   for (const route of ROUTES) {
     it(`${route} renderiza no servidor sem cair para client-rendering`, async () => {
       const res = await fetch(`${BASE}${route}`);
@@ -69,4 +75,29 @@ describe("Integridade do SSR", () => {
       expect(html).toContain("</main>");
     }, 20_000);
   }
+});
+
+/**
+ * PERF-07 (E167): a página de produto não pode hidratar no HTML campos que o
+ * visitante não vê — `search_vector`, `moderated_by` e `moderation_reason`.
+ * A rota `produto.$id.tsx` já seleciona colunas explícitas; este contrato
+ * guarda a regressão para quando alguém voltar a usar `*`.
+ */
+describe("Página de produto não vaza coluna interna no HTML", () => {
+  const fonte = () => readFile(resolve(process.cwd(), "src/routes/produto.$id.tsx"), "utf8");
+
+  it("a rota não usa mais SELECT * em products", async () => {
+    // A consulta ao banco declara as colunas por nome; um `*` volta a hidratar
+    // search_vector, moderated_by e moderation_reason no HTML.
+    expect(await fonte()).not.toMatch(/\.select\(\s*`\s*\*\s*,/);
+  });
+
+  it("a rota não lista coluna interna de moderação nem vetor de busca", async () => {
+    const texto = await fonte();
+    const select = texto.match(/\.select\(\s*`([\s\S]*?)`\s*,?\s*\)/)?.[1] ?? "";
+    expect(select.length).toBeGreaterThan(0);
+    for (const proibida of ["search_vector", "moderated_by", "moderation_reason"]) {
+      expect(select).not.toContain(proibida);
+    }
+  });
 });
