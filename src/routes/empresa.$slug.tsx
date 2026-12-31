@@ -1,5 +1,5 @@
 import { SITE_URL } from "@/lib/site-url";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,8 +12,9 @@ import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { Card, CardContent } from "@/components/ui/card";
 import { CompanyReviews, CompanyRatingSummary } from "@/components/company-reviews";
 import { mediaUrl } from "@/lib/portal";
+import { isUuid } from "@/lib/uuid";
 import { CompanyLogo } from "@/components/company-logo";
-import { companyProductsQO } from "@/lib/company-queries";
+import { companyBySlugOrIdQueryOptions, companyProductsQO } from "@/lib/company-queries";
 import { PaginationNav } from "@/components/pagination-nav";
 import { z } from "@/lib/zod";
 import { isHttpUrl, socialUrl } from "@/lib/safe-url";
@@ -67,6 +68,18 @@ export const Route = createFileRoute("/empresa/$slug")({
   validateSearch: z.object({ page: z.coerce.number().int().min(1).optional() }),
   loaderDeps: ({ search }) => ({ page: search.page ?? 1 }),
   loader: async ({ params, context, deps }) => {
+    if (isUuid(params.slug)) {
+      const companyById = await context.queryClient.ensureQueryData(
+        companyBySlugOrIdQueryOptions(params.slug),
+      );
+      if (companyById?.slug) {
+        throw redirect({
+          to: "/empresa/$slug",
+          params: { slug: companyById.slug },
+          replace: true,
+        });
+      }
+    }
     const company = await context.queryClient.ensureQueryData(companyQueryOptions(params.slug));
     if (!company) throw notFound();
     // A grade também é pré-carregada: sem isso o HTML da página da empresa

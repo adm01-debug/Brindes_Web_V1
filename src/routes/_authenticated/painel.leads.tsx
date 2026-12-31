@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,7 +16,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Mail, Phone, Package, Inbox, ExternalLink, Download, Search } from "lucide-react";
+import {
+  Mail,
+  Phone,
+  Package,
+  Inbox,
+  ExternalLink,
+  Download,
+  Search,
+  CheckCheck,
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Link } from "@tanstack/react-router";
@@ -132,31 +141,32 @@ function LeadsPage() {
     },
   });
 
-  const autoReadRef = useRef(false);
-  useEffect(() => {
-    if (autoReadRef.current || !data) return;
-    const unreadIds = data.filter((l) => !l.read_at).map((l) => l.id);
-    if (unreadIds.length === 0) return;
-    autoReadRef.current = true;
-    // `mark_leads_read` existia com grants e nunca era chamada; a tela
-    // reimplementava o UPDATE no cliente. A RPC é melhor por dois motivos:
-    // aplica a regra de dono/admin no SERVIDOR (não duplicada em TypeScript) e
-    // devolve o número de linhas afetadas — então "0 linhas" deixa de ser
-    // confundido com sucesso quando a RLS barra a escrita.
-    supabase.rpc("mark_leads_read", { _ids: unreadIds }).then(({ data: marcados, error }) => {
-      if (error) {
-        // Não incomoda com toast: é um efeito de fundo. Mas registra, senão
-        // uma quebra de permissão viraria "nada acontece, para sempre".
-        console.error("[leads] mark_leads_read falhou:", error);
-        autoReadRef.current = false;
-        return;
-      }
-      if ((marcados ?? 0) > 0) {
-        queryClient.invalidateQueries({ queryKey: ["leads"] });
-        queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] });
-      }
-    });
-  }, [data, queryClient]);
+  /*
+   * Marcar como lido deixou de ser automático ao abrir a tela.
+   *
+   * A tela chamava `mark_leads_read` com TODOS os não lidos assim que a lista
+   * carregava, então o selo "Não lido" (e o contador do painel) desaparecia
+   * sem o vendedor ter aberto nenhum pedido: ele não sabia o que já tinha
+   * visto e perdia a fila de atendimento. Agora marca só o pedido em que ele
+   * age (abrir o detalhe, mudar o status) e existe o botão explícito
+   * "Marcar todos como lidos".
+   */
+  const marcarLidos = useMutation({
+    mutationFn: async (ids: string[]) => {
+      if (ids.length === 0) return 0;
+      const { data: marcados, error } = await supabase.rpc("mark_leads_read", { _ids: ids });
+      if (error) throw error;
+      return marcados ?? 0;
+    },
+    onSuccess: (marcados) => {
+      if (marcados > 0) toast.success("Pedidos marcados como lidos.");
+      queryClient.invalidateQueries({ queryKey: ["leads"] });
+      queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] });
+    },
+    onError: (err) => toast.error(pgErrorMessage(err)),
+  });
+
+  const naoLidos = useMemo(() => (data ?? []).filter((l) => !l.read_at).map((l) => l.id), [data]);
 
   const mutation = useMutation({
     mutationFn: async ({
@@ -257,6 +267,15 @@ function LeadsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => marcarLidos.mutate(naoLidos)}
+            disabled={naoLidos.length === 0 || marcarLidos.isPending}
+          >
+            <CheckCheck className="mr-2 h-4 w-4" />
+            {naoLidos.length > 0 ? `Marcar todos como lidos (${naoLidos.length})` : "Todos lidos"}
+          </Button>
           <Button variant="outline" size="sm" onClick={exportCsv} disabled={!data?.length}>
             <Download className="mr-2 h-4 w-4" /> Exportar CSV
           </Button>

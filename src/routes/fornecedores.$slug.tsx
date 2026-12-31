@@ -196,7 +196,10 @@ function SuppliersComparePage() {
                           )}
                         </td>
                         <td className="px-4 py-3">
-                          <PlanBadge plan={s.plan as "free" | "pro" | "premium"} />
+                          <PlanBadge
+                            plan={s.plan as "free" | "pro" | "premium"}
+                            featuredUntil={s.featured_until}
+                          />
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">
                           {s.city && s.state ? `${s.city}/${s.state}` : "—"}
@@ -257,7 +260,10 @@ function SuppliersComparePage() {
                           </p>
                         )}
                       </div>
-                      <PlanBadge plan={s.plan as "free" | "pro" | "premium"} />
+                      <PlanBadge
+                        plan={s.plan as "free" | "pro" | "premium"}
+                        featuredUntil={s.featured_until}
+                      />
                     </div>
                     <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
                       <div>

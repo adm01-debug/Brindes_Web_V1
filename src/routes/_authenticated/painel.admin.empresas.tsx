@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { pgErrorMessage } from "@/lib/pg-errors";
+import { dataNoFusoSP, fimDoDiaSP } from "@/lib/plan";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -308,18 +309,12 @@ function AdminEmpresasPage() {
                             <Input
                               type="date"
                               className="h-8 w-40 text-xs"
-                              value={
-                                c.featured_until
-                                  ? new Date(c.featured_until).toISOString().slice(0, 10)
-                                  : ""
-                              }
+                              value={dataNoFusoSP(c.featured_until)}
                               onChange={(e) =>
                                 planMutation.mutate({
                                   id: c.id,
                                   plan: c.plan as "pro" | "premium",
-                                  featured_until: e.target.value
-                                    ? new Date(e.target.value + "T23:59:59").toISOString()
-                                    : null,
+                                  featured_until: fimDoDiaSP(e.target.value),
                                 })
                               }
                               disabled={planMutation.isPending}

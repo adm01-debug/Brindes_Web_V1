@@ -8,11 +8,29 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
-import { Mail, MessageCircle, ShieldCheck } from "lucide-react";
+import { Check, Copy, Mail, MessageCircle, ShieldCheck } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
 const URL_CANONICAL = `${SITE_URL}/contato`;
+const EMAIL_CONTATO = "contato@brindeshub.com.br";
+
+/*
+ * `/planos` manda para `/contato?plano=pro|premium` e o assunto vinha vazio:
+ * quem vinha do comercial tinha de reescrever o plano no assunto. O parâmetro
+ * é validado aqui (valor estranho é ignorado, nunca ecoado) e vira o assunto.
+ */
+const PLANOS_CONTATO = {
+  pro: "Plano Pro",
+  premium: "Plano Premium",
+} as const;
+
+const contatoSearchSchema = z.object({
+  plano: z
+    .string()
+    .optional()
+    .transform((v) => (v && v in PLANOS_CONTATO ? (v as keyof typeof PLANOS_CONTATO) : undefined)),
+});
 const TITLE = "Contato — BrindesHub";
 const DESC =
   "Fale com o time do BrindesHub: dúvidas comerciais, parcerias, imprensa e suporte a fornecedores cadastrados.";
@@ -26,6 +44,7 @@ const contactSchema = z.object({
 });
 
 export const Route = createFileRoute("/contato")({
+  validateSearch: contatoSearchSchema,
   head: () => ({
     meta: [
       { title: TITLE },
@@ -62,7 +81,10 @@ export const Route = createFileRoute("/contato")({
 });
 
 function ContactPage() {
+  const { plano } = Route.useSearch();
+  const assuntoInicial = plano ? `Quero assinar o ${PLANOS_CONTATO[plano]}` : "";
   const [submitting, setSubmitting] = useState(false);
+  const [copiado, setCopiado] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msgLen, setMsgLen] = useState(0);
 
@@ -95,7 +117,7 @@ function ContactPage() {
       `Nome: ${parsed.data.name}\n` +
       `E-mail: ${parsed.data.email}\n\n` +
       `${parsed.data.message}\n`;
-    const mailto = `mailto:contato@brindeshub.com.br?subject=${encodeURIComponent(
+    const mailto = `mailto:${EMAIL_CONTATO}?subject=${encodeURIComponent(
       `[Contato] ${parsed.data.subject}`,
     )}&body=${encodeURIComponent(body)}`;
     window.location.href = mailto;
@@ -125,11 +147,31 @@ function ContactPage() {
                 <Mail className="h-5 w-5" aria-hidden />
               </div>
               <h2 className="font-semibold">E-mail</h2>
-              <a
-                href="mailto:contato@brindeshub.com.br"
-                className="text-sm text-primary hover:underline"
+              {/* Quem não tem programa de e-mail configurado fica sem caminho
+                  com o formulário, que só monta `mailto:`. O endereço aparece
+                  em texto, selecionável, com botão de copiar. */}
+              <p className="select-all text-sm text-foreground">{EMAIL_CONTATO}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(EMAIL_CONTATO);
+                    setCopiado(true);
+                    toast.success("E-mail copiado.");
+                    setTimeout(() => setCopiado(false), 2000);
+                  } catch {
+                    toast.error(`Copie manualmente: ${EMAIL_CONTATO}`);
+                  }
+                }}
               >
-                contato@brindeshub.com.br
+                {copiado ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiado ? "Copiado" : "Copiar"}
+              </Button>
+              <a href={`mailto:${EMAIL_CONTATO}`} className="text-sm text-primary hover:underline">
+                Abrir no aplicativo de e-mail
               </a>
             </CardContent>
           </Card>
@@ -197,7 +239,13 @@ function ContactPage() {
 
               <div className="grid gap-1.5">
                 <Label htmlFor="subject">Assunto</Label>
-                <Input id="subject" name="subject" required maxLength={150} />
+                <Input
+                  id="subject"
+                  name="subject"
+                  required
+                  maxLength={150}
+                  defaultValue={assuntoInicial}
+                />
                 {errors.subject && <p className="text-xs text-destructive">{errors.subject}</p>}
               </div>
 

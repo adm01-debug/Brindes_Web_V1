@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { isUuid } from "@/lib/uuid";
 
 /**
  * Catálogo da página da empresa, PAGINADO.
@@ -95,3 +96,36 @@ export const companyProductsQO = (companyId: string, page = 1) =>
       };
     },
   });
+
+/*
+ * Busca da empresa por slug OU por id.
+ *
+ * Avisos antigos de avaliação (trigger `notify_new_review`) e links já
+ * compartilhados usam `/empresa/<id>`. A p?gina busca por `slug`, ent?o o UUID
+ * respondia "empresa n?o encontrada". Quando o par?metro tem formato de UUID,
+ * a empresa aprovada ? procurada por `id` e a rota redireciona para o slug
+ * can?nico ? os 21 campos p?blicos s?o os mesmos da consulta por slug (nunca
+ * `select("*")`: a tabela tem grant por coluna para `anon`).
+ */
+export const COMPANY_PUBLIC_SELECT =
+  "id, slug, name, tagline, description, logo_url, banner_url, email, phone, whatsapp, website, instagram, facebook, linkedin, city, state, status";
+
+export function companyBySlugOrIdQueryOptions(slugOrId: string) {
+  const porId = isUuid(slugOrId);
+  return queryOptions({
+    queryKey: ["company", porId ? "id" : "slug", porId ? slugOrId.toLowerCase() : slugOrId],
+    // Perfil de empresa muda pouco. Sem staleTime, o prefetch no hover do
+    // card refaria a consulta a cada passagem do mouse.
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("companies")
+        .select(COMPANY_PUBLIC_SELECT)
+        .eq(porId ? "id" : "slug", porId ? slugOrId.toLowerCase() : slugOrId)
+        .eq("status", "approved")
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+}
