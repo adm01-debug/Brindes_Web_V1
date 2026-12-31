@@ -59,7 +59,7 @@ navegador começa o download no parser, e a borda pode cachear o redirect.
 
 Travas da rota, que são parte do contrato (`src/lib/media-route.test.ts`):
 
-- allow-list de buckets (`product-images`, `company-assets`);
+- allow-list de buckets (`product-images`, `company-assets`, `kit-assets`);
 - allow-list de larguras, para não virar gerador infinito de variantes;
 - validação do object key por segmento (`src/lib/media-path.ts`).
 
@@ -68,8 +68,10 @@ Travas da rota, que são parte do contrato (`src/lib/media-route.test.ts`):
 Três camadas, nesta ordem:
 
 1. **Boundary de rota** (`src/components/route-error.tsx`) — registrado como
-   `defaultErrorComponent`/`defaultNotFoundComponent` em `src/router.tsx`, então
-   vale para TODA rota. Mostra a página pt-BR da marca.
+   `defaultErrorComponent`/`defaultNotFoundComponent` em `src/router.tsx`, ent?o
+   vale para toda rota que n?o registra um `errorComponent` pr?prio ? sete rotas
+   t?m o seu (`fornecedores.$slug`, `categoria.$slug`, `ideias.$slug`, `ofertas`,
+   `categorias`, `inusitados`, `blog.$slug`). Mostra a p?gina pt-BR da marca.
 2. **Classificação de status** (`src/lib/error-page.ts`) — distingue defeito
    nosso (**500**) de dependência fora do ar (**503 + `Retry-After`**),
    percorrendo a cadeia de `cause` (o `fetch` do Node embrulha o erro de rede:

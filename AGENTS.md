@@ -1,3 +1,5 @@
+> **Repositório público.** `adm01-debug/Brindes_Web_V1` é público (conferido em 31/12/2026). Não registre aqui nem em `docs/` estado secreto, senha, token, nome novo ou formato de credencial — credencial mora só em variável de ambiente/secret do serviço. Registro de sessão novo vai para `docs/historico/`, não para o `docs/ROADMAP.md`.
+
 ## Onde fica o código nesta máquina (regra do dono)
 
 - Clone oficial: `~/projetos/Brindes_Web_V1`. **Não trabalhe nele**: pode ser espelho da `main`, sobrescrito por rotina automática.
@@ -304,3 +306,9 @@ Regras ao mexer em `cron_problems()`:
   `security_events` com `event_type LIKE 'cron_%'` não cresceu.
 - Não apague os eventos falsos como "limpeza": sem entender a corrida, eles voltam
   na janela seguinte.
+
+## Registro de sessão vai para `docs/historico/`
+
+O `docs/ROADMAP.md` guarda só o que continua aberto e o que depende do dono.
+Fechamentos de sessão, rodadas de varredura e histórico ficam em
+`docs/historico/`, um arquivo por rodada, **sem reescrever** o que já está lá.
