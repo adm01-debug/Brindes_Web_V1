@@ -29,6 +29,7 @@ type Props = {
 export function AddToQuoteCartButton({
   item,
   priceTiers,
+  minOrderQuantity: minOrderQuantityProp,
   size = "sm",
   variant = "secondary",
   showLabel = true,
