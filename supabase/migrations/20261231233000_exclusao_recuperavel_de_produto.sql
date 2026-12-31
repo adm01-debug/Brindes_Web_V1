@@ -16,6 +16,13 @@
 -- O que foi apagado por esta cascata ANTES desta migration não volta (não há como recuperar).
 -- Não há expurgo por prazo (decisão D31): o que estiver excluído fica guardado para sempre.
 -- Rollback: scripts/sql/ensaio-exclusao-recuperavel/volta.sql.
+--
+-- VOLTA: CREATE TRIGGER trg_products_soft_delete_cascade_images AFTER UPDATE ON public.products
+--   FOR EACH ROW WHEN (OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL)
+--   EXECUTE FUNCTION public.products_soft_delete_cascade_images();
+--   (a função volta por inteiro no volta.sql; sem ela o gatilho não cria, então rode o
+--   CREATE OR REPLACE FUNCTION desse arquivo antes do CREATE TRIGGER)
+--
 -- Idempotente: pode rodar mais de uma vez.
 
 DROP TRIGGER IF EXISTS trg_products_soft_delete_cascade_images ON public.products;

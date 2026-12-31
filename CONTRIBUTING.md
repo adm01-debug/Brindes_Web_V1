@@ -58,6 +58,27 @@ npm test
 Teste que protege o comportamento deve ser **provado nos dois lados**: falha sem
 o fix, passa com ele. Sem isso, o teste nao prova nada.
 
+## Migration nova precisa dizer como voltar
+
+Toda migration em `supabase/migrations/` com timestamp posterior a
+`20261227240000` precisa de um cabeçalho com o caminho de volta — exigido por
+`src/lib/schema-guards.test.ts` (BD-03, E098):
+
+```sql
+-- VOLTA: ALTER TABLE public.exemplo DROP COLUMN exemplo;
+```
+
+ou, quando não existe volta possível:
+
+```sql
+-- VOLTA: sem volta (apaga linha de histórico; cópia guardada em arquivo/<data>/<nome>)
+```
+
+Bloco vazio não passa: bloco `-- VOLTA:` sem SQL e `sem volta` sem motivo são
+reprovados. Migration destrutiva (`DROP COLUMN`, `DROP TABLE`, apagar dado) sai
+só em PR posterior à publicação do código que deixou de usar o objeto — nunca
+na mesma PR que remove o código.
+
 ## O que fica para o dono decidir (PR aberta, sem merge)
 
 - DDL / migration em banco de producao

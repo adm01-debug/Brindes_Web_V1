@@ -1728,3 +1728,46 @@ describe("foto, kit e dono do arquivo", () => {
     },
   );
 });
+
+/**
+ * BD-03 / OPER-02 (E098): toda migration nova precisa dizer como voltar.
+ *
+ * O cabeçalho é um bloco `-- VOLTA:` com o SQL que desfaz a mudança, ou a
+ * linha `-- VOLTA: sem volta` seguida do motivo. Sem isso, o caminho de volta
+ * é improvisado no meio do incidente — e as 180 migrations antigas não têm,
+ * por isso a regra vale só a partir da data de corte.
+ */
+const CORTE_VOLTA = "20261227240000";
+
+function migrationsSemVolta(): string[] {
+  return readdirSync(DIR)
+    .filter((f) => f.endsWith(".sql"))
+    .filter((f) => f.slice(0, 14) > CORTE_VOLTA)
+    .filter((f) => {
+      const texto = readFileSync(join(DIR, f), "utf8");
+      // O motivo tem de estar na mesma linha da frase "sem volta".
+      if (/^--\s*VOLTA:\s*sem volta\s*\(.+\).*$/im.test(texto)) return false;
+      // Ou um bloco com o SQL de volta (pelo menos uma instrução SQL junto).
+      return !/^--\s*VOLTA:(?!\s*sem volta)[\s\S]*?\b(ALTER|DROP|CREATE|DELETE|UPDATE|INSERT|GRANT|REVOKE|COMMENT)\b/im.test(
+        texto,
+      );
+    });
+}
+
+describe("toda migration nova diz como voltar (E098)", () => {
+  it("nenhuma migration após o corte está sem o cabeçalho -- VOLTA:", () => {
+    const semVolta = migrationsSemVolta();
+    expect(
+      semVolta,
+      `migration sem cabeçalho "-- VOLTA:" (SQL de volta) ou "-- VOLTA: sem volta (motivo)": ${semVolta.join(", ")}`,
+    ).toEqual([]);
+  });
+
+  it("as migrations atuais depois do corte já cumprem a regra", () => {
+    // Guarda contra o filtro quebrar e passar sem olhar nenhum arquivo.
+    const novas = readdirSync(DIR)
+      .filter((f) => f.endsWith(".sql"))
+      .filter((f) => f.slice(0, 14) > CORTE_VOLTA);
+    expect(novas.length).toBeGreaterThan(0);
+  });
+});
