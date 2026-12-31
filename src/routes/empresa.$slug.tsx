@@ -333,7 +333,7 @@ function CompanyPage() {
               </p>
               <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {products?.map((p) => (
-                  <ProductCard key={p.id} product={p as never} />
+                  <ProductCard key={p.id} product={p} />
                 ))}
                 {products && products.length === 0 && (
                   <div className="col-span-full rounded-lg border border-dashed py-16 text-center">

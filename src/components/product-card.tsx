@@ -31,11 +31,22 @@ export type Product = {
     id: string;
     slug: string;
     name: string;
-    plan?: CompanyPlan | null;
+    /** Texto livre vindo do banco: o badge só acende em `pro`/`premium` (`isFeatured`). */
+    plan?: string | null;
     featured_until?: string | null;
   } | null;
   images: { url: string; sort_order: number; alt_text?: string | null }[] | null;
 };
+
+/** O card só lê estes campos: a vitrine pode passar a linha do banco (ou a projeção de
+ * `product-queries`) sem cast e sem ter de inventar colunas que o card não usa. */
+type CampoObrigatorio =
+  "id" | "name" | "price" | "price_on_request" | "short_description" | "company" | "images";
+type Obrigatorio = Pick<Product, CampoObrigatorio>;
+type Opcional = Omit<Product, CampoObrigatorio>;
+/** O que o card aceita: obrigatórios tipados, opcionais `undefined | null` (o opcional
+ *  vira `?:`), e qualquer coluna extra que a consulta traga é permitida e ignorada. */
+export type ProductCardData = Obrigatorio & Partial<Opcional> & { [campo: string]: unknown };
 
 /**
  * @param priority Marca o card como candidato a LCP (primeiras posições da
@@ -46,7 +57,7 @@ export function ProductCard({
   product,
   priority = false,
 }: {
-  product: Product;
+  product: ProductCardData;
   priority?: boolean;
 }) {
   // `toSorted`/cópia: `.sort()` mutaria o array vindo do cache do TanStack
@@ -124,7 +135,7 @@ export function ProductCard({
           {product.company && (
             <div className="absolute left-2 top-2">
               <PlanBadge
-                plan={product.company.plan}
+                plan={product.company.plan as CompanyPlan | null}
                 featuredUntil={product.company.featured_until}
               />
             </div>
