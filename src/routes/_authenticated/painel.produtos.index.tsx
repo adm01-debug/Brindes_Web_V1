@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { useAudienciaHistorico, avisoDeInicioDoHistorico } from "@/hooks/use-audiencia-historico";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ import {
   Trash2,
   Eye,
   EyeOff,
+  RotateCcw,
   Clock,
   CheckCircle2,
   XCircle,
@@ -50,6 +52,10 @@ export const Route = createFileRoute("/_authenticated/painel/produtos/")({
 function ProductsPage() {
   const qc = useQueryClient();
   const { companyId } = useMyCompanyId();
+  // E127: a exclusão é reversível — o produto vai para "Excluídos" e volta com
+  // fotos e preços. Sem esta aba, desfazer um engano exigia pedir ao suporte,
+  // porque a lista só mostrava `deleted_at IS NULL`.
+  const [mostrarExcluidos, setMostrarExcluidos] = useState(false);
   const {
     data: products,
     isLoading,
@@ -62,7 +68,7 @@ function ProductsPage() {
       const { data, error } = await supabase
         .from("products")
         .select(
-          "id, name, price, price_on_request, is_active, views_count, moderation_status, moderation_reason, product_images(url, sort_order)",
+          "id, name, price, price_on_request, is_active, views_count, moderation_status, moderation_reason, deleted_at, product_images(url, sort_order)",
         )
         // Escopo explícito por empresa. Sem ele, a tela confiava só na RLS — e
         // a RLS deixa o ADMIN ver os produtos de todas as empresas, então uma
@@ -70,14 +76,22 @@ function ProductsPage() {
         // com os botões de ativar/desativar e excluir agindo sobre produto de
         // terceiro.
         .eq("company_id", companyId!)
-        .is("deleted_at", null)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
     },
   });
+  // O recorte é feito aqui, e não na consulta, porque a contagem das duas abas
+  // vem da mesma leitura: alternar entre "Meus produtos" e "Excluídos" não
+  // refaz a ida ao banco.
+  const excluidos = (products ?? []).filter((p) => p.deleted_at !== null);
+  const visiveis = (products ?? []).filter((p) =>
+    mostrarExcluidos ? p.deleted_at !== null : p.deleted_at === null,
+  );
 
   const [periodo, setPeriodo] = useState<30 | 90 | 365>(30);
+  const { data: inicioHistorico } = useAudienciaHistorico();
+  const avisoHistorico = avisoDeInicioDoHistorico(periodo, inicioHistorico);
 
   /**
    * Audiência da janela escolhida, por produto.
@@ -107,7 +121,9 @@ function ProductsPage() {
     const { error } = await supabase
       .from("products")
       .update({ is_active: !is_active })
-      .eq("id", id);
+      .eq("id", id)
+      .eq("company_id", companyId!)
+      .select("id");
     if (error) toast.error(pgErrorMessage(error));
     else {
       toast.success(!is_active ? "Produto ativado" : "Produto desativado");
@@ -116,13 +132,35 @@ function ProductsPage() {
   };
 
   const softDelete = async (id: string) => {
-    const { error } = await supabase
+    // `.select("id")` separa "gravou" de "a RLS filtrou a linha": sem ele a
+    // tela dizia "removido" mesmo quando o banco não mexia em nada.
+    const { data, error } = await supabase
       .from("products")
       .update({ deleted_at: new Date().toISOString() })
-      .eq("id", id);
+      .eq("id", id)
+      .eq("company_id", companyId!)
+      .select("id");
     if (error) toast.error(pgErrorMessage(error));
+    else if (!data || data.length === 0)
+      toast.error("Remoção não aplicada: produto não encontrado");
     else {
-      toast.success("Produto removido");
+      toast.success("Produto movido para Excluídos");
+      qc.invalidateQueries({ queryKey: ["my-products"] });
+    }
+  };
+
+  const restaurar = async (id: string) => {
+    const { data, error } = await supabase
+      .from("products")
+      .update({ deleted_at: null })
+      .eq("id", id)
+      .eq("company_id", companyId!)
+      .select("id");
+    if (error) toast.error(pgErrorMessage(error));
+    else if (!data || data.length === 0)
+      toast.error("Restauração não aplicada: produto não encontrado");
+    else {
+      toast.success("Produto restaurado, com as fotos e os preços");
       qc.invalidateQueries({ queryKey: ["my-products"] });
     }
   };
@@ -136,7 +174,32 @@ function ProductsPage() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Meus produtos</h1>
-          <p className="mt-1 text-muted-foreground">{products?.length ?? 0} produto(s)</p>
+          <p className="mt-1 text-muted-foreground">
+            {mostrarExcluidos ? `${excluidos.length} excluído(s)` : `${visiveis.length} produto(s)`}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant={mostrarExcluidos ? "ghost" : "secondary"}
+              onClick={() => setMostrarExcluidos(false)}
+            >
+              Meus produtos
+            </Button>
+            <Button
+              size="sm"
+              variant={mostrarExcluidos ? "secondary" : "ghost"}
+              onClick={() => setMostrarExcluidos(true)}
+              disabled={excluidos.length === 0 && !mostrarExcluidos}
+              title={
+                excluidos.length === 0
+                  ? "Nenhum produto excluído"
+                  : "Produtos removidos que podem voltar ao catálogo"
+              }
+            >
+              <RotateCcw className="mr-2 h-4 w-4" />
+              Excluídos ({excluidos.length})
+            </Button>
+          </div>
           <div className="mt-2 flex items-center gap-2">
             <span className="text-xs text-muted-foreground">Audiência por produto:</span>
             <Select
@@ -152,6 +215,11 @@ function ProductsPage() {
                 <SelectItem value="365">Últimos 12 meses</SelectItem>
               </SelectContent>
             </Select>
+            {/* A janela de 12 meses só cobre o que `product_views` guardou:
+                sem o aviso, o vendedor lê o número como "o ano inteiro". */}
+            {avisoHistorico && (
+              <span className="text-xs text-muted-foreground">{avisoHistorico}</span>
+            )}
           </div>
         </div>
         <Button asChild>
@@ -191,32 +259,51 @@ function ProductsPage() {
 
       {isLoading && <div className="h-40 animate-pulse rounded-lg bg-card" />}
 
-      {products && products.length === 0 && (
+      {products && visiveis.length === 0 && (
         <Card>
           <CardContent className="flex flex-col items-center py-16 text-center">
             <Package className="h-10 w-10 text-muted-foreground" />
-            <h3 className="mt-3 font-semibold">Nenhum produto ainda</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Comece cadastrando seu primeiro produto.
-            </p>
-            <Button className="mt-4" asChild>
-              <Link to="/painel/produtos/novo">
-                <Plus className="mr-2 h-4 w-4" />
-                Cadastrar produto
-              </Link>
-            </Button>
+            {mostrarExcluidos ? (
+              <>
+                <h3 className="mt-3 font-semibold">Nenhum produto excluído</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Produtos removidos ficam aqui e podem voltar ao catálogo.
+                </p>
+                <Button
+                  className="mt-4"
+                  variant="outline"
+                  onClick={() => setMostrarExcluidos(false)}
+                >
+                  Voltar para meus produtos
+                </Button>
+              </>
+            ) : (
+              <>
+                <h3 className="mt-3 font-semibold">Nenhum produto ainda</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Comece cadastrando seu primeiro produto.
+                </p>
+                <Button className="mt-4" asChild>
+                  <Link to="/painel/produtos/novo">
+                    <Plus className="mr-2 h-4 w-4" />
+                    Cadastrar produto
+                  </Link>
+                </Button>
+              </>
+            )}
           </CardContent>
         </Card>
       )}
 
       <div className="space-y-3">
-        {products?.map((p) => (
+        {visiveis.map((p) => (
           <ProductRow
             key={p.id}
             product={p}
             viewsNoPeriodo={viewsPeriodoErro ? null : (viewsPorProduto?.get(p.id) ?? 0)}
             onToggle={toggleActive}
             onDelete={softDelete}
+            onRestore={restaurar}
           />
         ))}
       </div>
@@ -233,6 +320,7 @@ type ProductRowData = {
   views_count: number;
   moderation_status: "pending" | "approved" | "rejected";
   moderation_reason: string | null;
+  deleted_at: string | null;
   product_images: { url: string; sort_order: number }[] | null;
 };
 
@@ -264,11 +352,13 @@ function ProductRow({
   viewsNoPeriodo,
   onToggle,
   onDelete,
+  onRestore,
 }: {
   product: ProductRowData;
   viewsNoPeriodo: number | null;
   onToggle: (id: string, active: boolean) => void;
   onDelete: (id: string) => void;
+  onRestore: (id: string) => void;
 }) {
   const [imgUrl, setImgUrl] = useState<string | null>(null);
   const rawUrl = product.product_images?.sort((a, b) => a.sort_order - b.sort_order)[0]?.url;
@@ -283,6 +373,7 @@ function ProductRow({
       : formatBRL(Number(product.price));
 
   const rejected = product.moderation_status === "rejected";
+  const excluido = product.deleted_at !== null;
 
   return (
     <Card className={rejected ? "border-destructive/40" : undefined}>
@@ -307,6 +398,12 @@ function ProductRow({
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="truncate font-semibold">{product.name}</h3>
               <ModerationBadge status={product.moderation_status} />
+              {excluido && (
+                <Badge variant="secondary" className="gap-1">
+                  <RotateCcw className="h-3 w-3" />
+                  Excluído
+                </Badge>
+              )}
               {product.is_active ? (
                 <Badge variant="outline" className="gap-1">
                   <Eye className="h-3 w-3" />
@@ -345,34 +442,46 @@ function ProductRow({
               onCheckedChange={() => onToggle(product.id, product.is_active)}
             />
           </div>
-          <Button variant="ghost" size="icon" asChild>
-            <Link to="/painel/produtos/$id/editar" params={{ id: product.id }}>
-              <Pencil className="h-4 w-4" />
-            </Link>
-          </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-destructive hover:text-destructive"
-              >
-                <Trash2 className="h-4 w-4" />
+          {excluido ? (
+            <Button variant="outline" size="sm" onClick={() => onRestore(product.id)}>
+              <RotateCcw className="mr-2 h-4 w-4" />
+              Restaurar
+            </Button>
+          ) : (
+            <>
+              <Button variant="ghost" size="icon" asChild>
+                <Link to="/painel/produtos/$id/editar" params={{ id: product.id }}>
+                  <Pencil className="h-4 w-4" />
+                </Link>
               </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Remover produto?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  O produto será arquivado e não aparecerá mais no portal.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={() => onDelete(product.id)}>Remover</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Remover produto?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      O produto sai do portal e vai para a aba Excluídos, com as fotos e os preços
+                      guardados. Você pode restaurá-lo a qualquer momento.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => onDelete(product.id)}>
+                      Mover para Excluídos
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </>
+          )}
         </div>
 
         {rejected && product.moderation_reason && (
