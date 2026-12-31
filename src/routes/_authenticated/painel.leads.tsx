@@ -138,7 +138,7 @@ function LeadsPage() {
       if (kindFilter !== "all") q = q.eq("kind", kindFilter);
       const { data, error } = await q;
       if (error) throw error;
-      return (data ?? []) as unknown as LeadRow[];
+      return data ?? [];
     },
   });
 
