@@ -161,8 +161,8 @@ function LeadsPage() {
     },
     onSuccess: (marcados) => {
       if (marcados > 0) toast.success("Pedidos marcados como lidos.");
-      queryClient.invalidateQueries({ queryKey: ["leads"] });
-      queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] });
+      void queryClient.invalidateQueries({ queryKey: ["leads"] });
+      void queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] });
     },
     onError: (err) => toast.error(pgErrorMessage(err)),
   });
@@ -191,7 +191,7 @@ function LeadsPage() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["leads"] });
+      void queryClient.invalidateQueries({ queryKey: ["leads"] });
     },
     onError: (err) => toast.error(pgErrorMessage(err)),
   });

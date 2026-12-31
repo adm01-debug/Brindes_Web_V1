@@ -93,7 +93,7 @@ function MessageThreadPage() {
   const [matchIdx, setMatchIdx] = useState(0);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
+    void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
   }, []);
 
   const {
@@ -182,7 +182,7 @@ function MessageThreadPage() {
       )
       .subscribe();
     return () => {
-      supabase.removeChannel(ch);
+      void supabase.removeChannel(ch);
     };
   }, [id, qc]);
 
@@ -203,7 +203,7 @@ function MessageThreadPage() {
         .insert({ message_id: messageId, user_id: me, emoji });
       if (error) toast.error("Falha ao reagir", { description: error.message });
     }
-    qc.invalidateQueries({ queryKey: ["message-reactions", id] });
+    void qc.invalidateQueries({ queryKey: ["message-reactions", id] });
   }
 
   const normalizedSearch = search.trim().toLowerCase();
@@ -245,7 +245,7 @@ function MessageThreadPage() {
           console.error(`Nao foi possivel marcar como lidas: ${error.message}`);
           return;
         }
-        qc.invalidateQueries({ queryKey: ["messages", id] });
+        void qc.invalidateQueries({ queryKey: ["messages", id] });
       });
   }, [me, messages, id, qc]);
 
@@ -263,7 +263,7 @@ function MessageThreadPage() {
     typingChannelRef.current = ch;
     return () => {
       if (typingClearRef.current) clearTimeout(typingClearRef.current);
-      supabase.removeChannel(ch);
+      void supabase.removeChannel(ch);
       typingChannelRef.current = null;
     };
   }, [id, me]);
@@ -273,7 +273,11 @@ function MessageThreadPage() {
     const now = Date.now();
     if (now - lastTypingSentRef.current < 1500) return;
     lastTypingSentRef.current = now;
-    typingChannelRef.current.send({ type: "broadcast", event: "typing", payload: { user_id: me } });
+    void typingChannelRef.current.send({
+      type: "broadcast",
+      event: "typing",
+      payload: { user_id: me },
+    });
   }
 
   function handlePickFile(file: File | null) {
@@ -368,7 +372,7 @@ function MessageThreadPage() {
     setPendingFile(null);
     setReplyTo(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
-    qc.invalidateQueries({ queryKey: ["messages", id] });
+    void qc.invalidateQueries({ queryKey: ["messages", id] });
   }
 
   function startReply(m: Message) {
@@ -663,7 +667,7 @@ function MessageThreadPage() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          handleSend();
+          void handleSend();
         }}
         className="mt-3 flex items-end gap-2"
       >
@@ -697,7 +701,7 @@ function MessageThreadPage() {
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
-              handleSend();
+              void handleSend();
             }
           }}
         />

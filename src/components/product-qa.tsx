@@ -100,7 +100,7 @@ export function ProductQA({ productId, companyId, productName }: Props) {
     },
     onSuccess: () => {
       toast.success("Pergunta removida.");
-      qc.invalidateQueries({ queryKey: ["product-qa-mine", productId] });
+      void qc.invalidateQueries({ queryKey: ["product-qa-mine", productId] });
     },
     onError: (e) => toast.error(pgErrorMessage(e, "Erro ao remover pergunta.")),
   });
@@ -123,8 +123,8 @@ export function ProductQA({ productId, companyId, productName }: Props) {
       setText("");
       setAskError(null);
       toast.success("Pergunta enviada! Ela aparecerá após aprovação do vendedor.");
-      qc.invalidateQueries({ queryKey: ["product-qa", productId] });
-      qc.invalidateQueries({ queryKey: ["product-qa-mine", productId] });
+      void qc.invalidateQueries({ queryKey: ["product-qa", productId] });
+      void qc.invalidateQueries({ queryKey: ["product-qa-mine", productId] });
     },
     // `pgErrorMessage` traduz código do Postgres (42501 de RLS virava
     // "new row violates row-level security policy" na cara do visitante) e

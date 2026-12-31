@@ -73,7 +73,7 @@ function AuthPage() {
     setLoading(false);
     if (error) return toast.error(translateAuthError(error.message));
     toast.success("Bem-vindo!");
-    goNext();
+    void goNext();
   };
 
   const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -107,7 +107,7 @@ function AuthPage() {
     toast.success(
       "Cadastro criado. Complete o perfil: sua empresa aparece no portal depois da aprovação.",
     );
-    goNext();
+    void goNext();
   };
 
   const handleRecovery = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -140,7 +140,7 @@ function AuthPage() {
       return;
     }
     if (result.redirected) return;
-    goNext();
+    void goNext();
   };
 
   return (

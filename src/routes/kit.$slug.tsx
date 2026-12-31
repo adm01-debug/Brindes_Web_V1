@@ -209,7 +209,7 @@ function KitDetailPage() {
         continue;
       }
       const before = has(p.id);
-      add({
+      void add({
         product_id: p.id,
         product_name: p.name,
         company_id: p.company!.id,

@@ -136,7 +136,7 @@ function AdminKitsPage() {
   /** Invalida também os caches públicos, senão a vitrine fica desatualizada. */
   const invalidarTudo = (kitSlug?: string) => {
     for (const queryKey of chavesImpactadasPorKit(kitSlug)) {
-      qc.invalidateQueries({ queryKey });
+      void qc.invalidateQueries({ queryKey });
     }
   };
 
@@ -284,7 +284,7 @@ function AdminKitsPage() {
     },
     onSuccess: () => {
       setBusca("");
-      qc.invalidateQueries({ queryKey: ["admin-kit-items", kitAberto?.id] });
+      void qc.invalidateQueries({ queryKey: ["admin-kit-items", kitAberto?.id] });
       invalidarTudo(kitAberto?.slug);
     },
     onError: (e) => toast.error(pgErrorMessage(e, "Não foi possível adicionar o produto ao kit.")),
@@ -302,7 +302,7 @@ function AdminKitsPage() {
       if (error) throw error;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin-kit-items", kitAberto?.id] });
+      void qc.invalidateQueries({ queryKey: ["admin-kit-items", kitAberto?.id] });
       invalidarTudo(kitAberto?.slug);
     },
     onError: (e) => toast.error(pgErrorMessage(e, "Não foi possível atualizar o item.")),
@@ -314,7 +314,7 @@ function AdminKitsPage() {
       if (error) throw error;
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin-kit-items", kitAberto?.id] });
+      void qc.invalidateQueries({ queryKey: ["admin-kit-items", kitAberto?.id] });
       invalidarTudo(kitAberto?.slug);
     },
     onError: (e) => toast.error(pgErrorMessage(e, "Não foi possível remover o item.")),

@@ -100,9 +100,9 @@ function ReviewList({ status }: { status: StatusFilter }) {
   });
 
   const invalidateAll = () => {
-    queryClient.invalidateQueries({ queryKey: ["admin-reviews"] });
-    queryClient.invalidateQueries({ queryKey: ["company-reviews"] });
-    queryClient.invalidateQueries({ queryKey: ["company-rating"] });
+    void queryClient.invalidateQueries({ queryKey: ["admin-reviews"] });
+    void queryClient.invalidateQueries({ queryKey: ["company-reviews"] });
+    void queryClient.invalidateQueries({ queryKey: ["company-rating"] });
   };
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando…</p>;

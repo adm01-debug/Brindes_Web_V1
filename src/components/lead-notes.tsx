@@ -51,7 +51,7 @@ export function LeadNotes({
     },
     onSuccess: () => {
       setDraft("");
-      queryClient.invalidateQueries({ queryKey: ["lead-notes", leadId] });
+      void queryClient.invalidateQueries({ queryKey: ["lead-notes", leadId] });
       toast.success("Nota adicionada");
     },
     onError: (e) => toast.error(pgErrorMessage(e)),
@@ -77,7 +77,7 @@ export function LeadNotes({
     onSuccess: () => {
       setEditingId(null);
       setEditDraft("");
-      queryClient.invalidateQueries({ queryKey: ["lead-notes", leadId] });
+      void queryClient.invalidateQueries({ queryKey: ["lead-notes", leadId] });
       toast.success("Nota atualizada");
     },
     onError: (e) => toast.error(pgErrorMessage(e)),
@@ -89,7 +89,7 @@ export function LeadNotes({
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["lead-notes", leadId] });
+      void queryClient.invalidateQueries({ queryKey: ["lead-notes", leadId] });
     },
     onError: (e) => toast.error(pgErrorMessage(e)),
   });

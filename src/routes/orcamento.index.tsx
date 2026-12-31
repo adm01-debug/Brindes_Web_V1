@@ -100,8 +100,8 @@ function OrcamentoPage() {
     if (form.website && form.website.length > 0) {
       // honeypot preenchido: finge sucesso
       toast.success("Pedido enviado.");
-      clear();
-      navigate({ to: "/orcamento/enviado", search: { c: 0, l: 0 } });
+      void clear();
+      void navigate({ to: "/orcamento/enviado", search: { c: 0, l: 0 } });
       return;
     }
 
@@ -143,9 +143,9 @@ function OrcamentoPage() {
       // Formato inesperado no retorno da RPC vira erro (cai no catch) e o
       // carrinho NÃO é limpo — o comprador não vê confirmação falsa com 0.
       const result = submitQuoteCartResultSchema.parse(data);
-      clear();
+      void clear();
       toast.success("Pedido enviado com sucesso!");
-      navigate({
+      void navigate({
         to: "/orcamento/enviado",
         search: {
           c: result.companies_notified,
