@@ -14,10 +14,22 @@
  *
  * Módulo server-only: importado apenas pelas rotas de sitemap.
  */
-import { SITE_URL, escapeXml, sitemapSupabase, urlEntry, urlset } from "@/lib/sitemap-xml";
+import {
+  SITE_URL,
+  SITEMAP_MAX_URLS,
+  escapeXml,
+  sitemapSupabase,
+  urlEntry,
+  urlset,
+} from "@/lib/sitemap-xml";
 
-/** URLs por fatia. Bem abaixo do teto de 50k para folga de tamanho em bytes. */
-export const PRODUCTS_CHUNK_SIZE = 5000;
+/**
+ * URLs por fatia. Tem de caber no teto de linhas que a API do PostgREST devolve
+ * por requisi??o (1.000 por padr?o): com 5.000, cada `.range` trazia s? as
+ * 1.000 primeiras e as outras 4.000 URLs de produtos ficavam fora do sitemap,
+ * sem erro nenhum. Tamb?m d? folga no tamanho em bytes.
+ */
+export const PRODUCTS_CHUNK_SIZE = 1000;
 
 /**
  * `<image:loc>` exige URL absoluta. `product_images.url` guarda o caminho puro
@@ -34,7 +46,7 @@ function urlAbsolutaDaImagem(url: string): string {
     .join("/");
   return `${SITE_URL}/i/product-images/${caminho}`;
 }
-/** Teto defensivo de fatias (250k produtos). Evita índice infinito. */
+/** Teto defensivo de fatias (50 fatias = 50k URLs, o limite do protocolo). */
 export const MAX_PRODUCT_CHUNKS = 50;
 
 type ProductImage = { url: string; is_primary: boolean; sort_order: number };
@@ -105,4 +117,43 @@ export async function buildProductsSitemap(page: number): Promise<string> {
   });
 
   return urlset(entries, true);
+}
+
+/** Linhas por página nas leituras paginadas: o teto que a API devolve. */
+export const PAGINA_DE_LEITURA = 1000;
+
+export type EmpresaDoSitemap = { slug: string; updated_at: string | null };
+
+/**
+ * Perfis de fornecedores aprovados, lidos em laço de 1.000 até acabar.
+ *
+ * A rota usava `.limit(5000)`, mas a API devolve no máximo 1.000 linhas por
+ * requisição: a partir da 1.001ª empresa aprovada, o resto sumia do sitemap
+ * sem erro. O laço pára no primeiro lote incompleto e tem teto de segurança
+ * (50 lotes = 50k URLs, o limite do protocolo).
+ */
+export async function listarEmpresasParaSitemap(): Promise<EmpresaDoSitemap[]> {
+  const supabase = sitemapSupabase();
+  const empresas: EmpresaDoSitemap[] = [];
+  const maxLotes = Math.ceil(SITEMAP_MAX_URLS / PAGINA_DE_LEITURA);
+
+  for (let lote = 0; lote < maxLotes; lote++) {
+    const from = lote * PAGINA_DE_LEITURA;
+    const { data, error } = await supabase
+      .from("companies")
+      .select("slug, updated_at")
+      .eq("status", "approved")
+      .order("updated_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, from + PAGINA_DE_LEITURA - 1);
+
+    // PGRST103 = range além do fim do conjunto: última página, não erro fatal.
+    if (error && error.code !== "PGRST103") throw error;
+
+    const pagina = data ?? [];
+    empresas.push(...pagina.map((c) => ({ slug: c.slug, updated_at: c.updated_at })));
+    if (pagina.length < PAGINA_DE_LEITURA) break;
+  }
+
+  return empresas;
 }
