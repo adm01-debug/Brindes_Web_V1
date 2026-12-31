@@ -107,6 +107,27 @@ export const searchProductsQO = (params: SearchParams) =>
  * mantém posição, e os extras entram depois. Se a vetorial falhar ou a tabela
  * estiver vazia, a busca continua exatamente como era — zero regressão.
  */
+/** Tetos da RPC `search_products` (ver `v_limit` na migration de recorte por ids). */
+export const SEMANTIC_HYDRATE_MAX = 60;
+export const SEMANTIC_HITS_LIMIT = 12;
+
+/**
+ * Pedido de reidratação dos acertos vetoriais na RPC pública.
+ *
+ * O recorte vai NA RPC, por `_ids`. Antes pedia a página 1 sem `_ids` e
+ * cruzava depois: a RPC devolve no máximo 60 linhas, então com mais de 60
+ * produtos no catálogo os acertos fora dos 60 primeiros sumiam sem erro.
+ */
+export function semanticHydrateArgs(hitIds: string[]) {
+  return {
+    _q: undefined as unknown as string,
+    _sort: "relevance",
+    _page: 1,
+    _page_size: Math.min(Math.max(hitIds.length, 1), SEMANTIC_HYDRATE_MAX),
+    _ids: hitIds,
+  };
+}
+
 export const semanticProductsQO = (term: string) =>
   queryOptions({
     queryKey: ["search-semantic", term],
@@ -115,17 +136,17 @@ export const semanticProductsQO = (term: string) =>
     queryFn: async (): Promise<SearchRpcRow[]> => {
       try {
         const { semanticSearchProducts } = await import("@/lib/vector-search.functions");
-        const hits = await semanticSearchProducts({ data: { query: term, limit: 12 } });
+        const hits = await semanticSearchProducts({
+          data: { query: term, limit: SEMANTIC_HITS_LIMIT },
+        });
         if (hits.length === 0) return [];
 
         // A vetorial devolve um shape enxuto; reidrata na RPC textual, de onde
         // vêm preço promocional, imagem primária e o resto que a UI usa.
-        const { data, error } = await supabase.rpc("search_products", {
-          _q: undefined as unknown as string,
-          _sort: "relevance",
-          _page: 1,
-          _page_size: 24,
-        });
+        const { data, error } = await supabase.rpc(
+          "search_products",
+          semanticHydrateArgs(hits.map((h) => h.id)),
+        );
         if (error) return [];
 
         const wanted = new Set(hits.map((h) => h.id));
@@ -150,7 +171,10 @@ export function mergeSemanticResults(
   textual: SearchRpcRow[],
   semantic: SearchRpcRow[],
 ): SearchRpcRow[] {
-  if (semantic.length === 0 || textual.length === 0) return textual;
+  // Só a vetorial achou algo (termo sem par textual): o comprador ainda vê
+  // os parecidos. A ordem é a do vetor (mais similar primeiro).
+  if (textual.length === 0) return semantic;
+  if (semantic.length === 0) return textual;
 
   const seen = new Set(textual.map((row) => row.id));
   const extras = semantic.filter((row) => !seen.has(row.id));

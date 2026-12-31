@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Package, Trash2, ShoppingCart, ArrowRight } from "lucide-react";
 import { useQuoteCart } from "@/hooks/use-quote-cart";
+import { pedidoMinimoAbaixo } from "@/lib/quote-cart-minimo";
 import {
   Sheet,
   SheetContent,
@@ -88,6 +89,12 @@ export function QuoteCartDrawer({ open, onOpenChange }: Props) {
                         placeholder="—"
                       />
                     </div>
+                    {pedidoMinimoAbaixo(item) && (
+                      <p className="text-[11px] font-medium text-amber-700">
+                        Pedido mínimo: {pedidoMinimoAbaixo(item)!.minimo} un.
+                        {item.quantity === null ? "" : ` (você informou ${item.quantity})`}
+                      </p>
+                    )}
                     {/*
                       Nota automática (preço de tabela) em leitura: sem isso o
                       comprador não vê o que vai junto do pedido antes de

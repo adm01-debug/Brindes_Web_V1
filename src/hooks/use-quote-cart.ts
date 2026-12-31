@@ -26,6 +26,8 @@ export type QuoteCartItem = {
   notes: string | null;
   /** Texto livre do comprador para este item. */
   customer_notes: string | null;
+  /** Pedido mínimo do fornecedor (só para aviso; não vai para o servidor). */
+  min_order_quantity?: number | null;
   added_at: number;
 };
 
