@@ -44,7 +44,9 @@ function FavoritesPage() {
     isError: favoritosErro,
     error: favoritosError,
   } = useQuery({
-    queryKey: ["favorites", ids],
+    // Chave própria da tela: `["favorites", user.id]` é o cache da lista de
+    // ids do usuário (E132) e não pode colidir com a lista de produtos.
+    queryKey: ["favorite-products", ids],
     enabled: hydrated && ids.length > 0,
     queryFn: async () => {
       const { data, error } = await supabase
