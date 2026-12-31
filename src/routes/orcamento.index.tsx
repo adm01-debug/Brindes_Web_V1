@@ -297,7 +297,9 @@ function OrcamentoPage() {
                       onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
                       maxLength={30}
                       placeholder="(11) 99999-0000"
+                      aria-invalid={!!errors.phone}
                     />
+                    {errors.phone && <p className="text-xs text-destructive">{errors.phone}</p>}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="q-message">Mensagem *</Label>

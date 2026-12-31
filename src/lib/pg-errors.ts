@@ -12,9 +12,12 @@ export function pgErrorMessage(
   const msg = e.message ?? "";
 
   // Rate-limit e validação (RAISE EXCEPTION USING ERRCODE = '22023')
+  // As RPCs escrevem a mensagem em português dizendo qual campo recusou
+  // (e-mail, telefone, limite por loja). Repassar o texto é o que faz o
+  // comprador corrigir; antes só a palavra "limite" passava, e todo o resto
+  // virava um genérico que não dizia o que consertar.
   if (code === "22023") {
-    if (/limite/i.test(msg)) return msg;
-    return "Requisição inválida. Verifique os dados enviados.";
+    return msg || "Requisição inválida. Verifique os dados enviados.";
   }
   // Acesso negado
   if (code === "42501") return "Acesso negado. Você não tem permissão para esta ação.";
