@@ -224,7 +224,7 @@ function SlowQueriesPanel() {
     },
     onSuccess: () => {
       toast.success("Estatísticas de queries resetadas.");
-      qc.invalidateQueries({ queryKey: ["slow-queries"] });
+      void qc.invalidateQueries({ queryKey: ["slow-queries"] });
     },
     onError: (e) => toast.error(pgErrorMessage(e)),
   });

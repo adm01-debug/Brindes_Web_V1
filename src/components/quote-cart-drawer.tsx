@@ -89,7 +89,7 @@ export function QuoteCartDrawer({ open, onOpenChange }: Props) {
                           const v = e.target.value;
                           const n =
                             v === "" ? null : Math.max(1, Math.min(1_000_000, Number(v) || 0));
-                          updateQuantity(item.product_id, n);
+                          void updateQuantity(item.product_id, n);
                         }}
                         onBlur={() => sincronizarPendentes(`qty:${item.product_id}`)}
                         className="h-8 w-24"

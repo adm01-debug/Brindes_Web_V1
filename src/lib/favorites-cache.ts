@@ -204,7 +204,7 @@ export function FavoritesMigration() {
   useEffect(() => {
     if (!userId || migradoPara.current === userId || migracaoEmAndamento) return;
     migracaoEmAndamento = true;
-    (async () => {
+    void (async () => {
       try {
         const ok = await migrateLocalFavoritesToRemote(userId);
         migradoPara.current = ok ? userId : null;

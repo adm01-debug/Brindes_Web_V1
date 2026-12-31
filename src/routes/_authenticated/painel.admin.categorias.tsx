@@ -105,7 +105,7 @@ function AdminCategoriasPage() {
     },
     onSuccess: (_d, vars) => {
       toast.success(vars.is_active ? "Categoria ativada." : "Categoria desativada.");
-      invalidateCategories(qc);
+      void invalidateCategories(qc);
     },
     onError: (e) => toast.error(pgErrorMessage(e, "Erro ao atualizar.")),
   });
@@ -230,7 +230,7 @@ function AdminCategoriasPage() {
         initial={null}
         onSaved={() => {
           setCreating(false);
-          invalidateCategories(qc);
+          void invalidateCategories(qc);
         }}
       />
       <CategoryFormDialog
@@ -239,7 +239,7 @@ function AdminCategoriasPage() {
         initial={editing}
         onSaved={() => {
           setEditing(null);
-          invalidateCategories(qc);
+          void invalidateCategories(qc);
         }}
       />
     </div>

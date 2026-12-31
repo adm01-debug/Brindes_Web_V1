@@ -79,7 +79,7 @@ function RedefinirSenhaPage() {
       setSessao(doLink ? "recuperacao" : "comum");
     };
 
-    supabase.auth.getSession().then(({ data }) => decidir(!!data.session));
+    void supabase.auth.getSession().then(({ data }) => decidir(!!data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((evento, session) => {
       decidir(!!session, evento);
     });
@@ -114,7 +114,7 @@ function RedefinirSenhaPage() {
     limparSessaoDeRecuperacao();
     setErro(null);
     toast.success("Senha atualizada. Você já está conectado.");
-    navigate({ to: "/painel" });
+    void navigate({ to: "/painel" });
   };
 
   return (

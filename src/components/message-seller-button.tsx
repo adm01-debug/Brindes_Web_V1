@@ -52,7 +52,7 @@ export function MessageSellerButton({
     if (!session.user) {
       setBusy(false);
       setOpen(false);
-      navigate({ to: "/auth", search: { next: window.location.pathname } as never });
+      void navigate({ to: "/auth", search: { next: window.location.pathname } as never });
       return;
     }
     const { data, error } = await supabase.rpc("start_conversation", {
@@ -71,7 +71,7 @@ export function MessageSellerButton({
     toast.success("Mensagem enviada!");
     setOpen(false);
     setBody("");
-    navigate({ to: "/painel/mensagens/$id", params: { id: String(data) } });
+    void navigate({ to: "/painel/mensagens/$id", params: { id: String(data) } });
   }
 
   return (

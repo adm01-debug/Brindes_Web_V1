@@ -140,10 +140,10 @@ function PerguntasPage() {
         delete n[vars.id];
         return n;
       });
-      qc.invalidateQueries({ queryKey: ["painel-questions"] });
+      void qc.invalidateQueries({ queryKey: ["painel-questions"] });
       // O badge do menu tem refetch de 60 s; sem invalidar aqui ele ficaria
       // desatualizado por até um minuto depois de responder.
-      qc.invalidateQueries({ queryKey: ["questions-pending-count"] });
+      void qc.invalidateQueries({ queryKey: ["questions-pending-count"] });
     },
     // Sem anotação `: Error`: o PostgrestError chega com `code`, e é dele que
     // `pgErrorMessage` tira a mensagem em português. Anotado como Error, o

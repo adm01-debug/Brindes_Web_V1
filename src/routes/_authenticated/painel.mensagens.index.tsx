@@ -70,7 +70,7 @@ function MessagesListPage() {
   const [me, setMe] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
+    void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
   }, []);
 
   useEffect(() => {
@@ -145,7 +145,7 @@ function MessagesListPage() {
     const delay = Math.max(250, nextAt - Date.now() + 50);
     const timer = setTimeout(() => {
       setNow(Date.now());
-      qc.invalidateQueries({ queryKey: ["conversations"] });
+      void qc.invalidateQueries({ queryKey: ["conversations"] });
     }, delay);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -177,7 +177,7 @@ function MessagesListPage() {
       )
       .subscribe();
     return () => {
-      supabase.removeChannel(ch);
+      void supabase.removeChannel(ch);
     };
   }, [qc]);
 
@@ -194,7 +194,7 @@ function MessagesListPage() {
       return;
     }
     toast.success(currentlyArchived ? "Conversa restaurada" : "Conversa arquivada");
-    qc.invalidateQueries({ queryKey: ["conversations"] });
+    void qc.invalidateQueries({ queryKey: ["conversations"] });
   }
 
   async function applyMute(c: Row, minutes: number | null, e: React.MouseEvent) {
@@ -214,7 +214,7 @@ function MessagesListPage() {
     toast.success(
       minutes == null ? "Silenciada até você reativar" : `Silenciada por ${formatMinutes(minutes)}`,
     );
-    qc.invalidateQueries({ queryKey: ["conversations"] });
+    void qc.invalidateQueries({ queryKey: ["conversations"] });
   }
 
   async function unmute(c: Row, e: React.MouseEvent) {
@@ -231,7 +231,7 @@ function MessagesListPage() {
       return;
     }
     toast.success("Notificações reativadas");
-    qc.invalidateQueries({ queryKey: ["conversations"] });
+    void qc.invalidateQueries({ queryKey: ["conversations"] });
   }
 
   // Lista vazia por falha de consulta passa por "nenhuma conversa".

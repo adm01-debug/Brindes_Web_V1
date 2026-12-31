@@ -120,7 +120,7 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
   const [comment, setComment] = useState("");
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
+    void supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
         setUser({
           id: data.user.id,
@@ -208,7 +208,7 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
       setRating(0);
       setTitle("");
       setComment("");
-      qc.invalidateQueries({ queryKey: ["company-reviews", companyId] });
+      void qc.invalidateQueries({ queryKey: ["company-reviews", companyId] });
     },
     onError: (e: unknown) => {
       const msg =
@@ -254,7 +254,7 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
       toast.success("Avaliação atualizada. Continua em moderação.");
       setReviewError(null);
       setEditing(false);
-      qc.invalidateQueries({ queryKey: ["company-reviews", companyId] });
+      void qc.invalidateQueries({ queryKey: ["company-reviews", companyId] });
     },
     onError: (e: unknown) => {
       const msg =
@@ -274,8 +274,8 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
     },
     onSuccess: () => {
       toast.success("Avaliação removida.");
-      qc.invalidateQueries({ queryKey: ["company-reviews", companyId] });
-      qc.invalidateQueries({ queryKey: ["company-rating", companyId] });
+      void qc.invalidateQueries({ queryKey: ["company-reviews", companyId] });
+      void qc.invalidateQueries({ queryKey: ["company-rating", companyId] });
     },
     onError: (e) => toast.error(pgErrorMessage(e)),
   });

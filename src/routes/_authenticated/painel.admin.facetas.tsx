@@ -139,7 +139,7 @@ function AdminFacetasPage() {
     },
     onSuccess: (_d, vars) => {
       toast.success(vars.is_active ? "Vitrine reativada." : "Vitrine desativada.");
-      invalidateFacets(qc);
+      void invalidateFacets(qc);
     },
     onError: (e) => toast.error(pgErrorMessage(e, "Erro ao atualizar.")),
   });
@@ -287,7 +287,7 @@ function AdminFacetasPage() {
         initial={null}
         onSaved={() => {
           setCreating(false);
-          invalidateFacets(qc);
+          void invalidateFacets(qc);
         }}
       />
       <TermFormDialog
@@ -298,7 +298,7 @@ function AdminFacetasPage() {
         initial={editing}
         onSaved={() => {
           setEditing(null);
-          invalidateFacets(qc);
+          void invalidateFacets(qc);
         }}
       />
     </div>

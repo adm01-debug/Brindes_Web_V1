@@ -56,7 +56,7 @@ export function useNotifications(limit = 30) {
       )
       .subscribe();
     return () => {
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
   }, [user, qc, key]);
 
@@ -68,7 +68,7 @@ export function useNotifications(limit = 30) {
         .from("notifications")
         .update({ read_at: new Date().toISOString() })
         .eq("id", id);
-      if (!error) qc.invalidateQueries({ queryKey: key });
+      void if (!error) qc.invalidateQueries({ queryKey: key });
     },
     [qc, key],
   );
@@ -79,13 +79,13 @@ export function useNotifications(limit = 30) {
       .from("notifications")
       .update({ read_at: new Date().toISOString() })
       .is("read_at", null);
-    if (!error) qc.invalidateQueries({ queryKey: key });
+    void if (!error) qc.invalidateQueries({ queryKey: key });
   }, [qc, key, user]);
 
   const remove = useCallback(
     async (id: string) => {
       const { error } = await supabase.from("notifications").delete().eq("id", id);
-      if (!error) qc.invalidateQueries({ queryKey: key });
+      void if (!error) qc.invalidateQueries({ queryKey: key });
     },
     [qc, key],
   );

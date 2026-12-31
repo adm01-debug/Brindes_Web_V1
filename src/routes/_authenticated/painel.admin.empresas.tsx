@@ -126,7 +126,7 @@ function AdminEmpresasPage() {
     },
     onSuccess: (_data, vars) => {
       toast.success(`Empresa ${STATUS_META[vars.status].label.toLowerCase()} com sucesso.`);
-      qc.invalidateQueries({ queryKey: ["admin-companies"] });
+      void qc.invalidateQueries({ queryKey: ["admin-companies"] });
     },
     onError: (e) => toast.error(pgErrorMessage(e, "Não foi possível atualizar a empresa.")),
   });
@@ -149,9 +149,9 @@ function AdminEmpresasPage() {
     },
     onSuccess: () => {
       toast.success("Plano atualizado.");
-      qc.invalidateQueries({ queryKey: ["admin-companies"] });
-      qc.invalidateQueries({ queryKey: ["featured-companies"] });
-      qc.invalidateQueries({ queryKey: ["companies"] });
+      void qc.invalidateQueries({ queryKey: ["admin-companies"] });
+      void qc.invalidateQueries({ queryKey: ["featured-companies"] });
+      void qc.invalidateQueries({ queryKey: ["companies"] });
     },
     onError: (e) => toast.error(pgErrorMessage(e, "Não foi possível atualizar o plano.")),
   });
