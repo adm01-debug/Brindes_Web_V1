@@ -1561,6 +1561,7 @@ export type Database = {
           tagline: string;
         }[];
       };
+      audiencia_historico_inicio: { Args: never; Returns: string | null };
       cron_history_purge: {
         Args: { _older_than_days?: number };
         Returns: number;

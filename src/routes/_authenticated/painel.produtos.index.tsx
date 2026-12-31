@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { useAudienciaHistorico, avisoDeInicioDoHistorico } from "@/hooks/use-audiencia-historico";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -78,6 +79,8 @@ function ProductsPage() {
   });
 
   const [periodo, setPeriodo] = useState<30 | 90 | 365>(30);
+  const { data: inicioHistorico } = useAudienciaHistorico();
+  const avisoHistorico = avisoDeInicioDoHistorico(periodo, inicioHistorico);
 
   /**
    * Audiência da janela escolhida, por produto.
@@ -152,6 +155,11 @@ function ProductsPage() {
                 <SelectItem value="365">Últimos 12 meses</SelectItem>
               </SelectContent>
             </Select>
+            {/* A janela de 12 meses só cobre o que `product_views` guardou:
+                sem o aviso, o vendedor lê o número como "o ano inteiro". */}
+            {avisoHistorico && (
+              <span className="text-xs text-muted-foreground">{avisoHistorico}</span>
+            )}
           </div>
         </div>
         <Button asChild>

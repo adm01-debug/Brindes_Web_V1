@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAudienciaHistorico, avisoDeInicioDoHistorico } from "@/hooks/use-audiencia-historico";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -40,6 +41,8 @@ function EditProductPage() {
   });
 
   const [periodo, setPeriodo] = useState<30 | 90 | 365>(30);
+  const { data: inicioHistorico } = useAudienciaHistorico();
+  const avisoHistorico = avisoDeInicioDoHistorico(periodo, inicioHistorico);
 
   /**
    * Audiência do produto na janela escolhida.
@@ -120,6 +123,9 @@ function EditProductPage() {
               <SelectItem value="365">12 meses</SelectItem>
             </SelectContent>
           </Select>
+          {avisoHistorico && (
+            <p className="mt-1 text-right text-xs text-muted-foreground">{avisoHistorico}</p>
+          )}
         </div>
       </div>
       <div className="mt-6">
