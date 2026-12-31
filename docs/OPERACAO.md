@@ -21,7 +21,7 @@ npx vitest run
 
 A contagem de arquivos e testes muda a cada PR; a fonte ? a pr?pria `main`
 (`git ls-files 'src/**/*.test.ts' | wc -l` e a sa?da de `npx vitest run`), n?o
-uma lista copiada aqui ? foi assim que "587 testes em 41 arquivos" ficou velho.
+uma lista copiada aqui ? foi assim que 550 testes em 39 arquivos ficou velho.
 Hoje a su?te tem duas naturezas:
 
 - **Offline** ? l?gica pura, contratos de c?digo e lint est?tico das migrations.
@@ -102,6 +102,12 @@ Cuidados:
   continua vermelho. É publicação, não correção do rate limit.
 - O CLI exige login ativo (`vercel whoami`). Sem sessão, o caminho volta a ser o
   painel da Vercel ou esperar a janela de 24 h.
+
+## P?gina de incidente e runbook
+
+Se o site caiu ou uma chave precisa ser trocada, comece por [`INCIDENTE.md`](./INCIDENTE.md)
+(quem recebe, 10 primeiros minutos, quando pedir ajuda) e siga o cen?rio em
+[`RUNBOOK.md`](./RUNBOOK.md) (site fora do ar, trocar chave, desligar rotina agendada).
 
 ## O incidente do backend — 02/12/2026
 

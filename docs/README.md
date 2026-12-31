@@ -7,8 +7,8 @@ depois.
 
 > Antes de 02/12/2026 esta pasta não existia. O que havia de "plano" era o
 > `README.md` da raiz, que descreve o produto desejado, mais o `AGENTS.md` com
-> as regras da casa. Tudo aqui foi levantado lendo o código, as 147 migrations
-> e o banco de produção, e cada afirmação foi conferida.
+> as regras da casa. Tudo aqui foi levantado lendo o c?digo, as migrations
+> (`supabase/migrations/*.sql`, contadas por `npm run docs:numeros`) e o banco de produ??o, e cada afirma??o foi conferida.
 
 ## Por onde começar
 
@@ -20,6 +20,8 @@ depois.
 | [`OPERACAO.md`](./OPERACAO.md)                   | Rodar, testar, aplicar migrations, ambientes e o incidente do backend |
 | [`AUDITORIA-2026-12.md`](./AUDITORIA-2026-12.md) | A auditoria completa: cada achado, com evidência e situação           |
 | [`ROADMAP.md`](./ROADMAP.md)                     | O que falta, em ordem de prioridade, com o porquê                     |
+| [`RUNBOOK.md`](./RUNBOOK.md)                     | Os incidentes que exigem passo a passo: site fora, trocar chave, desligar rotina |
+| [`INCIDENTE.md`](./INCIDENTE.md)                 | Quem recebe o aviso, o que conferir nos 10 primeiros minutos e corre??o urgente |
 
 ## O que o portal é
 
@@ -29,18 +31,22 @@ navega, compara, favorita, monta um carrinho de orçamento e envia o pedido para
 várias empresas de uma vez. Há um painel administrativo para moderar empresas,
 produtos e avaliações.
 
-## Tamanho do sistema (14/12/2026)
+## Tamanho do sistema
 
-> Números de 02/12 ficam no histórico do git; esta tabela é reconferida a cada
-> rodada de auditoria, não à mão a cada PR — por isso "Módulos de lógica" e
-> "Hooks" só mudam quando alguém reconta.
+> N?meros contados por `npm run docs:numeros` (`scripts/docs-numeros.mjs`) a partir
+> dos pr?prios arquivos do reposit?rio; `--check` reprova quando ficam velhos.
 
-|                               |                     |
-| ----------------------------- | ------------------- |
-| Migrations                    | 147                 |
-| Hooks                         | 11                  |
-| Módulos de lógica (`src/lib`) | 45                  |
-| Testes automatizados          | não copiar número — ver `docs/OPERACAO.md` |
+<!-- docs-numeros:inicio -->
+<!-- gerado por `npm run docs:numeros`; nao editar a mao -->
+
+| Item | Quantidade |
+| --- | --- |
+| Migrations (`supabase/migrations/*.sql`) | 180 |
+| Arquivos de teste (`src/**/*.test.ts(x)`) | 64 |
+| Modulos de logica (`src/lib/*.ts(x)`, sem testes) | 53 |
+| Hooks (`src/hooks/use-*.ts(x)`) | 11 |
+
+<!-- docs-numeros:fim -->
 
 ## Estado em uma linha
 
