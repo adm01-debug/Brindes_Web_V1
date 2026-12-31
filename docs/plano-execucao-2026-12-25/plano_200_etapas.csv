@@ -129,7 +129,7 @@ E127,Mostrar no painel os produtos excluídos com botão de restaurar,Onda 6,DAD
 E128,"Tirar a exclusão de empresa da API, registrar plano e exclusão no log e aplicar em produção",Onda 6,DAD-11; OBS-DAD-02,banco,R3,P,,E125; E126; E127; E129; E130; E131,,sim,pendente,,,,
 E129,"Criar a chave de reenvio de produto e orçamento, com erro que cita o item, e aplicar em produção",Onda 6,DAD-07; VAL-06,banco,R3,M,E117,E126; E127; E128; E131; E132; E133,,sim,pendente,,,,
 E130,Enviar a chave de reenvio no orçamento e no produto novo,Onda 6,DAD-07,código-front,R1,P,E129; E073,E126; E127; E128; E131; E132; E133,,não,bloqueada,,,,
-E131,Avisar o comprador quando o item do orçamento não sincroniza com a conta,Onda 6,QUAL-06,código-front,R1,P,,E127; E128; E129; E130; E132; E134,,não,pendente,,,,
+E131,Avisar o comprador quando o item do orçamento não sincroniza com a conta,Onda 6,QUAL-06,código-front,R1,P,,E127; E128; E129; E130; E132; E134,,não,concluida,copilot,PR #216,aguarda merge da PR #216,2026-12-31
 E132,Trocar useFavorites por um estado único de favoritos em cache compartilhado,Onda 6,PERF-01,código-front,R1,M,,E128; E129; E130; E131; E134; E135,,não,pendente,,,,
 E133,"Trocar useQuoteCart por um estado único do carrinho, com uma leitura por página",Onda 6,PERF-01,código-front,R1,M,E132; E131,E127; E128; E129; E130; E134; E135,,não,pendente,,,,
 E134,"Fazer a busca por semelhança reidratar pelos ids encontrados, não pela página 1",Onda 6,PERF-02,código-front,R1,P,,E130; E131; E132; E133; E135; E136,,não,concluida,copilot,PR #216,aguarda merge da PR #216,2026-12-31

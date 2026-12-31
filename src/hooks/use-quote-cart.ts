@@ -10,10 +10,45 @@ import {
   clearQuoteCart as clearQuoteCartFn,
 } from "@/lib/quote-cart.functions";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
+import { toast } from "sonner";
 
 const STORAGE_KEY = "brindeshub:quote-cart:v1";
 const EVENT = "brindeshub:quote-cart-change";
 const MAX_ITEMS = 50;
+
+/**
+ * Aviso de que a alteração ficou só neste aparelho (E131 / QUAL-06).
+ *
+ * Os seis pontos de sincronização com a conta só mandavam o erro para o
+ * relatório; o comprador não sabia que a mudança não chegou ao servidor. Uma
+ * sequência seguida de falhas (rede caindo, troca de tecla a cada segundo)
+ * mostra **um** aviso, e o id fixo substitui o anterior em vez de empilhar.
+ */
+const SYNC_AVISO_ID = "quote-cart-sync-aviso";
+let syncAvisoVisivel = false;
+
+export function avisarCarrinhoSoLocal(): void {
+  if (syncAvisoVisivel) return;
+  syncAvisoVisivel = true;
+  toast.warning(
+    "Sua alteração ficou só neste aparelho. O carrinho não sincronizou com a sua conta; assim que a conexão voltar, tente de novo.",
+    {
+      id: SYNC_AVISO_ID,
+      duration: 6000,
+      onDismiss: () => {
+        syncAvisoVisivel = false;
+      },
+      onAutoClose: () => {
+        syncAvisoVisivel = false;
+      },
+    },
+  );
+}
+
+/** Sincronizou de novo: a próxima falha volta a avisar. */
+export function limparAvisoCarrinho(): void {
+  syncAvisoVisivel = false;
+}
 
 export type QuoteCartItem = {
   product_id: string;
@@ -110,6 +145,7 @@ export function useQuoteCart() {
                 customer_notes: i.customer_notes,
               })),
             });
+            limparAvisoCarrinho();
           }
 
           // 2) Baixa o que só existe no servidor. As server functions devolvem
@@ -181,6 +217,7 @@ export function useQuoteCart() {
           writeLocal(localItems);
         } catch (err) {
           reportLovableError(err, { context: "quote_cart_sync_init" });
+          avisarCarrinhoSoLocal();
         }
       }
 
@@ -233,8 +270,10 @@ export function useQuoteCart() {
               },
             ],
           });
+          limparAvisoCarrinho();
         } catch (err) {
           reportLovableError(err, { context: "quote_cart_add_sync" });
+          avisarCarrinhoSoLocal();
         }
       }
       return next;
@@ -251,8 +290,10 @@ export function useQuoteCart() {
       if (user) {
         try {
           await removeFromQuoteCart({ data: { product_id: productId } });
+          limparAvisoCarrinho();
         } catch (err) {
           reportLovableError(err, { context: "quote_cart_remove_sync" });
+          avisarCarrinhoSoLocal();
         }
       }
       return next;
@@ -279,8 +320,10 @@ export function useQuoteCart() {
               },
             ],
           });
+          limparAvisoCarrinho();
         } catch (err) {
           reportLovableError(err, { context: "quote_cart_qty_sync" });
+          avisarCarrinhoSoLocal();
         }
       }
       return next;
@@ -324,8 +367,10 @@ export function useQuoteCart() {
               },
             ],
           });
+          limparAvisoCarrinho();
         } catch (err) {
           reportLovableError(err, { context: "quote_cart_notes_sync" });
+          avisarCarrinhoSoLocal();
         }
       }
       return next;
@@ -340,8 +385,10 @@ export function useQuoteCart() {
     if (user) {
       try {
         await clearQuoteCart();
+        limparAvisoCarrinho();
       } catch (err) {
         reportLovableError(err, { context: "quote_cart_clear_sync" });
+        avisarCarrinhoSoLocal();
       }
     }
   }, [user, clearQuoteCart]);
