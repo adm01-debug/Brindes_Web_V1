@@ -53,7 +53,7 @@ E051,Exigir segundo fator no banco para ações de admin e aplicar em produção
 E052,Impedir no banco que o dono avalie a própria empresa e aplicar em produção,Onda 2,NEG-09,banco,R3,P,,E045; E046; E047; E048; E049; E050,,sim,pendente,,,,
 E053,Deixar só o servidor gravar evento de violação de CSP e aplicar em produção,Onda 2,OBS-06,banco,R3,P,,E045; E046; E047; E048; E049; E050,,sim,pendente,,,,
 E054,"Verificar a onda 2 em produção: dado de um não pode ser lido, forjado ou apagado por outro",Onda 2,IDs tratados na onda 2 (46; ver matriz),verificação,R0,P,E023; E028; E029; E022; E051; E052; E039; E042; E053; E018; E024; E025; E027; E026; E046; E047; E048; E049; E050; E030; E031; E032; E033; E034; E035; E036; E037; E038; E040; E041; E043; E044; E045; E016; E017; E019; E020; E021,,,não,pendente,,,,
-E055,"Fazer o /health dizer a verdade: HEAD igual ao GET, causa registrada, gravação e commit no ar",Onda 3,LOG-02; CICD-05,servidor,R2,P,,E057; E058; E059; E060; E062; E063,,não,pendente,,,,
+E055,"Fazer o /health dizer a verdade: HEAD igual ao GET, causa registrada, gravação e commit no ar",Onda 3,LOG-02; CICD-05,servidor,R2,P,,E057; E058; E059; E060; E062; E063,,não,concluida,copilot,PR #198,aguarda aplicação da PR na main,2026-12-31
 E056,Cadastrar monitor externo de 5 minutos no /health com aviso ao dono,Onda 3,LOG-01,infra,R3,P,E055,E057; E058; E059; E060; E062; E063,D10,sim,pendente,,,,
 E057,"Enviar erro do navegador a um coletor que a equipe vê, mantendo reportLovableError",Onda 3,LOG-03; QUAL-06,código-front,R3,M,,E055; E056; E058; E059; E060; E061,D10,sim,pendente,,,,
 E058,"Fazer o vigia achar a última execução de job diário, semanal e mensal e aplicar em produção",Onda 3,OBS-04,banco,R3,M,E003,E055; E056; E057; E062; E064; E065,,sim,pendente,,,,
