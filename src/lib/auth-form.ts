@@ -11,7 +11,20 @@ import { z } from "@/lib/zod";
  */
 
 export const emailSchema = z.string().trim().email("E-mail inválido").max(255);
+
+/**
+ * Regra do login. Fica frouxa de propósito: quem já tem conta com senha curta
+ * precisa conseguir entrar para conseguir trocá-la.
+ */
 export const passwordSchema = z.string().min(8, "Mínimo de 8 caracteres").max(72);
+
+/**
+ * Nota mínima (do medidor de força) aceita para escolher uma senha nova.
+ * 3 = "Boa". Abaixo disso a senha tem menos de 12 caracteres ou não combina
+ * letra, número e símbolo — é o mesmo critério que a barra já mostrava, mas
+ * antes só pintava a cor: `12345678` (nota 2) criava a conta.
+ */
+export const NOTA_MINIMA_SENHA = 3;
 
 export type PasswordStrength = {
   score: 0 | 1 | 2 | 3 | 4;
@@ -43,6 +56,29 @@ export function evaluatePasswordStrength(pwd: string): PasswordStrength {
   ];
   return { score, label: labels[score], colorClass: colors[score], hints };
 }
+
+/** Frase que diz o que falta para a senha ser aceita (usada no erro e no aviso). */
+export function dicaDeSenha(pwd: string): string {
+  const { hints } = evaluatePasswordStrength(pwd);
+  return hints.length > 0
+    ? `adicione ${hints.slice(0, 2).join(" e ")}`
+    : "aumente o tamanho da senha";
+}
+
+/**
+ * Regra do cadastro, da redefinição e da troca de senha no perfil.
+ *
+ * Repete as mensagens do `passwordSchema` antes do refine: sem isso, `12345678`
+ * devolveria "Senha fraca" sem o teto de caracteres, e uma senha de 80
+ * caracteres devolveria "Senha fraca" em vez do limite do bcrypt.
+ */
+export const newPasswordSchema = z
+  .string()
+  .min(8, "Mínimo de 8 caracteres")
+  .max(72)
+  .refine((v) => evaluatePasswordStrength(v).score >= NOTA_MINIMA_SENHA, {
+    message: "Senha fraca: use 12 caracteres ou mais e misture letras, números e símbolos.",
+  });
 
 export function translateAuthError(message: string): string {
   const m = message.toLowerCase();
