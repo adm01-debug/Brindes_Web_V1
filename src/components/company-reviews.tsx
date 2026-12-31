@@ -23,7 +23,7 @@ type Review = {
   comment: string;
   status: string;
   created_at: string;
-  author_id: string;
+  author_id?: string;
 };
 
 const reviewSchema = z.object({
@@ -152,13 +152,21 @@ export function CompanyReviews({ companyId }: { companyId: string }) {
   const { data: reviews } = useQuery({
     queryKey: ["company-reviews", companyId, user?.id ?? "anon"],
     queryFn: async () => {
+      const selectPublico:
+        | "id, author_name, rating, title, comment, status, created_at, author_id"
+        | "id, author_name, rating, title, comment, status, created_at" = user
+        ? "id, author_name, rating, title, comment, status, created_at, author_id"
+        : "id, author_name, rating, title, comment, status, created_at";
       const { data, error } = await supabase
         .from("company_reviews")
-        .select("id, author_name, rating, title, comment, status, created_at, author_id")
+        // `author_id` é coluna interna: o visitante não a lê depois que o banco
+        // esconder as colunas (E043). Só o usuário logado precisa dela para
+        // achar a própria avaliação; o visitante recebe as públicas.
+        .select(selectPublico)
         .eq("company_id", companyId)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as Review[];
+      return (data ?? []) as unknown as Review[];
     },
   });
 

@@ -221,6 +221,27 @@ const telefoneOpcional = (label: string) =>
  * e-mail inválido, nome de 1 caractere ou `javascript:` no site só eram
  * barrados (quando eram) pelo CHECK do banco, com mensagem em inglês.
  */
+/**
+ * Dígitos verificadores do CNPJ (módulo 11). Conferir só o tamanho deixava
+ * passar 11111111111111 e qualquer sequência de 14 dígitos digitada errada: o
+ * perfil da empresa era salvo como se o documento fosse válido.
+ */
+export function cnpjValido(valor: string): boolean {
+  const d = valor.replace(/\D/g, "");
+  if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
+  const digito = (base: string) => {
+    let peso = base.length - 7;
+    let soma = 0;
+    for (const c of base) {
+      soma += Number(c) * peso;
+      peso = peso === 2 ? 9 : peso - 1;
+    }
+    const resto = soma % 11;
+    return resto < 2 ? 0 : 11 - resto;
+  };
+  return digito(d.slice(0, 12)) === Number(d[12]) && digito(d.slice(0, 13)) === Number(d[13]);
+}
+
 export const companySchema = z.object({
   name: trimmedString(2, 150, "Nome da empresa"),
   tagline: z.string().trim().max(200, "Chamada muito longa.").nullable(),
@@ -252,6 +273,7 @@ export const companySchema = z.object({
     .string()
     .trim()
     .refine((v) => v === "" || v.replace(/\D/g, "").length === 14, "CNPJ deve ter 14 dígitos.")
+    .refine((v) => v === "" || cnpjValido(v), "CNPJ inválido: confira os números.")
     .nullable(),
 });
 

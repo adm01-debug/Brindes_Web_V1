@@ -170,6 +170,12 @@ describe("companySchema", () => {
     expect(companySchema.safeParse({ ...base, cnpj: "123" }).success).toBe(false);
     expect(companySchema.safeParse({ ...base, cnpj: "12.345.678/0001-95" }).success).toBe(true);
   });
+
+  it("CNPJ com dígito verificador errado ou repetido é recusado", () => {
+    expect(companySchema.safeParse({ ...base, cnpj: "11111111111111" }).success).toBe(false);
+    expect(companySchema.safeParse({ ...base, cnpj: "12.345.678/0001-96" }).success).toBe(false);
+    expect(companySchema.safeParse({ ...base, cnpj: "11.222.333/0001-81" }).success).toBe(true);
+  });
 });
 
 describe("leadSchema — departamento", () => {

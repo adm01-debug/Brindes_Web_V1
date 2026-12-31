@@ -1,25 +1,23 @@
 /**
- * Identificação do IP do cliente para rate limit dos endpoints públicos.
+ * Identifica??o do IP do cliente para rate limit dos endpoints p?blicos.
  *
- * O jeito ingênuo — `x-forwarded-for.split(",")[0]` — usa justamente a parte
- * do header que o CLIENTE escreve. XFF é uma lista em que cada proxy APENDA o
- * endereço que viu: o primeiro elemento é o que o cliente mandou (forjável à
- * vontade) e o último é o que o proxy mais próximo de nós observou.
+ * XFF ? uma lista em que cada proxy APENDA o endere?o que viu: o primeiro
+ * elemento ? o que o cliente mandou (forj?vel ? vontade) e o ?ltimo ? o que o
+ * proxy mais pr?ximo de n?s observou. Usar o primeiro d? cota infinita a quem
+ * troca o header e permite queimar a cota de outra pessoa.
  *
- * Com a chave forjável, o rate limit deixa de existir: basta mandar um
- * `X-Forwarded-For` diferente em cada requisição para ter cota infinita. Pior,
- * dá para escolher a chave de outra pessoa e queimar a cota dela.
+ * O site roda na Vercel. L? os cabe?alhos que a borda/plataforma escreveu
+ * depois de receber a requisi??o, nesta ordem:
+ *   1. `x-vercel-forwarded-for` (o primeiro elemento ? o IP que a Vercel viu);
+ *   2. `x-real-ip` (proxy reverso);
+ *   3. `cf-connecting-ip`, SOMENTE com TRUST_CF_CONNECTING_IP=1 (Cloudflare na
+ *      frente). Sem a flag, esse cabe?alho ? escrito pelo cliente e n?o vale;
+ *   4. ?LTIMO elemento do `x-forwarded-for` ? o que o proxy mais pr?ximo viu;
+ *   5. "unknown" ? balde compartilhado, conservador de prop?sito: na d?vida
+ *      ? melhor limitar demais que de menos.
  *
- * Ordem adotada, da mais confiável para a menos:
- *   1. `cf-connecting-ip` — escrito pela Cloudflare, que descarta o valor que
- *      o cliente tenha mandado nesse header;
- *   2. `x-real-ip` — escrito pelo proxy reverso (nginx e afins);
- *   3. ÚLTIMO elemento do `x-forwarded-for` — o que o proxy mais próximo viu;
- *   4. "unknown" — um balde compartilhado, conservador de propósito: na dúvida
- *      é melhor limitar demais que de menos.
- *
- * Valor que não tem forma de IP é descartado, para um header lixo não virar
- * chave nova de balde a cada requisição.
+ * Valor que n?o tem forma de IP ? descartado, para um header lixo n?o virar
+ * chave nova de balde a cada requisi??o.
  */
 
 const IPV4 = /^(\d{1,3}\.){3}\d{1,3}$/;
@@ -33,11 +31,30 @@ function pareceIp(value: string): boolean {
   return v.includes("::") || (IPV6.test(v) && (v.match(/:/g)?.length ?? 0) >= 2);
 }
 
+/**
+ * `cf-connecting-ip` s? ? confi?vel quando a Cloudflare est? na frente do site.
+ * O site roda na Vercel, onde esse cabe?alho chega como o cliente o mandou: por
+ * isso s? ? lido com esta vari?vel de ambiente expl?cita (ex.: "1").
+ */
+function confiaNaCloudflare(): boolean {
+  const v = process.env.TRUST_CF_CONNECTING_IP?.trim().toLowerCase();
+  return v === "1" || v === "true" || v === "sim";
+}
+
 export function getClientIp(request: Request): string {
   const h = request.headers;
 
-  const direct = h.get("cf-connecting-ip") ?? h.get("x-real-ip");
-  if (direct && pareceIp(direct)) return direct.trim();
+  // Ordem: o que a plataforma/proxy escreveu depois que o cliente mandou a
+  // requisi??o. `x-vercel-forwarded-for` e `x-real-ip` s?o escritos pela
+  // borda; `cf-connecting-ip` s? vale com a flag acima.
+  const candidatos: Array<string | null | undefined> = [
+    h.get("x-vercel-forwarded-for")?.split(",")[0],
+    h.get("x-real-ip"),
+    confiaNaCloudflare() ? h.get("cf-connecting-ip") : null,
+  ];
+  for (const c of candidatos) {
+    if (c && pareceIp(c)) return c.trim();
+  }
 
   const xff = h.get("x-forwarded-for");
   if (xff) {
@@ -45,7 +62,7 @@ export function getClientIp(request: Request): string {
       .split(",")
       .map((p) => p.trim())
       .filter((p) => p.length > 0);
-    // Último elemento: o único que não foi escrito pelo cliente.
+    // ?ltimo elemento: o ?nico que n?o foi escrito pelo cliente.
     const last = parts[parts.length - 1];
     if (last && pareceIp(last)) return last;
   }

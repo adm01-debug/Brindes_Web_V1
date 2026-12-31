@@ -36,6 +36,40 @@ describe("hashIp", () => {
     expect(doAmbiente).toBe(await hashIp("203.0.113.7", "do-ambiente"));
   });
 
+  it("avisa uma vez quando PRODUCT_VIEW_SALT falta em produção", async () => {
+    vi.resetModules();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("PRODUCT_VIEW_SALT", "");
+    const erro = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const mod = await import("./ip-hash");
+      await mod.hashIp("203.0.113.7");
+      await mod.hashIp("203.0.113.8");
+      expect(erro).toHaveBeenCalledTimes(1);
+      expect(String(erro.mock.calls[0][0])).toContain("PRODUCT_VIEW_SALT");
+    } finally {
+      erro.mockRestore();
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+
+  it("não avisa quando PRODUCT_VIEW_SALT está configurada", async () => {
+    vi.resetModules();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("PRODUCT_VIEW_SALT", "segredo-real");
+    const erro = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const mod = await import("./ip-hash");
+      await mod.hashIp("203.0.113.7");
+      expect(erro).not.toHaveBeenCalled();
+    } finally {
+      erro.mockRestore();
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+
   it("não devolve o IP em texto claro", async () => {
     const h = await hashIp("203.0.113.7", "salt-fixo");
     expect(h).not.toContain("203");
