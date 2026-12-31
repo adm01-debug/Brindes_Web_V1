@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/site-url";
+import { RouteErrorBoundary } from "@/components/route-error";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -81,13 +82,7 @@ export const Route = createFileRoute("/blog/$slug")({
     };
   },
   component: ArticlePage,
-  errorComponent: ({ error }) => (
-    <div className="flex min-h-screen items-center justify-center p-8">
-      <p className="text-destructive">
-        Erro: {error instanceof Error ? error.message : String(error)}
-      </p>
-    </div>
-  ),
+  errorComponent: RouteErrorBoundary,
   notFoundComponent: () => (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />

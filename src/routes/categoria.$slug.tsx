@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/site-url";
+import { RouteErrorBoundary } from "@/components/route-error";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -118,13 +119,7 @@ export const Route = createFileRoute("/categoria/$slug")({
     };
   },
   component: CategoryPage,
-  errorComponent: ({ error }) => (
-    <div className="flex min-h-screen items-center justify-center p-8">
-      <p className="text-destructive">
-        Erro ao carregar categoria: {error instanceof Error ? error.message : String(error)}
-      </p>
-    </div>
-  ),
+  errorComponent: RouteErrorBoundary,
   notFoundComponent: () => (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
