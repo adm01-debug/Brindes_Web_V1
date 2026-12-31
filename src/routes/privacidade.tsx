@@ -99,8 +99,11 @@ function PrivacyPage() {
           <section>
             <h2 className="text-xl font-semibold">6. Retenção</h2>
             <p className="text-muted-foreground">
-              Mantemos dados de cadastro enquanto a conta estiver ativa. Leads são retidos por até
-              24 meses. Logs técnicos e de segurança por até 180 dias.
+              Mantemos dados de cadastro enquanto a conta estiver ativa. Os históricos operacionais
+              — pedidos e orçamentos (leads), avisos, conversas, perguntas, carrinhos, registros
+              técnicos e de segurança — ficam guardados para auditoria e histórico do negócio; as
+              rotinas automáticas de limpeza desses históricos estão pausadas por decisão
+              registrada. Para exercer os direitos da seção 7, fale com a gente pelo e-mail abaixo.
             </p>
           </section>
 

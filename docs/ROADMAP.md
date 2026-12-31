@@ -29,6 +29,103 @@ para l? ? este arquivo n?o volta a crescer.
 > **D?vida menor (se??o 4)** ? ver abaixo; o que j? foi resolvido est? marcado ~~assim~~ e fica registrado
 > no lugar, com a evid?ncia.
 
+## Decisão registrada — retenção do `security_events` (26/12/2026)
+
+Três pendências de sessões anteriores foram fechadas em 26/12. Duas delas não
+precisavam de código: o trabalho já estava feito, só não estava escrito em lugar
+nenhum.
+
+
+A pendência dizia "o `security_events` acumula sem fim; definir retenção". Não era
+o caso: `public.security_events_purge(_older_than_days int DEFAULT 180)` existe
+desde julho (`20260716194104_...sql:181`), com `REVOKE` de
+`PUBLIC`/`anon`/`authenticated` e `GRANT` só para `service_role`, e o job
+`security_events_purge_job` roda aos domingos 04:00 apagando o que passou de 180
+dias.
+
+O que fazia parecer que nada era expurgado era o **volume falso**: dos 3.115
+eventos existentes, **2.963 são `cron_failed` gerados por um bug** do
+`cron_problems()` — ele classificava como falha o job que estava *rodando* no
+instante da varredura. Corrigido em `20261226230000_`; a limpeza do histórico
+está em `20261226233000_`. O crescimento de 27/08 a 26/12 foi de **1,2 MB**, com
+99% de ruído.
+
+Decisão registrada: **não criar retenção nova**. A de 180 dias já expressa
+"guardar tudo, sempre auditável", tem janela maior que a de qualquer outra tabela
+operacional e está desligada junto com os demais expurgos pela
+`20261226210000_pausa_rotinas_de_expurgo.sql`. Criar outra seria duplicata.
+
+A pausa de `20261226210000_` desligou 9 jobs de uma vez, e eles não são a mesma
+coisa:
+
+| Job | O que apaga | Tabela de negócio | Estado |
+|---|---|---|---|
+| `storage-cleanup-worker` (`*/5`) | arquivo da fila `storage_cleanup_queue` | nenhuma | pausado |
+| `storage-purge-orphans-product-images` (dom 04:35) | arquivo sem `product_images` que aponte | intocada | pausado |
+| `storage-purge-orphans-company-assets` (dom 04:50) | arquivo sem `companies.logo_url`/`banner_url` | intocada | pausado |
+| `storage-purge-kit-assets` (dom 05:05) | arquivo sem `kits.cover_url` | intocada | pausado |
+| `storage-purge-chat-attachments` (dom 05:20) | arquivo sem `messages.attachment_url` | intocada | pausado |
+| `audit-log-purge-monthly` | **linha** de `audit_log` | — | pausado |
+| `leads_purge_job` | **linha** de `leads` | — | pausado |
+| `product-views-daily-purge` | **linha** de `product_views` | — | pausado |
+| `security_events_purge_job` | **linha** de `security_events` | — | pausado |
+
+Os cinco primeiros só removem **arquivo órfão do Storage**: todos têm
+`NOT EXISTS` contra a tabela que deveria apontar para o arquivo e corte de 1 dia
+em `created_at` (`storage_purge_orphans`, em
+`20261218120000_limpeza_storage_volta_a_apagar.sql`). Não apagam linha de
+negócio nenhuma. Os quatro últimos são os expurgos de histórico que a decisão
+acima mantém pausados — e continuam.
+
+Volume medido em produção em 27/12/2026, com os jobs pausados:
+
+- `storage.objects`: **16 objetos** — 12 em `product-images`, 4 em `kit-assets`,
+  0 em `chat-attachments`, 0 em `company-assets`;
+- **todos os 16 têm referência** (1 cada) em `product_images`/`kits`: zero
+  órfão acumulado até aqui;
+- `storage_cleanup_queue`: **0 linhas**;
+- `audit_log` com `action = 'storage_cleanup_gave_up'`: **0 linhas**.
+
+Ou seja: a pausa não está criando lixo hoje. O risco é futuro — trocar a capa de
+um kit ou apagar uma mensagem com anexo não apaga o arquivo, e nada mais varre.
+Com o volume atual, o custo disso é de alguns kilobytes por ano.
+
+**Pendência para o dono:** religar **só** os 5 jobs de arquivo exige alterar
+`cron.job` em produção (DDL/agendamento), então não foi feito por conta própria.
+O comando está no cabeçalho de `20261226210000_pausa_rotinas_de_expurgo.sql`:
+
+```sql
+SELECT cron.alter_job(jobid, active := true) FROM cron.job
+ WHERE jobname IN ('storage-cleanup-worker',
+                   'storage-purge-orphans-product-images',
+                   'storage-purge-orphans-company-assets',
+                   'storage-purge-kit-assets',
+                   'storage-purge-chat-attachments');
+```
+
+
+Contagem anterior desta sessão atribuiu 4 órfãos a `kit-assets`. **Estava errada**: aplicou a
+regra de `product-images` (cruzar com `product_images.url`) aos quatro buckets. Cada bucket
+tem a sua própria referência — `companies.logo_url`/`banner_url`, `kits.cover_url`,
+`messages.attachment_url` — e a varredura de `storage_purge_orphans` usa a certa em cada ramo.
+
+Rodando a condição **exata** de cada ramo, em leitura, contra produção em 27/12/2026:
+
+| Bucket | Objetos | Órfãos | Referência cruzada |
+| --- | --- | --- | --- |
+| `product-images` | 12 | 0 | `product_images.url` (12 linhas) |
+| `company-assets` | 0 | 0 | `companies.logo_url`, `banner_url` |
+| `kit-assets` | 4 | **0** | `kits.cover_url` (4 kits, 4 com capa, os nomes batem) |
+| `chat-attachments` | 0 | 0 | `messages.attachment_url` |
+
+Os 4 PNG de `kit-assets` (`boas-vindas`, `eventos-corporativos`, `fim-de-ano`, `sustentavel`)
+são as capas dos 4 kits ativos. Religar a varredura **não** os apaga — se o resultado acima
+tivesse sido 4, religar a limpeza teria destruído as capas e o hub `/kit/<slug>` voltaria ao
+placeholder.
+
+> Lição: "sem referência" só existe em relação a **uma** tabela. Reaproveitar o `NOT EXISTS`
+> de um bucket para outro responde a pergunta errada, e a resposta errada aqui era destrutiva.
+
 ## 4. Dívida menor
 
 - ~~**8 colunas de FK sem índice de suporte**~~ — **FEITO**: auditado em

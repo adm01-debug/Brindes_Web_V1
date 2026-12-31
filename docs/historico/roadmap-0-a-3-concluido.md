@@ -6,17 +6,17 @@
 
 # Roadmap
 
-Ordem de prioridade justificada. O que est? em `AUDITORIA-2026-12.md` como
-CORRIGIDO n?o aparece aqui.
+Ordem de prioridade justificada. O que está em `AUDITORIA-2026-12.md` como
+CORRIGIDO não aparece aqui.
 
-> **Origem p?blica do site (09/12/2026).** O dom?nio do site ?
+> **Origem pública do site (09/12/2026).** O domínio do site é
 > `https://brindes-web-v1.vercel.app` (Vercel). O antigo
-> `brinde-gallery.lovable.app` responde **HTTP 500** desde 07/12 ? qualquer
+> `brinde-gallery.lovable.app` responde **HTTP 500** desde 07/12 — qualquer
 > literal apontando para ele (canonical, `<loc>` do sitemap, `og:url`,
-> `robots.txt`, `opensearch.xml`, JSON-LD) ? URL morta para o Google. A origem
+> `robots.txt`, `opensearch.xml`, JSON-LD) é URL morta para o Google. A origem
 > vive em `src/lib/site-url.ts` (constante `SITE_URL`, sobrescrita por
-> `VITE_SITE_URL`); n?o escreva o host ? m?o. Os tr?s consertos (`#33`, `#34`,
-> `#35`) est?o na `main` **e no ar** desde o deploy `7fc49c2` (09/12 13:49Z).
+> `VITE_SITE_URL`); não escreva o host à mão. Os três consertos (`#33`, `#34`,
+> `#35`) estão na `main` **e no ar** desde o deploy `7fc49c2` (09/12 13:49Z).
 
 ## 0. Depende de uma ação do dono
 
