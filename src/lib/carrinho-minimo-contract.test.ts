@@ -38,7 +38,8 @@ describe("pedido m?nimo no carrinho", () => {
   });
 
   it("o item do carrinho guarda min_order_quantity e o bot?o o leva ao adicionar", () => {
-    expect(read("src/hooks/use-quote-cart.ts")).toMatch(/min_order_quantity\?:\s*number \| null/);
+    // E133: o tipo QuoteCartItem passou para o modulo do estado unico do carrinho.
+    expect(read("src/hooks/quote-cart-cache.ts")).toMatch(/min_order_quantity\?:\s*number \| null/);
     const btn = read("src/components/add-to-quote-cart-button.tsx");
     expect(btn).toMatch(/minOrderQuantity\?:/);
     expect(btn).toMatch(/min_order_quantity:\s*minOrderQuantity/);

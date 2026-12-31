@@ -106,7 +106,6 @@ export function writeLocal(items: QuoteCartItem[]): void {
   }
 }
 
-
 /** Chave unica do carrinho por usuario (`anon` quando deslogado). */
 export function quoteCartKey(userId: string | null | undefined): readonly unknown[] {
   return ["quote-cart", userId ?? "anon"];
