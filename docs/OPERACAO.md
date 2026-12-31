@@ -39,10 +39,16 @@ acessível.
 ## Aplicar migrations
 
 1. Criar `supabase/migrations/<timestamp>_<descricao>.sql`.
-2. Aplicar no banco.
-3. **Registrar a versão** em `supabase_migrations.schema_migrations`.
-4. Rodar `npx vitest run src/lib/schema-guards.test.ts`.
-5. **Conferir no banco** que a mudança surtiu efeito.
+2. Escrever o cabeçalho de volta: `-- VOLTA: <SQL>` ou `-- VOLTA: sem volta (<motivo>)`
+   — exigido por `src/lib/schema-guards.test.ts` (BD-03, E098).
+3. Aplicar no banco.
+4. **Registrar a versão** em `supabase_migrations.schema_migrations`.
+5. Rodar `npx vitest run src/lib/schema-guards.test.ts`.
+6. **Conferir no banco** que a mudança surtiu efeito.
+
+Migration **destrutiva** (`DROP COLUMN`, `DROP TABLE`, `DELETE` de dado) só sai em PR
+posterior à publicação do código que deixou de usar o objeto: primeiro o código para
+de ler, depois o banco apaga. Na mesma PR que remove o código, o banco não muda.
 
 O passo 5 não é zelo excessivo: em 02/12/2026 havia 7 migrations no repositório
 que nunca tinham sido aplicadas, incluindo correções de segurança. Arquivo no
