@@ -50,6 +50,6 @@ export const Route = createFileRoute("/brindes-por-data/$slug")({
 });
 
 function DateFacetPage() {
-  const { axis, term, products } = Route.useLoaderData();
+  const { term, products } = Route.useLoaderData();
   return <FacetTermPage term={term} hubPath={HUB_PATH} hubLabel={HUB_LABEL} page={products.page} />;
 }

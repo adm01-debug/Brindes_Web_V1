@@ -38,6 +38,26 @@ const ANON_KEY =
   "";
 
 /**
+ * Trava contra rodar a suíte no banco de PRODUÇÃO fora do CI (INF-02, E102).
+ *
+ * O `.env` versionado aponta para o projeto de produção; quem roda
+ * `npx vitest run` na máquina local sem configurar nada cairia no banco real
+ * (inclusive nos casos que tentam gravar). No CI o banco é o descartável
+ * (`supabase start`), identificado por `process.env.CI`. Fora dele, só passa
+ * quando `RLS_TEST_SUPABASE_URL` aponta para outro projeto.
+ */
+const PROD_PROJECT_REF = "styrwgbaiexckidrmnha";
+const apontandoParaProducao =
+  !process.env.CI && SUPABASE_URL.includes(PROD_PROJECT_REF) && !process.env.RLS_TEST_SUPABASE_URL;
+
+if (apontandoParaProducao) {
+  throw new Error(
+    "suíte apontando para produção: configure RLS_TEST_SUPABASE_URL (e RLS_TEST_ANON_KEY) " +
+      "para um banco de teste, ou rode dentro do CI com o banco descartável",
+  );
+}
+
+/**
  * Sonda de alcance. Um backend fora do ar não é regressão de policy, e não
  * pode ser reportado como tal: aqui o teste vira "skipped", visível no
  * relatório, em vez de "failed".
@@ -174,35 +194,6 @@ async function empresaAprovadaDoBackendDeTeste(): Promise<string> {
 }
 
 describe.skipIf(!temBackendDeTeste)("canal público de lead continua aberto", () => {
-  async function postLeadPlanejado(body: Record<string, unknown>) {
-    const res = await fetch(`${BACKEND_DE_TESTE_URL}/rest/v1/leads?select=id`, {
-      method: "POST",
-      headers: {
-        apikey: BACKEND_DE_TESTE_KEY,
-        Authorization: `Bearer ${BACKEND_DE_TESTE_KEY}`,
-        "Content-Type": "application/json",
-        Prefer: "return=representation",
-      },
-      body: JSON.stringify(body),
-    });
-    const corpo = (await res.json().catch(() => [])) as
-      ({ code?: string } & { id?: string })[] | { code?: string };
-    const criados =
-      res.ok && Array.isArray(corpo) ? (corpo.filter((l) => l.id) as { id: string }[]) : [];
-    return { status: res.status, body: corpo, criados };
-  }
-
-  /** Apaga o lead de prova pela `service_role` — o banco é descartável, mas o teste é idempotente. */
-  async function apagarLead(ids: string[]) {
-    if (ids.length === 0) return;
-    const chave = process.env.RLS_TEST_SUPABASE_SERVICE_KEY ?? "";
-    if (!chave) return; // sem chave de serviço a linha fica; a próxima execução recria o banco
-    await fetch(`${BACKEND_DE_TESTE_URL}/rest/v1/leads?id=in.(${ids.join(",")})`, {
-      method: "DELETE",
-      headers: { apikey: chave, Authorization: `Bearer ${chave}` },
-    });
-  }
-
   it("contato/pedido de amostra: POST anônimo em leads é autorizado", async () => {
     // Sem `return=representation` o PostgREST não pede SELECT (que segue
     // revogado para anon, de propósito): a resposta é 201 e o corpo vem vazio.

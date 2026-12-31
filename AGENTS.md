@@ -205,6 +205,13 @@ de servidor; o que passar é lógica pura e vale como sinal.
 Conclusão prática: **falha nessas 8 suítes sem dev server não é bug.** Leia o
 `ci.yml` antes de "consertar" teste quebrado.
 
+**Trava contra produção (INF-02).** O `.env` versionado aponta para o projeto
+de produção (`styrwgbaiexckidrmnha`). Por isso `src/lib/rls-contract.test.ts`
+aborta fora do CI com `suíte apontando para produção` quando a URL cai nesse
+projeto — para rodar localmente, exporte `RLS_TEST_SUPABASE_URL` e
+`RLS_TEST_ANON_KEY` apontando para um banco de teste. No CI o banco é o
+descartável (`supabase start`) e a trava não atua.
+
 Medido na `main` de 28/12/2026 (`a186a6e`): com o dev server no ar, a suíte
 inteira d? **697 testes passando, 2 pulados, 0 falhas**. Sem
 servidor, as mesmas 8 su?tes falham e o resto passa. A contagem de arquivos e de

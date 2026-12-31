@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import { Package, Trash2, ShoppingCart, ArrowRight } from "lucide-react";
 import { useQuoteCart } from "@/hooks/use-quote-cart";
 import { pedidoMinimoAbaixo } from "@/lib/quote-cart-minimo";

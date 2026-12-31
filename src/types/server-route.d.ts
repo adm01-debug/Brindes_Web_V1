@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-empty-object-type */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unused-vars */
 // `any` e `{}` são obrigatórios aqui: esta é uma declaração-merge que precisa
 // casar exatamente com a assinatura genérica de FilebaseRouteOptionsInterface
 // no @tanstack/router-core. Trocar por `unknown`/`object` quebra o merge.

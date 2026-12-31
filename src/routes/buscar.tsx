@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AlertCircle, ChevronLeft, ChevronRight, History, Package, Search } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, History, Package } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SearchFacetFilter, MAX_SEARCH_FACETS } from "@/components/search-facet-filter";
 import { searchPatch } from "@/lib/search-state";
@@ -31,7 +31,6 @@ import {
   mergeSemanticResults,
   searchEmptySuggestionsQO,
   SEARCH_PAGE_SIZE,
-  type SearchRpcRow,
 } from "@/lib/search-queries";
 
 /**
@@ -130,8 +129,6 @@ function parseFacets(csv: string): string[] {
 
 /** Mesmo tamanho de página usado no loader (fonte única). */
 const PAGE_SIZE = SEARCH_PAGE_SIZE;
-type RpcRow = SearchRpcRow;
-
 const RECENT_KEY = "brindeshub:recent-searches";
 const MAX_RECENT = 8;
 

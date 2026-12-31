@@ -56,6 +56,6 @@ export const Route = createFileRoute("/tipos-de-brinde/$slug")({
 });
 
 function ProductTypeFacetPage() {
-  const { axis, term, products } = Route.useLoaderData();
+  const { term, products } = Route.useLoaderData();
   return <FacetTermPage term={term} hubPath={HUB_PATH} hubLabel={HUB_LABEL} page={products.page} />;
 }
