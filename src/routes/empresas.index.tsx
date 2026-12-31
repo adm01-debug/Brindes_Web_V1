@@ -151,13 +151,13 @@ function CompaniesPage() {
     if (termo !== "" && page !== 1)
       // Atualizador funcional: `{ page: undefined }` substituiria o search
       // inteiro e apagaria os filtros de estado e cidade.
-      navigate({ search: (atual) => ({ ...atual, page: undefined }) });
+      void navigate({ search: (atual) => ({ ...atual, page: undefined }) });
   }, [termo, page, navigate]);
 
   const aplicaCidade = (valor: string) => {
     const limpo = valor.trim().slice(0, 120);
     if (limpo === cidade) return;
-    navigate({
+    void navigate({
       search: (atual) => ({ ...atual, cidade: limpo || undefined, page: undefined }),
     });
   };

@@ -208,7 +208,7 @@ function AdminProdutosPage() {
     },
     onSuccess: () => {
       toast.success("Produto atualizado.");
-      qc.invalidateQueries({ queryKey: ["admin-products"] });
+      void qc.invalidateQueries({ queryKey: ["admin-products"] });
     },
     onError: (e) => toast.error(pgErrorMessage(e, "Não foi possível atualizar.")),
   });
@@ -469,7 +469,7 @@ function ProductRowCard({
   const [thumb, setThumb] = useState<string | null>(null);
   useEffect(() => {
     if (product.cover?.url) {
-      getSignedUrlCached("product-images", product.cover.url).then(setThumb);
+      void getSignedUrlCached("product-images", product.cover.url).then(setThumb);
     }
   }, [product.cover?.url]);
 

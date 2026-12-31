@@ -46,6 +46,26 @@ Medido em 01/01/2026: commit so de `.md` -> exit 0 (hook nao roda nada);
 `.ts` com simbolo sem uso -> exit 1 (lint); `.ts` com erro de tipo -> exit 1
 (typecheck); `.ts` limpo -> exit 0.
 
+## Lint com tipos: erro do banco descartado reprova (QUAL-05 / E170)
+
+`eslint.config.js` usa `recommendedTypeChecked` (parser com projeto). Regras que
+viram **erro**:
+
+- `@typescript-eslint/no-floating-promises` (com `ignoreVoid: true`): chamada de
+  funcao `async` sem `await`, `.catch` ou `void`. Escrever `void qc.invalidateQueries(...)`
+  diz "nao espero o retorno"; esquecer `await` em gravacao nao compila mais.
+- `no-restricted-syntax`: `await supabase.from(...).delete/update/insert/upsert/rpc(...)`
+  usado como instrucao solta, sem ler `error`, e erro de lint.
+
+Demais regras de tipo (`no-unsafe-*`, `no-misused-promises`, `only-throw-error`...)
+entram como `warn` (260 avisos herdados em 01/01/2027). `src/components/ui/**`,
+`src/integrations/supabase/types.ts` e `vitest.config.ts` ficam fora do lint.
+
+Medido em 01/01/2027: `npx eslint .` -> 0 erros, 260 avisos; `npx tsc --noEmit`
+-> 0 erros; prova negativa: `await supabase.from("products").delete()` solto em
+`src/lib/favorites-cache.ts` -> erro `no-restricted-syntax` na linha (removido
+depois).
+
 ## Antes de abrir a PR
 
 ```bash

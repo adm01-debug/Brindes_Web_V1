@@ -92,7 +92,7 @@ function GrantRoleForm() {
     onSuccess: () => {
       toast.success(`Papel "${ROLE_LABEL[role]}" concedido a ${email.trim()}.`);
       setEmail("");
-      qc.invalidateQueries({ queryKey: ["admin-user-roles"] });
+      void qc.invalidateQueries({ queryKey: ["admin-user-roles"] });
     },
     onError: (e) => toast.error(pgErrorMessage(e)),
   });
@@ -161,7 +161,7 @@ function RevokeButton({ row }: { row: UserRoleRow }) {
     },
     onSuccess: () => {
       toast.success(`Papel "${ROLE_LABEL[row.role]}" revogado de ${row.email}.`);
-      qc.invalidateQueries({ queryKey: ["admin-user-roles"] });
+      void qc.invalidateQueries({ queryKey: ["admin-user-roles"] });
     },
     onError: (e) => toast.error(pgErrorMessage(e)),
   });

@@ -66,7 +66,7 @@ export function AddToQuoteCartButton({
       : null;
     const notes = [item.notes?.trim() || null, tierNote].filter(Boolean).join(" · ") || null;
 
-    add({
+    void add({
       product_id: item.product_id,
       product_name: item.product_name,
       company_id: item.company_id,

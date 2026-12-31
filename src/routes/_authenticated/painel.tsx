@@ -119,7 +119,7 @@ function PainelLayout() {
           filter: `company_id=eq.${companyId}`,
         },
         (payload) => {
-          queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] });
+          void queryClient.invalidateQueries({ queryKey: ["leads-unread-count"] });
           const lead = payload.new as { name?: string } | null;
           toast.success("Novo pedido de orçamento", {
             description: lead?.name ? `De ${lead.name}` : "Confira em Pedidos de orçamento.",
@@ -142,7 +142,7 @@ function PainelLayout() {
       )
       .subscribe();
     return () => {
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
   }, [queryClient, navigate, companyId]);
 
@@ -151,7 +151,7 @@ function PainelLayout() {
     const channel = supabase
       .channel("messages-nav")
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (payload) => {
-        queryClient.invalidateQueries({ queryKey: ["messages-unread-count", me] });
+        void queryClient.invalidateQueries({ queryKey: ["messages-unread-count", me] });
         if (payload.eventType !== "INSERT") return;
         const msg = payload.new as { sender_id?: string; conversation_id?: string } | null;
         if (!msg || msg.sender_id === me) return;
@@ -169,7 +169,7 @@ function PainelLayout() {
       })
       .subscribe();
     return () => {
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
   }, [me, queryClient, navigate, location.pathname]);
 
@@ -206,7 +206,7 @@ function PainelLayout() {
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
-    navigate({ to: "/" });
+    void navigate({ to: "/" });
   };
 
   return (

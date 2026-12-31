@@ -199,7 +199,7 @@ function SearchPage() {
   /** Navega mantendo a URL enxuta: aplica o patch e remove valores padrão. */
   const applySearch = useCallback(
     (patch: Partial<SearchState>) => {
-      navigate({
+      void navigate({
         search: (prev: RawSearch) => stripDefaults({ ...normalizeSearch(prev), ...patch }),
       });
     },
@@ -325,7 +325,7 @@ function SearchPage() {
     setCor("");
     setMoq("");
     setPrazo("");
-    navigate({ search: () => ({}) });
+    void navigate({ search: () => ({}) });
   };
 
   const setFilter = <K extends keyof SearchState>(key: K, value: SearchState[K]) => {

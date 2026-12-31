@@ -91,9 +91,10 @@ export function SearchAutocomplete({
 
   const go = (s: Suggestion) => {
     setOpen(false);
-    if (s.kind === "product") navigate({ to: "/produto/$id", params: { id: s.slug } });
-    else if (s.kind === "company") navigate({ to: "/empresa/$slug", params: { slug: s.slug } });
-    else navigate({ to: "/categoria/$slug", params: { slug: s.slug } });
+    if (s.kind === "product") void navigate({ to: "/produto/$id", params: { id: s.slug } });
+    else if (s.kind === "company")
+      void navigate({ to: "/empresa/$slug", params: { slug: s.slug } });
+    else void navigate({ to: "/categoria/$slug", params: { slug: s.slug } });
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

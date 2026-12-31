@@ -35,9 +35,10 @@ function PerfilPage() {
   const [bannerUrl, setBannerUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    if (company?.logo_url) getSignedUrlCached("company-assets", company.logo_url).then(setLogoUrl);
+    if (company?.logo_url)
+      void getSignedUrlCached("company-assets", company.logo_url).then(setLogoUrl);
     if (company?.banner_url)
-      getSignedUrlCached("company-assets", company.banner_url).then(setBannerUrl);
+      void getSignedUrlCached("company-assets", company.banner_url).then(setBannerUrl);
   }, [company?.logo_url, company?.banner_url]);
 
   if (isLoading || !company)
@@ -104,7 +105,7 @@ function PerfilPage() {
     } else {
       toast.success("Perfil atualizado!");
     }
-    qc.invalidateQueries({ queryKey: ["my-company"] });
+    void qc.invalidateQueries({ queryKey: ["my-company"] });
   };
 
   const handleFileUpload = async (
@@ -122,7 +123,7 @@ function PerfilPage() {
       const { error } = await supabase.from("companies").update(updates).eq("id", company.id);
       if (error) throw error;
       toast.success(`${kind === "logo" ? "Logo" : "Banner"} atualizado!`);
-      qc.invalidateQueries({ queryKey: ["my-company"] });
+      void qc.invalidateQueries({ queryKey: ["my-company"] });
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Erro ao enviar arquivo");
     }

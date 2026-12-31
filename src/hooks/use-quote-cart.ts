@@ -169,7 +169,7 @@ export function useQuoteCart() {
     const sync = () => {
       queryClient.setQueryData(chave, readLocal());
     };
-    init().then(sync);
+    void init().then(sync);
     window.addEventListener(EVENT, sync);
     window.addEventListener("storage", sync);
     return () => {

@@ -186,7 +186,7 @@ export function ProductForm({
   useEffect(() => {
     if (!productId) return;
     setCargaFalhou(null);
-    (async () => {
+    void (async () => {
       const [imagesRes, tiersRes, facetsRes, variantsRes, datesRes] = await Promise.all([
         supabase
           .from("product_images")
@@ -561,11 +561,11 @@ export function ProductForm({
           toast.error(pgErrorMessage(reErr, "Não foi possível reenviar para análise"));
         } else {
           reenviado = true;
-          qc.invalidateQueries({ queryKey: ["edit-product", productId] });
+          void qc.invalidateQueries({ queryKey: ["edit-product", productId] });
         }
       }
 
-      qc.invalidateQueries({ queryKey: ["my-products"] });
+      void qc.invalidateQueries({ queryKey: ["my-products"] });
       if (falhas.length > 0) {
         toast.warning(
           `Produto ${productId ? "atualizado" : "criado"}, mas ${falhas.length} foto(s) não subiram.`,
@@ -578,7 +578,7 @@ export function ProductForm({
       } else {
         toast.success(productId ? "Produto atualizado!" : "Produto criado!");
       }
-      navigate({ to: "/painel/produtos" });
+      void navigate({ to: "/painel/produtos" });
     } catch (err: unknown) {
       toast.error(pgErrorMessage(err, "Erro ao salvar produto"));
     }

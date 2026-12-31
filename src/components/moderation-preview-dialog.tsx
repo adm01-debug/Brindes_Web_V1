@@ -60,7 +60,7 @@ function SignedImage({ path, alt }: { path: string; alt: string }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let cancelado = false;
-    getSignedUrlCached("product-images", path).then((u) => {
+    void getSignedUrlCached("product-images", path).then((u) => {
       if (!cancelado) setSrc(u);
     });
     return () => {

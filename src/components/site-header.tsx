@@ -58,7 +58,7 @@ export function SiteHeader() {
     const q = raw.trim().slice(0, 80);
     if (!q) return;
     setHeaderTerm("");
-    navigate({ to: "/buscar", search: { q, page: 1 } as never });
+    void navigate({ to: "/buscar", search: { q, page: 1 } as never });
   };
 
   useEffect(() => {

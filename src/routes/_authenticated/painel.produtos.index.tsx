@@ -127,7 +127,7 @@ function ProductsPage() {
     if (error) toast.error(pgErrorMessage(error));
     else {
       toast.success(!is_active ? "Produto ativado" : "Produto desativado");
-      qc.invalidateQueries({ queryKey: ["my-products"] });
+      void qc.invalidateQueries({ queryKey: ["my-products"] });
     }
   };
 
@@ -145,7 +145,7 @@ function ProductsPage() {
       toast.error("Remoção não aplicada: produto não encontrado");
     else {
       toast.success("Produto movido para Excluídos");
-      qc.invalidateQueries({ queryKey: ["my-products"] });
+      void qc.invalidateQueries({ queryKey: ["my-products"] });
     }
   };
 
@@ -161,7 +161,7 @@ function ProductsPage() {
       toast.error("Restauração não aplicada: produto não encontrado");
     else {
       toast.success("Produto restaurado, com as fotos e os preços");
-      qc.invalidateQueries({ queryKey: ["my-products"] });
+      void qc.invalidateQueries({ queryKey: ["my-products"] });
     }
   };
 
@@ -364,7 +364,7 @@ function ProductRow({
   const rawUrl = product.product_images?.sort((a, b) => a.sort_order - b.sort_order)[0]?.url;
 
   useEffect(() => {
-    if (rawUrl) getSignedUrlCached("product-images", rawUrl).then(setImgUrl);
+    if (rawUrl) void getSignedUrlCached("product-images", rawUrl).then(setImgUrl);
   }, [rawUrl]);
 
   const priceLabel =
