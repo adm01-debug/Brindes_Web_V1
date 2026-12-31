@@ -290,3 +290,15 @@ export const sampleRequestSchema = leadSchema.extend({
 });
 
 export type SampleRequestInput = zt.infer<typeof sampleRequestSchema>;
+
+/**
+ * Retorno de `submit_quote_cart` (TIP-04). A função devolve um jsonb com as
+ * contagens de leads gravados e empresas avisadas; validar com zod evita que
+ * um formato mudado vire "0 empresas" numa confirmação falsa.
+ */
+export const submitQuoteCartResultSchema = z.object({
+  leads_created: z.number(),
+  companies_notified: z.number(),
+});
+
+export type SubmitQuoteCartResult = zt.infer<typeof submitQuoteCartResultSchema>;

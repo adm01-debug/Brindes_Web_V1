@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { companySchema, leadSchema, productSchema, sampleRequestSchema } from "./schemas";
+import {
+  companySchema,
+  leadSchema,
+  productSchema,
+  sampleRequestSchema,
+  submitQuoteCartResultSchema,
+} from "./schemas";
 
 const leadBase = {
   name: "Maria Souza",
@@ -262,5 +268,24 @@ describe("schemas — espelham os CHECKs do banco", () => {
       expect(r.data.shipping_address).toBe("Av.  Paulista,  1000");
       expect(r.data.shipping_city).toBe("São Paulo");
     }
+  });
+});
+
+describe("submitQuoteCartResultSchema — retorno de submit_quote_cart (TIP-04)", () => {
+  it("aceita as contagens devolvidas pela função", () => {
+    expect(submitQuoteCartResultSchema.parse({ leads_created: 2, companies_notified: 1 })).toEqual({
+      leads_created: 2,
+      companies_notified: 1,
+    });
+  });
+
+  it("recusa formato vazio em vez de virar 0 empresas", () => {
+    expect(() => submitQuoteCartResultSchema.parse({})).toThrow();
+  });
+
+  it("recusa contagem que não é número", () => {
+    expect(() =>
+      submitQuoteCartResultSchema.parse({ leads_created: "2", companies_notified: 1 }),
+    ).toThrow();
   });
 });

@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z, type zt } from "@/lib/zod";
-import { leadPhoneSchema } from "@/lib/schemas";
+import { leadPhoneSchema, submitQuoteCartResultSchema } from "@/lib/schemas";
 import { ArrowLeft, Send, Package, Trash2, ShieldAlert } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -140,14 +140,16 @@ function OrcamentoPage() {
         })),
       });
       if (error) throw error;
-      const result = (data ?? {}) as { leads_created?: number; companies_notified?: number };
+      // Formato inesperado no retorno da RPC vira erro (cai no catch) e o
+      // carrinho NÃO é limpo — o comprador não vê confirmação falsa com 0.
+      const result = submitQuoteCartResultSchema.parse(data);
       clear();
       toast.success("Pedido enviado com sucesso!");
       navigate({
         to: "/orcamento/enviado",
         search: {
-          c: result.companies_notified ?? 0,
-          l: result.leads_created ?? 0,
+          c: result.companies_notified,
+          l: result.leads_created,
         },
       });
     } catch (err) {
