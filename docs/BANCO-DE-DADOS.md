@@ -14,7 +14,7 @@ que o SQL rodou").
 
 | Item | Quantidade |
 | --- | --- |
-| Migrations (`supabase/migrations/*.sql`) | 181 |
+| Migrations (`supabase/migrations/*.sql`) | 182 |
 | Arquivos de teste (`src/**/*.test.ts(x)`) | 75 |
 | Modulos de logica (`src/lib/*.ts(x)`, sem testes) | 57 |
 | Hooks (`src/hooks/use-*.ts(x)`) | 12 |

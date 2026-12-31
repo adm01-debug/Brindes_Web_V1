@@ -96,7 +96,7 @@ E094,Instalar Playwright e cobrir as jornadas públicas: buscar produto e pedir 
 E095,"Cobrir em navegador as jornadas logadas: cadastro, publicar produto e conversar",Onda 5,TST-04; AUTN-06,teste,R1,M,E094,E090; E091; E092; E097; E098; E099,,não,pendente,,,,
 E096,Rodar as 5 jornadas de navegador no CI contra o servidor buildado,Onda 5,TST-04,ci,R3,P,E095; E082,E091; E092; E097; E098; E099; E100,,sim,pendente,,,,
 E097,Escrever o roteiro de volta de versão (com BLOCKED e pausa) e ensaiar a volta cronometrada,Onda 5,OPER-01; OBS-OPS-02,processo,R3,P,E055; E006,E092; E093; E094; E095; E096; E099,,sim,pendente,,,,
-E098,"Exigir em toda migration nova um cabeçalho com o SQL de volta ou a frase ""sem volta""",Onda 5,BD-03; OPER-02,teste,R1,P,,E092; E093; E094; E095; E096; E102,,não,pendente,,,,
+E098,"Exigir em toda migration nova um cabeçalho com o SQL de volta ou a frase ""sem volta""",Onda 5,BD-03; OPER-02,teste,R1,P,,E092; E093; E094; E095; E096; E102,,não,concluida,copilot,PR #227,mergeada (PR #227 b6bb98f) - deploy NAO VERIFICADO (Vercel pausado),2027-01-01
 E099,"Exigir aprovação de outra conta em banco, CI e integrações, com roteiro fixo de revisão",Onda 5,OPS-01,processo,R3,P,,E095; E096; E097; E100; E101; E102,D13,sim,pendente,,,,
 E100,Agendar cópia diária cifrada do banco e dos 4 buckets em armazenamento privado fora da Supabase,Onda 5,INF-01,infra,R3,M,E002,E094; E095; E096; E099; E102; E106,D08,sim,pendente,,,,
 E101,Ensaiar a restauração do backup em projeto vazio e registrar a data em OPERACAO.md,Onda 5,INF-01,processo,R3,M,E002,E095; E096; E099; E102; E106; E107,,sim,pendente,,,,
@@ -123,7 +123,7 @@ E121,Aplicar em produção a reanálise após edição e provar pelos objetos,On
 E122,"Avisar o vendedor, no formulário de produto e no perfil, que a alteração está em análise",Onda 6,NEG-07,código-front,R1,M,E121,E118; E119; E123; E124; E125; E126,,não,pendente,,,bloqueada: E121 (R3 do dono - revisao pendente nao existe no banco),
 E123,"Mostrar ao admin as alterações pendentes de produto e empresa, com antes e depois",Onda 6,NEG-07,código-front,R1,M,E121,E118; E119; E122; E125; E126; E127,,não,pendente,,,,
 E124,"Avisar nas telas de audiência desde quando há dado, em vez de prometer 12 meses",Onda 6,NEG-12,código-front,R1,P,E003,E120; E121; E122; E125; E126; E128,,não,concluida,copilot,PR #220,aguarda o dono aplicar a migration 20261231210001 (DDL) e mergear a PR #220,2026-12-31
-E125,Cortar o dia das séries diárias no horário de Brasília e aplicar em produção,Onda 6,NEG-13,banco,R3,P,,E122; E123; E124; E126; E127; E128,,sim,pendente,,,,
+E125,Cortar o dia das séries diárias no horário de Brasília e aplicar em produção,Onda 6,NEG-13,banco,R3,P,,E122; E123; E124; E126; E127; E128,,sim,concluida,copilot,PR #226,mergeada (PR #226 2840972) - migration 20270101090000 aguarda o dono aplicar (DDL); deploy NAO VERIFICADO (Vercel pausado),2027-01-01
 E126,Parar de apagar fotos quando o vendedor exclui um produto e aplicar em produção,Onda 6,DAD-05,banco,R3,P,,E122; E123; E124; E125; E128; E129,,sim,concluida,copilot,PR #218,aguarda o dono aplicar a migration em produção (DDL); deploy Vercel NÃO VERIFICADO,2026-12-31
 E127,Mostrar no painel os produtos excluídos com botão de restaurar,Onda 6,DAD-05,código-front,R1,M,E126,E123; E125; E128; E129; E130; E131,,não,concluida,copilot,PR #217,aguarda merge da PR #217,2026-12-31
 E128,"Tirar a exclusão de empresa da API, registrar plano e exclusão no log e aplicar em produção",Onda 6,DAD-11; OBS-DAD-02,banco,R3,P,,E125; E126; E127; E129; E130; E131,,sim,pendente,,,,
@@ -168,11 +168,11 @@ E166,Medir o JavaScript inicial da home no CI e falhar acima de 250 KB gz,Onda 8
 E167,Selecionar só as colunas usadas na página de produto,Onda 8,PERF-07,código-front,R1,P,,E164; E165; E166; E168; E169; E170,,não,concluida,copilot,PR #222,mergeada (PR #222 e468179) - deploy NAO VERIFICADO (Vercel pausado),2026-12-31
 E168,"Paginar as vitrines de categoria, ofertas e inusitados",Onda 8,PERF-09,código-front,R1,M,E155,E165; E166; E167; E169; E170; E171,,não,pendente,,,,
 E169,Servir a fonte Inter do próprio domínio e tirar o Google Fonts do carregamento,Onda 8,PERF-11,código-front,R2,P,,E166; E167; E168; E170; E171; E172,,não,pendente,,,,
-E170,Ligar no ESLint as regras que barram erro do banco descartado,Onda 8,QUAL-05,processo,R1,M,E075,E167; E168; E169; E171; E172; E173,,não,pendente,,,,
-E171,Criar o hook de pre-commit com lint e typecheck,Onda 8,QUAL-07,processo,R1,P,,E168; E169; E170; E172; E173; E174,,não,pendente,,,,
+E170,Ligar no ESLint as regras que barram erro do banco descartado,Onda 8,QUAL-05,processo,R1,M,E075,E167; E168; E169; E171; E172; E173,,não,concluida,copilot,PR #228,mergeada (PR #228) - deploy NAO VERIFICADO (Vercel pausado),2027-01-01
+E171,Criar o hook de pre-commit com lint e typecheck,Onda 8,QUAL-07,processo,R1,P,,E168; E169; E170; E172; E173; E174,,não,concluida,copilot,PR #225,mergeada (PR #225 0192595) - deploy NAO VERIFICADO (Vercel pausado),2026-12-31
 E172,Trocar os casts duplos sobre respostas do banco por tipos inferidos da consulta,Onda 8,TIP-02,código-front,R1,M,E072,E169; E170; E171; E173; E174; E175,,não,pendente,,,,
 E173,Tipar os dados do cartão de produto e tirar o `p as never` das 4 vitrines,Onda 8,TIP-03,código-front,R1,P,E154,E170; E171; E172; E174; E175; E176,,não,pendente,,,,
-E174,Validar com zod o retorno da função que envia o carrinho de orçamento,Onda 8,TIP-04,código-front,R1,P,,E170; E171; E172; E173; E175; E176,,não,pendente,,,,
+E174,Validar com zod o retorno da função que envia o carrinho de orçamento,Onda 8,TIP-04,código-front,R1,P,,E170; E171; E172; E173; E175; E176,,não,concluida,copilot,PR #224,mergeada (PR #224 c31f2d3) - deploy NAO VERIFICADO (Vercel pausado),2026-12-31
 E175,"Ajustar faixas de preço, conversa geral, data de alteração e FK de avisos, e aplicar em produção",Onda 8,DAD-12; DAD-13; DAD-14; OBS-DAD-01,banco,R3,M,E004; E036,E171; E172; E173; E174; E176; E177,,sim,pendente,,,,
 E176,Tornar seguro e completo o CSV de pedidos exportado pelo vendedor,Onda 8,VAL-08,código-front,R1,P,,E173; E174; E175; E177; E178; E179,,não,concluida,copilot,PR #202,aguarda aplicação da PR na main,2026-12-31
 E177,"Deixar uma única regra por campo em leads, com o mesmo e-mail da RPC, e aplicar em produção",Onda 8,VAL-09; VAL-11,banco,R3,P,E004; E034,E173; E175; E176; E178; E179; E180,,sim,pendente,,,,
