@@ -1,8 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createClient } from "@supabase/supabase-js";
 import { withRetry } from "@/lib/fetch-retry";
 import { getClientIp } from "@/lib/client-ip";
-import { serverSupabaseKey, serverSupabaseUrl } from "@/integrations/supabase/env.server";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -154,28 +152,15 @@ export const Route = createFileRoute("/api/public/hooks/csp-report")({
               { retries: 1, timeoutMs: 3_000, totalBudgetMs: 6_000, label: "csp-report.insert" },
             );
           } catch (adminError) {
-            // Sem service role, tenta o client publishable. O `anon` não tem
-            // GRANT de INSERT em `security_events` (de propósito), então o
-            // insert volta com erro em vez de lançar — por isso o `error` tem
-            // que ser checado, senão a telemetria some sem ninguém saber.
-            let gravou = false;
-            try {
-              const supabase = createClient(serverSupabaseUrl()!, serverSupabaseKey()!, {
-                auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
-              });
-              const { error } = await supabase.from("security_events").insert(rows);
-              gravou = !error;
-            } catch {
-              gravou = false;
-            }
-            if (!gravou) {
-              console.error("[csp-report] não gravou em security_events — relatório perdido", {
-                motivo: adminError instanceof Error ? adminError.message : String(adminError),
-                reports: reports.length,
-                directive: reports[0]?.directive ?? null,
-                document_uri: reports[0]?.document_uri ?? null,
-              });
-            }
+            // Telemetria incompleta nunca vira erro para o navegador, mas fica
+            // registrada: o insert só existe com privilégio de servidor (o
+            // `anon` não tem GRANT de INSERT em `security_events`).
+            console.error("[csp-report] não gravou em security_events — relatório perdido", {
+              motivo: adminError instanceof Error ? adminError.message : String(adminError),
+              reports: reports.length,
+              directive: reports[0]?.directive ?? null,
+              document_uri: reports[0]?.document_uri ?? null,
+            });
           }
 
           return new Response(null, { status: 204, headers: CORS });

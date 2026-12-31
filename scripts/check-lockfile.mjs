@@ -16,7 +16,7 @@
  *     porque `npm install` ainda vai regenerar o lock logo depois).
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -139,6 +139,16 @@ for (const grupo of GRUPOS) {
       );
     }
   }
+}
+
+// E086: o npm é o único gerenciador (CI, Vercel e docs/OPERACAO.md). Um
+// bun.lock na raiz volta a divergir em silêncio das versões que o CI testou.
+const BUN_LOCK = join(ROOT, "bun.lock");
+if (existsSync(BUN_LOCK)) {
+  console.error(
+    "erro: bun.lock existe na raiz. O projeto instala com npm (package-lock.json); remova o bun.lock e o bunfig.toml e use `npm install`.",
+  );
+  process.exit(1);
 }
 
 const apenasAviso = process.argv.includes("--aviso");
