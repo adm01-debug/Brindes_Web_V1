@@ -174,7 +174,7 @@ E172,Trocar os casts duplos sobre respostas do banco por tipos inferidos da cons
 E173,Tipar os dados do cartão de produto e tirar o `p as never` das 4 vitrines,Onda 8,TIP-03,código-front,R1,P,E154,E170; E171; E172; E174; E175; E176,,não,pendente,,,,
 E174,Validar com zod o retorno da função que envia o carrinho de orçamento,Onda 8,TIP-04,código-front,R1,P,,E170; E171; E172; E173; E175; E176,,não,pendente,,,,
 E175,"Ajustar faixas de preço, conversa geral, data de alteração e FK de avisos, e aplicar em produção",Onda 8,DAD-12; DAD-13; DAD-14; OBS-DAD-01,banco,R3,M,E004; E036,E171; E172; E173; E174; E176; E177,,sim,pendente,,,,
-E176,Tornar seguro e completo o CSV de pedidos exportado pelo vendedor,Onda 8,VAL-08,código-front,R1,P,,E173; E174; E175; E177; E178; E179,,não,pendente,,,,
+E176,Tornar seguro e completo o CSV de pedidos exportado pelo vendedor,Onda 8,VAL-08,código-front,R1,P,,E173; E174; E175; E177; E178; E179,,não,concluida,copilot,PR #202,aguarda aplicação da PR na main,2026-12-31
 E177,"Deixar uma única regra por campo em leads, com o mesmo e-mail da RPC, e aplicar em produção",Onda 8,VAL-09; VAL-11,banco,R3,P,E004; E034,E173; E175; E176; E178; E179; E180,,sim,pendente,,,,
 E178,Preparar migration de privilégio mínimo: revogar o padrão e conceder só o que cada papel usa,Onda 8,AUTZ-06; AUTZ-08; AUTZ-09,banco,R3,G,E107; E020,E173; E174; E176; E177; E181; E182,,sim,pendente,,,,
 E179,Aplicar em produção o privilégio mínimo e comparar o catálogo com o esperado versionado,Onda 8,AUTZ-06; AUTZ-08; AUTZ-09,banco,R3,M,E178; E006,E175; E176; E177; E181; E182; E183,,sim,pendente,,,,

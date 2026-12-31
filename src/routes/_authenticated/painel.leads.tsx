@@ -32,6 +32,7 @@ import { Link } from "@tanstack/react-router";
 import { LeadNotes } from "@/components/lead-notes";
 import { useAuth } from "@/hooks/use-auth";
 import { useMyCompanyId } from "@/hooks/use-my-company";
+import { buildLeadsCsv } from "@/lib/leads-csv";
 
 export const Route = createFileRoute("/_authenticated/painel/leads")({
   component: LeadsPage,
@@ -223,26 +224,22 @@ function LeadsPage() {
       toast.error("Nada para exportar");
       return;
     }
-    const header = ["Data", "Nome", "Email", "Telefone", "Qtd", "Produto", "Status", "Mensagem"];
-    const escape = (v: unknown) => {
-      const s = v == null ? "" : String(v);
-      return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    };
-    const rows = filtered.map((l) =>
-      [
-        new Date(l.created_at).toISOString(),
-        l.name,
-        l.email,
-        l.phone ?? "",
-        l.quantity ?? "",
-        l.product?.name ?? "",
-        statusMeta(l.status).label,
-        l.message.replace(/\s+/g, " ").trim(),
-      ]
-        .map(escape)
-        .join(","),
+    const csv = buildLeadsCsv(
+      filtered.map((l) => ({
+        created_at: l.created_at,
+        name: l.name,
+        email: l.email,
+        phone: l.phone,
+        quantity: l.quantity,
+        kind: l.kind,
+        product: l.product,
+        statusLabel: statusMeta(l.status).label,
+        department: l.department,
+        shipping_address: l.shipping_address,
+        shipping_city: l.shipping_city,
+        message: l.message,
+      })),
     );
-    const csv = "\ufeff" + [header.join(","), ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
