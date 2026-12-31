@@ -205,9 +205,11 @@ Conclusão prática: **falha nessas 8 suítes sem dev server não é bug.** Leia
 `ci.yml` antes de "consertar" teste quebrado.
 
 Medido na `main` de 28/12/2026 (`a186a6e`): com o dev server no ar, a suíte
-inteira dá **49 arquivos, 697 testes passando, 2 pulados, 0 falhas**. Sem
-servidor, as mesmas 8 suítes falham e as outras 42 passam. Portanto, se algo
-estiver vermelho com o servidor no ar, é bug de verdade.
+inteira d? **697 testes passando, 2 pulados, 0 falhas**. Sem
+servidor, as mesmas 8 su?tes falham e o resto passa. A contagem de arquivos e de
+testes muda a cada PR: a fonte ? `npx vitest run` (e `npm run docs:numeros` para
+os n?meros dos documentos), nunca esta linha. Portanto, se algo estiver vermelho
+com o servidor no ar, ? bug de verdade.
 
 **Teste 7 — remoção declarada.** Arquivo apagado de propósito (cache de ferramenta,
 artefato gerado) continua existindo nas refs de resgate para sempre. Em vez de
@@ -249,7 +251,7 @@ número escrito na PR. Se o registro diz `sim` e o dado continua lá, é o caso
 acima: abre PR nova com o `DELETE` que faltou — **não** apague linha de
 `supabase_migrations` para forçar o push.
 
-Arquivos: 169/169 batendo em 27/12/2026, mas nenhuma diferença *estrutural* foi
+Arquivos: 169/169 batendo em 27/12/2026 (hoje a contagem sai de `npm run docs:numeros`, que l? `supabase/migrations/*.sql`), mas nenhuma diferença *estrutural* foi
 medida — só de registro. Migration de DDL também pode ter sido aplicada fora,
 então `pg_get_functiondef` / `information_schema` é a fonte da verdade, não a
 tabela de histórico.

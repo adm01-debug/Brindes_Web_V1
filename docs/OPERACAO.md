@@ -103,6 +103,12 @@ Cuidados:
 - O CLI exige login ativo (`vercel whoami`). Sem sessão, o caminho volta a ser o
   painel da Vercel ou esperar a janela de 24 h.
 
+## P?gina de incidente e runbook
+
+Se o site caiu ou uma chave precisa ser trocada, comece por [`INCIDENTE.md`](./INCIDENTE.md)
+(quem recebe, 10 primeiros minutos, quando pedir ajuda) e siga o cen?rio em
+[`RUNBOOK.md`](./RUNBOOK.md) (site fora do ar, trocar chave, desligar rotina agendada).
+
 ## O incidente do backend — 02/12/2026
 
 **Sintoma.** Produção em HTTP 500. O HTML de erro trazia `error code: 1016`

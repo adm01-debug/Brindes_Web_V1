@@ -7,6 +7,20 @@ região `us-east-2`). O schema inteiro é reproduzível a partir de
 o objeto no banco (ver `AGENTS.md`, "Migration marcada como aplicada n?o prova
 que o SQL rodou").
 
+## Tamanho do sistema
+
+<!-- docs-numeros:inicio -->
+<!-- gerado por `npm run docs:numeros`; nao editar a mao -->
+
+| Item | Quantidade |
+| --- | --- |
+| Migrations (`supabase/migrations/*.sql`) | 180 |
+| Arquivos de teste (`src/**/*.test.ts(x)`) | 64 |
+| Modulos de logica (`src/lib/*.ts(x)`, sem testes) | 53 |
+| Hooks (`src/hooks/use-*.ts(x)`) | 11 |
+
+<!-- docs-numeros:fim -->
+
 ## Tabelas (32)
 
 **Catálogo e empresas**
