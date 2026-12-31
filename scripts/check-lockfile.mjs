@@ -14,9 +14,12 @@
  *   node scripts/check-lockfile.mjs           -> falha (codigo 1) se divergir.
  *   node scripts/check-lockfile.mjs --aviso   -> so avisa (usado no `preinstall`,
  *     porque `npm install` ainda vai regenerar o lock logo depois).
+ *   node scripts/check-lockfile.mjs --estrito -> tambem falha se existir bun.lock
+ *     (E086). Fora do fluxo padrao ate a decisao D16: instalacao por outro
+ *     gerenciador pode deixar o arquivo la sem o codigo ter mudado.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -141,11 +144,27 @@ for (const grupo of GRUPOS) {
   }
 }
 
+// E086: o projeto instala com npm (CI, Vercel e docs/OPERACAO.md). Um
+// `bun.lock` na raiz volta a divergir em silencio das versoes testadas. A
+// guarda so vale com `--estrito`; no `preinstall` (--aviso) e no CI de hoje
+// ela fica muda, porque dependencia instalada por outro gerenciador pode
+// deixar o arquivo la sem que o codigo tenha mudado.
+const BUN_LOCK = join(ROOT, "bun.lock");
+const guardaBun = process.argv.includes("--estrito") && existsSync(BUN_LOCK);
+if (guardaBun) {
+  console.error(
+    "erro: bun.lock existe na raiz. O projeto instala com npm (package-lock.json); remova o bun.lock e o bunfig.toml e use `npm install`.",
+  );
+}
+
 const apenasAviso = process.argv.includes("--aviso");
 
-if (problemas.length > 0) {
+if (problemas.length > 0 || guardaBun) {
   for (const problema of problemas) console.error(`${apenasAviso ? "aviso" : "erro"}: ${problema}`);
-  const detalhe = `${problemas.length} divergencia(s) entre ${ROOT_PKG} e ${LOCK}. Rode \`npm install\` e commite o lock; \`npm ci\` falha sem isso.`;
+  const detalhe =
+    problemas.length > 0
+      ? `${problemas.length} divergencia(s) entre ${ROOT_PKG} e ${LOCK}. Rode \`npm install\` e commite o lock; \`npm ci\` falha sem isso.`
+      : "conferencia em modo --estrito nao passou (veja o erro acima).";
   if (apenasAviso) {
     console.error(`\n${detalhe}`);
     process.exit(0);

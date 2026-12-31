@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 import { slugify, formatBRL, deleteFile, mediaUrl, uploadFile } from "@/lib/portal";
 import { pgErrorMessage } from "@/lib/pg-errors";
+import { chavesImpactadasPorKit } from "@/lib/kit-admin-cache";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -126,13 +127,17 @@ function AdminKitsPage() {
   const [confirmarExclusao, setConfirmarExclusao] = useState<Kit | null>(null);
   const [enviandoCapa, setEnviandoCapa] = useState(false);
   const [busca, setBusca] = useState("");
+  const [buscaEsperada, setBuscaEsperada] = useState("");
+  useEffect(() => {
+    const id = setTimeout(() => setBuscaEsperada(busca.trim()), 250);
+    return () => clearTimeout(id);
+  }, [busca]);
 
   /** Invalida também os caches públicos, senão a vitrine fica desatualizada. */
   const invalidarTudo = (kitSlug?: string) => {
-    qc.invalidateQueries({ queryKey: ["admin-kits"] });
-    qc.invalidateQueries({ queryKey: ["kits-active"] });
-    if (kitSlug) qc.invalidateQueries({ queryKey: ["kit", kitSlug] });
-    qc.invalidateQueries({ queryKey: ["kit-detail"] });
+    for (const queryKey of chavesImpactadasPorKit(kitSlug)) {
+      qc.invalidateQueries({ queryKey });
+    }
   };
 
   const {
@@ -181,13 +186,13 @@ function AdminKitsPage() {
     isError: opcoesErro,
     error: opcoesError,
   } = useQuery({
-    queryKey: ["admin-kit-product-search", busca],
-    enabled: !!kitAberto?.id && busca.trim().length >= 2,
+    queryKey: ["admin-kit-product-search", buscaEsperada],
+    enabled: !!kitAberto?.id && buscaEsperada.length >= 2,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
         .select("id, name, price, price_on_request, company:companies!inner(name, status)")
-        .ilike("name", `%${busca.trim()}%`)
+        .ilike("name", `%${buscaEsperada}%`)
         .eq("is_active", true)
         .eq("moderation_status", "approved")
         .is("deleted_at", null)
