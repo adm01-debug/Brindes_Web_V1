@@ -9,7 +9,6 @@ import {
   Rocket,
   ShieldCheck,
   Users,
-  BarChart3,
   MessageSquare,
   Search,
   Star,
@@ -84,14 +83,9 @@ const BENEFITS = [
     desc: "Produtos e avaliações passam por curadoria — sem spam nem concorrência desleal.",
   },
   {
-    icon: BarChart3,
-    title: "Dashboard com métricas",
-    desc: "Acompanhe visualizações, taxa de conversão de leads e desempenho por produto.",
-  },
-  {
     icon: Star,
     title: "Avaliações reais",
-    desc: "Construa reputação com reviews de clientes verificados que compraram de você.",
+    desc: "Construa reputação com avaliações de quem conhece o seu trabalho no portal.",
   },
 ];
 
@@ -125,7 +119,7 @@ const FAQS = [
   },
   {
     q: "Como recebo os pedidos?",
-    a: "Todos os orçamentos chegam no seu painel de vendedor com notificação in-app e por e-mail. Você conversa direto com o comprador via chat interno.",
+    a: "Todos os orçamentos chegam no seu painel de vendedor com aviso no portal. Você conversa direto com o comprador via chat interno.",
   },
   {
     q: "Quanto tempo leva a aprovação?",
@@ -133,7 +127,7 @@ const FAQS = [
   },
   {
     q: "Posso cancelar quando quiser?",
-    a: "Sim. Planos Pro e Premium são mensais sem fidelidade — cancele pelo próprio painel a qualquer momento.",
+    a: "Sim. Planos Pro e Premium são mensais, sem fidelidade e sem multa. Para encerrar, fale com o nosso time comercial pelo contato.",
   },
   {
     q: "Vocês cobram comissão sobre vendas?",
@@ -141,7 +135,7 @@ const FAQS = [
   },
   {
     q: "Como funciona o destaque Premium?",
-    a: "Empresas Premium aparecem no topo das buscas, categorias e comparativos, com selo verificado e prioridade em novos leads.",
+    a: "Empresas dos planos Pro e Premium aparecem antes das demais nas listagens de empresas, com o selo do plano ao lado do nome.",
   },
 ];
 
@@ -190,10 +184,10 @@ function SellPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { icon: Building2, k: "Empresas ativas", v: "+500" },
-                  { icon: Package, k: "Produtos catalogados", v: "+10.000" },
-                  { icon: MessageSquare, k: "Orçamentos/mês", v: "+3.000" },
-                  { icon: Trophy, k: "Categorias", v: "40+" },
+                  { icon: Building2, k: "Empresas no portal", v: "Vitrine" },
+                  { icon: Package, k: "Produtos com ficha técnica", v: "Catálogo" },
+                  { icon: MessageSquare, k: "Orçamentos no painel", v: "Chat" },
+                  { icon: Trophy, k: "Categorias por evento", v: "Facetas" },
                 ].map((s) => (
                   <Card key={s.k}>
                     <CardContent className="p-5">
@@ -266,8 +260,8 @@ function SellPage() {
                   Destaque-se com os planos Pro e Premium
                 </h2>
                 <p className="mt-3 max-w-2xl text-muted-foreground">
-                  Ganhe prioridade nas buscas, apareça no topo dos comparativos e receba mais leads
-                  qualificados todos os meses.
+                  Empresas Pro e Premium aparecem antes das demais nas listagens de empresas e
+                  exibem o selo do plano ao lado do nome.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">

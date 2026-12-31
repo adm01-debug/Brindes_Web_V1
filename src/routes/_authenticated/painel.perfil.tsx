@@ -10,8 +10,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSignedUrlCached, uploadFile } from "@/lib/portal";
 import { pgErrorMessage } from "@/lib/pg-errors";
+
+import {
+  dicaDeSenha,
+  evaluatePasswordStrength,
+  newPasswordSchema,
+  passwordSchema,
+  translateAuthError,
+} from "@/lib/auth-form";
 import { companySchema } from "@/lib/schemas";
-import { Building2, Loader2, Upload, ImageIcon } from "lucide-react";
+import { Building2, Loader2, Upload, ImageIcon, KeyRound } from "lucide-react";
 import { useMyCompany } from "@/hooks/use-my-company";
 
 export const Route = createFileRoute("/_authenticated/painel/perfil")({
@@ -260,6 +268,7 @@ function PerfilPage() {
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Salvar alterações
           </Button>
+          <TrocarSenhaCard />
         </div>
       </form>
     </div>
@@ -327,5 +336,175 @@ function ImageUploader({
         </label>
       </div>
     </div>
+  );
+}
+
+/**
+ * Troca de senha com a senha atual (E048).
+ *
+ * Fica dentro de /painel/perfil porque é onde o usuário logado já procura os
+ * dados da conta. Antes, a única forma de trocar a senha era /redefinir-senha,
+ * que aceitava qualquer sessão aberta — quem achasse o computador logado
+ * tomava a conta sem saber a senha.
+ */
+function TrocarSenhaCard() {
+  const [atual, setAtual] = useState("");
+  const [nova, setNova] = useState("");
+  const [confirmacao, setConfirmacao] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const strength = evaluatePasswordStrength(nova);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const email = (await supabase.auth.getUser()).data.user?.email;
+    if (!email) {
+      const mensagem = "Sessão expirada. Entre de novo para trocar a senha.";
+      setErro(mensagem);
+      return toast.error(mensagem);
+    }
+    const senha = passwordSchema.safeParse(atual);
+    if (!senha.success) {
+      const mensagem = senha.error.issues[0].message;
+      setErro(mensagem);
+      return toast.error(mensagem);
+    }
+    const novaValidada = newPasswordSchema.safeParse(nova);
+    if (!novaValidada.success) {
+      const mensagem = novaValidada.error.issues[0].message;
+      setErro(mensagem);
+      return toast.error(mensagem);
+    }
+    if (nova !== confirmacao) {
+      const mensagem = "As duas senhas novas não conferem.";
+      setErro(mensagem);
+      return toast.error(mensagem);
+    }
+    if (nova === atual) {
+      const mensagem = "A nova senha precisa ser diferente da anterior.";
+      setErro(mensagem);
+      return toast.error(mensagem);
+    }
+
+    setLoading(true);
+    // Reautentica com a senha atual: sem isso, `updateUser` trocaria a senha de
+    // qualquer sessão aberta. A senha errada volta "invalid login", traduzido
+    // para "senha atual incorreta" abaixo.
+    const reauth = await supabase.auth.signInWithPassword({ email, password: senha.data });
+    if (reauth.error) {
+      setLoading(false);
+      const mensagem = reauth.error.message.toLowerCase().includes("invalid")
+        ? "Senha atual incorreta."
+        : translateAuthError(reauth.error.message);
+      setErro(mensagem);
+      return toast.error(mensagem);
+    }
+    const { error } = await supabase.auth.updateUser({ password: novaValidada.data });
+    setLoading(false);
+    if (error) {
+      const mensagem = translateAuthError(error.message);
+      setErro(mensagem);
+      return toast.error(mensagem);
+    }
+    setAtual("");
+    setNova("");
+    setConfirmacao("");
+    setErro(null);
+    toast.success("Senha trocada. Use a nova senha no próximo acesso.");
+  };
+
+  return (
+    <Card id="seguranca" className="scroll-mt-20">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <KeyRound className="h-4 w-4" /> Trocar senha
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+          <div className="space-y-1.5">
+            <Label htmlFor="senha-atual">Senha atual</Label>
+            <Input
+              id="senha-atual"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={atual}
+              onChange={(e) => {
+                setAtual(e.target.value);
+                if (erro) setErro(null);
+              }}
+              aria-invalid={!!erro}
+              aria-describedby={erro ? "trocar-senha-erro" : undefined}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="senha-nova">Nova senha</Label>
+            <Input
+              id="senha-nova"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={nova}
+              onChange={(e) => {
+                setNova(e.target.value);
+                if (erro) setErro(null);
+              }}
+              aria-invalid={!!erro}
+              aria-describedby={erro ? "trocar-senha-erro" : undefined}
+            />
+            {nova.length > 0 ? (
+              <div className="space-y-1 pt-1" aria-live="polite">
+                <div className="flex gap-1" aria-hidden="true">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className={`h-1 flex-1 rounded-full transition-colors ${
+                        i < strength.score ? strength.colorClass : "bg-muted"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground">{strength.label}</span>
+                  {strength.score < 3 && ` — ${dicaDeSenha(nova)}`}
+                </p>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Mínimo de 8 caracteres, com letras, números e símbolos.
+              </p>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="senha-confirma">Repita a nova senha</Label>
+            <Input
+              id="senha-confirma"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={confirmacao}
+              onChange={(e) => {
+                setConfirmacao(e.target.value);
+                if (erro) setErro(null);
+              }}
+              aria-invalid={!!erro}
+              aria-describedby={erro ? "trocar-senha-erro" : undefined}
+            />
+          </div>
+          {erro && (
+            <p id="trocar-senha-erro" role="alert" className="text-sm text-destructive">
+              {erro}
+            </p>
+          )}
+          <Button type="submit" variant="outline" disabled={loading}>
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Trocar senha
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
