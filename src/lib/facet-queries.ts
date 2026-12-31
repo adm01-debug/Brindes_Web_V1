@@ -134,7 +134,10 @@ export const facetProductsQO = (termId: string, page = 1) =>
         .is("product.deleted_at", null)
         .eq("product.moderation_status", "approved")
         .eq("product.company.status", "approved")
+        // Ordem total: só pelo nome, produtos homônimos podiam trocar de
+        // página entre uma consulta e outra (repetido numa, sumindo na outra).
         .order("name", { referencedTable: "product", ascending: true })
+        .order("product_id", { referencedTable: "product_facets", ascending: true })
         .range(from, to);
       // PGRST103: página além do fim da lista. Não é falha — devolvemos uma
       // página vazia para que a UI mostre o estado "sem produtos nesta página".

@@ -117,7 +117,7 @@ E115,Conferir types.ts contra o banco local em um passo do CI,Onda 5,TIP-01,ci,R
 E116,"Verificar a onda 5 em produção: base: esteira, testes com papel real, ambiente de teste e volta de versão",Onda 5,IDs tratados na onda 5 (47; ver matriz),verificação,R0,P,E090; E109; E110; E113; E082; E087; E097; E100; E101; E102; E103; E104; E105; E106; E114; E107; E108; E111; E112; E083; E084; E085; E086; E088; E089; E091; E092; E093; E094; E095; E096; E098; E099; E115,,,não,pendente,,,,
 E117,"Gerar um pedido por empresa no carrinho, com itens em tabela própria, e aplicar em produção",Onda 6,NEG-08,banco,R3,M,E009,E119; E122; E123; E124; E126; E127,,sim,pendente,,,,
 E118,Mostrar no painel do vendedor os itens de cada pedido do carrinho,Onda 6,NEG-08,código-front,R1,M,E117,E119; E120; E121; E122; E123; E124,,não,pendente,,,,
-E119,Mostrar o pedido mínimo no carrinho e em /orcamento e avisar quando a quantidade for menor,Onda 6,NEG-15,código-front,R1,M,,E117; E118; E120; E121; E122; E123,,não,pendente,,,,
+E119,Mostrar o pedido mínimo no carrinho e em /orcamento e avisar quando a quantidade for menor,Onda 6,NEG-15,código-front,R1,M,,E117; E118; E120; E121; E122; E123,,não,concluida,copilot,PR #216,aguarda merge da PR #216,2026-12-31
 E120,Preparar migration: edição de produto ou empresa aprovados volta para análise sem sair do ar,Onda 6,NEG-07,banco,R3,G,,E118; E119; E124; E126; E127; E128,,sim,pendente,,,,
 E121,Aplicar em produção a reanálise após edição e provar pelos objetos,Onda 6,NEG-07,banco,R3,P,E120,E118; E119; E124; E126; E127; E128,,sim,pendente,,,,
 E122,"Avisar o vendedor, no formulário de produto e no perfil, que a alteração está em análise",Onda 6,NEG-07,código-front,R1,M,E121,E118; E119; E123; E124; E125; E126,,não,pendente,,,,
@@ -128,13 +128,13 @@ E126,Parar de apagar fotos quando o vendedor exclui um produto e aplicar em prod
 E127,Mostrar no painel os produtos excluídos com botão de restaurar,Onda 6,DAD-05,código-front,R1,M,E126,E123; E125; E128; E129; E130; E131,,não,pendente,,,,
 E128,"Tirar a exclusão de empresa da API, registrar plano e exclusão no log e aplicar em produção",Onda 6,DAD-11; OBS-DAD-02,banco,R3,P,,E125; E126; E127; E129; E130; E131,,sim,pendente,,,,
 E129,"Criar a chave de reenvio de produto e orçamento, com erro que cita o item, e aplicar em produção",Onda 6,DAD-07; VAL-06,banco,R3,M,E117,E126; E127; E128; E131; E132; E133,,sim,pendente,,,,
-E130,Enviar a chave de reenvio no orçamento e no produto novo,Onda 6,DAD-07,código-front,R1,P,E129; E073,E126; E127; E128; E131; E132; E133,,não,pendente,,,,
-E131,Avisar o comprador quando o item do orçamento não sincroniza com a conta,Onda 6,QUAL-06,código-front,R1,P,,E127; E128; E129; E130; E132; E134,,não,pendente,,,,
-E132,Trocar useFavorites por um estado único de favoritos em cache compartilhado,Onda 6,PERF-01,código-front,R1,M,,E128; E129; E130; E131; E134; E135,,não,pendente,,,,
-E133,"Trocar useQuoteCart por um estado único do carrinho, com uma leitura por página",Onda 6,PERF-01,código-front,R1,M,E132; E131,E127; E128; E129; E130; E134; E135,,não,pendente,,,,
-E134,"Fazer a busca por semelhança reidratar pelos ids encontrados, não pela página 1",Onda 6,PERF-02,código-front,R1,P,,E130; E131; E132; E133; E135; E136,,não,pendente,,,,
-E135,Ordenar de verdade as vitrines de faceta para a página 2 não repetir nem pular produto,Onda 6,PERF-04,código-front,R1,P,E093,E130; E131; E132; E133; E134; E136,,não,pendente,,,,
-E136,Sincronizar quantidade e observação do carrinho 600 ms após a última tecla,Onda 6,PERF-05,código-front,R1,P,E133,E127; E128; E129; E130; E134; E135,,não,pendente,,,,
+E130,Enviar a chave de reenvio no orçamento e no produto novo,Onda 6,DAD-07,código-front,R1,P,E129; E073,E126; E127; E128; E131; E132; E133,,não,bloqueada,,,,
+E131,Avisar o comprador quando o item do orçamento não sincroniza com a conta,Onda 6,QUAL-06,código-front,R1,P,,E127; E128; E129; E130; E132; E134,,não,concluida,copilot,PR #216,aguarda merge da PR #216,2026-12-31
+E132,Trocar useFavorites por um estado único de favoritos em cache compartilhado,Onda 6,PERF-01,código-front,R1,M,,E128; E129; E130; E131; E134; E135,,não,concluida,copilot,PR #216,aguarda merge da PR #216,2026-12-31
+E133,"Trocar useQuoteCart por um estado único do carrinho, com uma leitura por página",Onda 6,PERF-01,código-front,R1,M,E132; E131,E127; E128; E129; E130; E134; E135,,não,concluida,copilot,PR #216,aguarda merge da PR #216
+E134,"Fazer a busca por semelhança reidratar pelos ids encontrados, não pela página 1",Onda 6,PERF-02,código-front,R1,P,,E130; E131; E132; E133; E135; E136,,não,concluida,copilot,PR #216,aguarda merge da PR #216,2026-12-31
+E135,Ordenar de verdade as vitrines de faceta para a página 2 não repetir nem pular produto,Onda 6,PERF-04,código-front,R1,P,E093,E130; E131; E132; E133; E134; E136,,não,concluida,copilot,PR #216,aguarda merge da PR #216,2026-12-31
+E136,Sincronizar quantidade e observação do carrinho 600 ms após a última tecla,Onda 6,PERF-05,código-front,R1,P,E133,nao,concluida,copilot,PR #216,aguarda merge da PR #216,2026-12-31
 E137,Verificar a onda 6 em produção: funcionalidades parciais de maior impacto,Onda 6,IDs tratados na onda 6 (15; ver matriz),verificação,R0,P,E117; E125; E126; E128; E129; E118; E119; E120; E121; E122; E123; E124; E127; E130; E131; E132; E133; E134; E135; E136,,,não,pendente,,,,
 E138,Fazer o banco cumprir os prazos de retenção decididos e religar as rotinas em produção,Onda 7,NEG-14,banco,R3,M,E003; E101,E142; E143; E144; E145; E146; E147,D06,sim,pendente,,,,
 E139,"Criar a fila de e-mails de pedido, pergunta, mensagem e moderação e aplicar em produção",Onda 7,NEG-05; NEG-10,banco,R3,M,,E142; E143; E144; E146; E147; E149,D07,sim,pendente,,,,

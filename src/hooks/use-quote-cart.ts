@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "./use-auth";
 import { useServerFn } from "@tanstack/react-start";
 import type { RemoteQuoteCartItem } from "@/lib/quote-cart.functions";
 import {
@@ -10,69 +10,48 @@ import {
   clearQuoteCart as clearQuoteCartFn,
 } from "@/lib/quote-cart.functions";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
+import { agendarPorItem, dispararPendentes, type FilaAgendada } from "@/lib/quote-cart-debounce";
+import {
+  MAX_ITEMS,
+  EVENT,
+  avisarCarrinhoSoLocal,
+  limparAvisoCarrinho,
+  cartQueryOptions,
+  quoteCartKey,
+  readLocal,
+  useCartUser,
+  useLocalCartItems,
+  writeLocal,
+  type QuoteCartItem,
+} from "./quote-cart-cache";
 
-const STORAGE_KEY = "brindeshub:quote-cart:v1";
-const EVENT = "brindeshub:quote-cart-change";
-const MAX_ITEMS = 50;
-
-export type QuoteCartItem = {
-  product_id: string;
-  product_name: string;
-  company_id: string;
-  company_name: string | null;
-  image_url: string | null;
-  quantity: number | null;
-  /** Automático: referência de preço de tabela (ver add-to-quote-cart-button). */
-  notes: string | null;
-  /** Texto livre do comprador para este item. */
-  customer_notes: string | null;
-  added_at: number;
-};
-
-function readLocal(): QuoteCartItem[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return (
-      parsed
-        .filter(
-          (x) =>
-            !!x &&
-            typeof x.product_id === "string" &&
-            typeof x.product_name === "string" &&
-            typeof x.company_id === "string",
-        )
-        // Carrinho já salvo no navegador (de antes deste campo existir) não tem
-        // `customer_notes`: normaliza na leitura, senão o campo chega
-        // `undefined` e vaza como tal para o JSON enviado ao servidor.
-        .map((x): QuoteCartItem => ({
-          ...(x as QuoteCartItem),
-          customer_notes: (x as QuoteCartItem).customer_notes ?? null,
-        }))
-        .slice(0, MAX_ITEMS)
-    );
-  } catch {
-    return [];
-  }
-}
-
-function writeLocal(items: QuoteCartItem[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    window.dispatchEvent(new CustomEvent(EVENT));
-  } catch {
-    /* quota / modo privado — silencioso */
-  }
-}
-
+export {
+  avisarCarrinhoSoLocal,
+  limparAvisoCarrinho,
+  QUOTE_CART_STORAGE_KEY,
+  type QuoteCartItem,
+} from "./quote-cart-cache";
 export function useQuoteCart() {
-  const [items, setItems] = useState<QuoteCartItem[]>([]);
-  const [hydrated, setHydrated] = useState(false);
-  const { user } = useAuth();
+  const user = useCartUser();
+  const queryClient = useQueryClient();
+  const chave = quoteCartKey(user?.id);
+  const local = useQuery({
+    queryKey: quoteCartKey(null),
+    queryFn: () => readLocal(),
+    enabled: !user,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+  const remoto = useQuery({ ...cartQueryOptions(user?.id ?? null, chave), enabled: !!user });
+  const items = useLocalCartItems();
+  const hydrated = user ? remoto.isSuccess : local.isSuccess;
+  const atualizar = useCallback(
+    (next: QuoteCartItem[]) => {
+      writeLocal(next);
+      queryClient.setQueryData(chave, next);
+    },
+    [queryClient, chave],
+  );
 
   const getQuoteCart = useServerFn(getQuoteCartFn);
   const syncQuoteCart = useServerFn(syncQuoteCartFn);
@@ -108,6 +87,7 @@ export function useQuoteCart() {
                 customer_notes: i.customer_notes,
               })),
             });
+            limparAvisoCarrinho();
           }
 
           // 2) Baixa o que só existe no servidor. As server functions devolvem
@@ -179,16 +159,17 @@ export function useQuoteCart() {
           writeLocal(localItems);
         } catch (err) {
           reportLovableError(err, { context: "quote_cart_sync_init" });
+          avisarCarrinhoSoLocal();
         }
       }
 
-      setItems(localItems);
-      setHydrated(true);
+      return localItems;
     };
 
-    init();
-
-    const sync = () => setItems(readLocal());
+    const sync = () => {
+      queryClient.setQueryData(chave, readLocal());
+    };
+    init().then(sync);
     window.addEventListener(EVENT, sync);
     window.addEventListener("storage", sync);
     return () => {
@@ -197,12 +178,33 @@ export function useQuoteCart() {
     };
     // `useServerFn` devolve um callback memoizado com deps estáveis (router +
     // import de módulo), então incluí-lo aqui não re-executa o efeito.
-  }, [user, getQuoteCart, syncQuoteCart]);
+  }, [user, getQuoteCart, syncQuoteCart, queryClient, chave]);
 
   const has = useCallback(
     (productId: string) => items.some((i) => i.product_id === productId),
     [items],
   );
+
+  const agendadas = useRef<FilaAgendada>(new Map());
+
+  const agendar = useCallback((chave: string, executar: () => Promise<void>) => {
+    agendarPorItem(agendadas.current, chave, executar);
+  }, []);
+
+  /** Dispara agora o que estiver esperando (blur do campo ou fechamento da gaveta). */
+  const sincronizarPendentes = useCallback((chave?: string) => {
+    dispararPendentes(agendadas.current, chave);
+  }, []);
+
+  // Sair da pagina nao pode perder a ultima edicao.
+  useEffect(() => {
+    const despachar = () => sincronizarPendentes();
+    window.addEventListener("beforeunload", despachar);
+    return () => {
+      window.removeEventListener("beforeunload", despachar);
+      despachar();
+    };
+  }, [sincronizarPendentes]);
 
   const add = useCallback(
     async (
@@ -216,8 +218,7 @@ export function useQuoteCart() {
         ...current,
         { ...item, customer_notes: item.customer_notes ?? null, added_at: Date.now() },
       ];
-      writeLocal(next);
-      setItems(next);
+      atualizar(next);
 
       if (user) {
         try {
@@ -231,59 +232,70 @@ export function useQuoteCart() {
               },
             ],
           });
+          limparAvisoCarrinho();
         } catch (err) {
           reportLovableError(err, { context: "quote_cart_add_sync" });
+          avisarCarrinhoSoLocal();
         }
       }
       return next;
     },
-    [user, syncQuoteCart],
+    [user, syncQuoteCart, atualizar],
   );
 
   const remove = useCallback(
     async (productId: string) => {
       const next = readLocal().filter((i) => i.product_id !== productId);
-      writeLocal(next);
-      setItems(next);
+      atualizar(next);
 
       if (user) {
         try {
           await removeFromQuoteCart({ data: { product_id: productId } });
+          limparAvisoCarrinho();
         } catch (err) {
           reportLovableError(err, { context: "quote_cart_remove_sync" });
+          avisarCarrinhoSoLocal();
         }
       }
       return next;
     },
-    [user, removeFromQuoteCart],
+    [user, removeFromQuoteCart, atualizar],
   );
 
+  /**
+   * E136 (PERF-05): gravar a cada tecla gerava um POST por caractere e as
+   * respostas podiam chegar fora de ordem. Grava local na hora e sincroniza
+   * 600 ms depois da ultima tecla, por item.
+   */
   const updateQuantity = useCallback(
     async (productId: string, quantity: number | null) => {
       const next = readLocal().map((i) => (i.product_id === productId ? { ...i, quantity } : i));
-      writeLocal(next);
-      setItems(next);
+      atualizar(next);
 
       if (user) {
-        try {
-          const atualizado = next.find((i) => i.product_id === productId);
-          await syncQuoteCart({
-            data: [
-              {
-                product_id: productId,
-                quantity,
-                notes: atualizado?.notes || null,
-                customer_notes: atualizado?.customer_notes || null,
-              },
-            ],
-          });
-        } catch (err) {
-          reportLovableError(err, { context: "quote_cart_qty_sync" });
-        }
+        const atualizado = next.find((i) => i.product_id === productId);
+        agendar(`qty:${productId}`, async () => {
+          try {
+            await syncQuoteCart({
+              data: [
+                {
+                  product_id: productId,
+                  quantity,
+                  notes: atualizado?.notes || null,
+                  customer_notes: atualizado?.customer_notes || null,
+                },
+              ],
+            });
+            limparAvisoCarrinho();
+          } catch (err) {
+            reportLovableError(err, { context: "quote_cart_qty_sync" });
+            avisarCarrinhoSoLocal();
+          }
+        });
       }
       return next;
     },
-    [user, syncQuoteCart],
+    [user, syncQuoteCart, atualizar, agendar],
   );
 
   /**
@@ -306,43 +318,47 @@ export function useQuoteCart() {
       const next = readLocal().map((i) =>
         i.product_id === productId ? { ...i, customer_notes: texto } : i,
       );
-      writeLocal(next);
-      setItems(next);
+      atualizar(next);
 
       if (user) {
-        try {
-          const atualizado = next.find((i) => i.product_id === productId);
-          await syncQuoteCart({
-            data: [
-              {
-                product_id: productId,
-                quantity: atualizado?.quantity || null,
-                notes: atualizado?.notes || null,
-                customer_notes: clean,
-              },
-            ],
-          });
-        } catch (err) {
-          reportLovableError(err, { context: "quote_cart_notes_sync" });
-        }
+        const atualizado = next.find((i) => i.product_id === productId);
+        agendar(`notes:${productId}`, async () => {
+          try {
+            await syncQuoteCart({
+              data: [
+                {
+                  product_id: productId,
+                  quantity: atualizado?.quantity || null,
+                  notes: atualizado?.notes || null,
+                  customer_notes: clean,
+                },
+              ],
+            });
+            limparAvisoCarrinho();
+          } catch (err) {
+            reportLovableError(err, { context: "quote_cart_notes_sync" });
+            avisarCarrinhoSoLocal();
+          }
+        });
       }
       return next;
     },
-    [user, syncQuoteCart],
+    [user, syncQuoteCart, atualizar, agendar],
   );
 
   const clear = useCallback(async () => {
-    writeLocal([]);
-    setItems([]);
+    atualizar([]);
 
     if (user) {
       try {
         await clearQuoteCart();
+        limparAvisoCarrinho();
       } catch (err) {
         reportLovableError(err, { context: "quote_cart_clear_sync" });
+        avisarCarrinhoSoLocal();
       }
     }
-  }, [user, clearQuoteCart]);
+  }, [user, clearQuoteCart, atualizar]);
 
   return {
     items,
@@ -351,6 +367,7 @@ export function useQuoteCart() {
     has,
     add,
     remove,
+    sincronizarPendentes,
     updateQuantity,
     updateNotes,
     clear,

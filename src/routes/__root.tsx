@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/site-url";
+import { FavoritesMigration } from "@/lib/favorites-cache";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -212,6 +213,7 @@ function RootComponent() {
         <CookieConsent />
         <BackToTop />
         <CompareBar />
+        <FavoritesMigration />
         <Toaster richColors position="top-right" />
       </ThemeProvider>
     </QueryClientProvider>

@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuoteCart, type QuoteCartItem } from "@/hooks/use-quote-cart";
 import { supabase } from "@/integrations/supabase/client";
 import { pgErrorMessage } from "@/lib/pg-errors";
+import { pedidoMinimoAbaixo, PEDIDO_MINIMO_AJUDA } from "@/lib/quote-cart-minimo";
 
 export const Route = createFileRoute("/orcamento/")({
   component: OrcamentoPage,
@@ -80,6 +81,17 @@ function OrcamentoPage() {
   const [errors, setErrors] = useState<Partial<Record<keyof CustomerInput, string>>>({});
 
   const groups = useMemo(() => groupByCompany(items), [items]);
+
+  // Pedido mínimo: o aviso não trava o envio (a Promo negocia caso a caso),
+  // mas o comprador vê o item antes de mandar, não só na resposta do vendedor.
+  const abaixoDoMinimo = useMemo(
+    () =>
+      items.flatMap((it) => {
+        const p = pedidoMinimoAbaixo(it);
+        return p ? [{ product_id: it.product_id, product_name: it.product_name, ...p }] : [];
+      }),
+    [items],
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -210,6 +222,26 @@ function OrcamentoPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[1fr_360px]">
+            {abaixoDoMinimo.length > 0 && (
+              <div
+                role="status"
+                className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 lg:col-span-2"
+              >
+                <p className="font-medium">Pedido mínimo do fornecedor</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                  {abaixoDoMinimo.map((b) => (
+                    <li key={b.product_id}>
+                      <strong>{b.product_name}</strong>: pedido mínimo de {b.minimo} unidades
+                      {b.quantidade === null
+                        ? " (quantidade não informada)"
+                        : ` — você informou ${b.quantidade}`}
+                      .
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-xs">{PEDIDO_MINIMO_AJUDA}</p>
+              </div>
+            )}
             {/* Coluna: itens agrupados */}
             <div className="space-y-4">
               {groups.map((g) => (
@@ -239,6 +271,14 @@ function OrcamentoPage() {
                           <p className="text-xs text-muted-foreground">
                             {it.quantity ? `Qtd: ${it.quantity}` : "Sem quantidade definida"}
                           </p>
+                          {(() => {
+                            const b = pedidoMinimoAbaixo(it);
+                            return b ? (
+                              <p className="text-xs font-medium text-amber-700">
+                                Pedido mínimo: {b.minimo} un.
+                              </p>
+                            ) : null;
+                          })()}
                         </div>
                         <Button
                           type="button"
