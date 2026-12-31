@@ -23,6 +23,8 @@ export type Product = {
   is_unusual?: boolean | null;
   /** URL de vídeo do produto (apenas para exibir o selo "Vídeo"). */
   video_url?: string | null;
+  /** Pedido mínimo do fornecedor (vai ao carrinho só para avisar o comprador). */
+  min_order_quantity?: number | null;
   /** Faixas de preço por quantidade — quando existem, o card mostra "a partir de". */
   price_tiers?: { min_qty: number; max_qty: number | null; unit_price: number }[] | null;
   company: {
@@ -178,6 +180,7 @@ export function ProductCard({
               company_name: product.company.name,
               image_url: rawUrl ?? null,
             }}
+            minOrderQuantity={product.min_order_quantity ?? null}
             variant="outline"
             size="sm"
             className="w-full"

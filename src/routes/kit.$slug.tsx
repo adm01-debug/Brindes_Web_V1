@@ -59,7 +59,7 @@ const kitItemsQO = (kitId: string) =>
           `id, suggested_quantity, sort_order,
            product:products (
              id, name, slug, short_description, price, price_on_request,
-             promo_price, is_clearance, is_unusual, video_url,
+             promo_price, is_clearance, is_unusual, video_url, min_order_quantity,
              price_tiers:product_price_tiers(min_qty, max_qty, unit_price),
              is_active, deleted_at, moderation_status,
              company:companies ( id, slug, name, status, plan, featured_until ),
@@ -216,6 +216,7 @@ function KitDetailPage() {
         image_url: p.images?.[0]?.url ?? null,
         quantity: i.suggested_quantity,
         notes: null,
+        min_order_quantity: p.min_order_quantity ?? null,
       });
       if (!before) added++;
     }
