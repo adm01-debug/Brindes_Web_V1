@@ -38,6 +38,26 @@ const ANON_KEY =
   "";
 
 /**
+ * Trava contra rodar a suíte no banco de PRODUÇÃO fora do CI (INF-02, E102).
+ *
+ * O `.env` versionado aponta para o projeto de produção; quem roda
+ * `npx vitest run` na máquina local sem configurar nada cairia no banco real
+ * (inclusive nos casos que tentam gravar). No CI o banco é o descartável
+ * (`supabase start`), identificado por `process.env.CI`. Fora dele, só passa
+ * quando `RLS_TEST_SUPABASE_URL` aponta para outro projeto.
+ */
+const PROD_PROJECT_REF = "styrwgbaiexckidrmnha";
+const apontandoParaProducao =
+  !process.env.CI && SUPABASE_URL.includes(PROD_PROJECT_REF) && !process.env.RLS_TEST_SUPABASE_URL;
+
+if (apontandoParaProducao) {
+  throw new Error(
+    "suíte apontando para produção: configure RLS_TEST_SUPABASE_URL (e RLS_TEST_ANON_KEY) " +
+      "para um banco de teste, ou rode dentro do CI com o banco descartável",
+  );
+}
+
+/**
  * Sonda de alcance. Um backend fora do ar não é regressão de policy, e não
  * pode ser reportado como tal: aqui o teste vira "skipped", visível no
  * relatório, em vez de "failed".
