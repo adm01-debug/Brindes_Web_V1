@@ -8,8 +8,8 @@
  * acontece em `/api/public/health` no deploy Lovable.
  *
  * `import.meta.env.VITE_*` é resolvido pelo Vite no build e existe nos dois
- * runtimes; `process.env` fica como preferência para permitir override em
- * runtime (Vercel, Docker, teste). Mesma precedência usada em
+ * runtimes e VENCE; `process.env` fica como reserva, para quando s? existe em
+ * runtime (Vercel, Docker, teste). Mesma ordem usada em
  * `src/lib/rls-contract.test.ts` e `src/integrations/supabase/client.ts`.
  */
 export function serverSupabaseUrl(): string | undefined {
