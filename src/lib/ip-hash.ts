@@ -13,8 +13,25 @@
 
 const FALLBACK_SALT = "brindeshub.product_views.v1";
 
+let saltAusenteAvisado = false;
+
+function saltEfetivo(): string {
+  const doAmbiente = process.env.PRODUCT_VIEW_SALT?.trim();
+  if (doAmbiente) return doAmbiente;
+  // Em produ??o o valor de reserva ? p?blico (est? no reposit?rio): o hash
+  // vira revers?vel por tabela. Avisa uma vez por inst?ncia para o alerta de
+  // log aparecer sem inundar a sa?da a cada visita.
+  if (process.env.NODE_ENV === "production" && !saltAusenteAvisado) {
+    saltAusenteAvisado = true;
+    console.error(
+      "[ip-hash] PRODUCT_VIEW_SALT ausente em produ??o: o hash de IP est? usando o salt p?blico de reserva. Configure a vari?vel no host.",
+    );
+  }
+  return FALLBACK_SALT;
+}
+
 export async function hashIp(ip: string, salt?: string): Promise<string> {
-  const s = salt ?? process.env.PRODUCT_VIEW_SALT ?? FALLBACK_SALT;
+  const s = salt ?? saltEfetivo();
   const bytes = new TextEncoder().encode(`${s}:${ip}`);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   // 32 caracteres hex (128 bits) bastam para dedupe e encurtam o índice.

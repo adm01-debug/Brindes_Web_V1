@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { validarArquivoEnviado } from "@/lib/assinatura-arquivo";
+import { verificarArquivoEnviado } from "@/lib/upload.functions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -302,6 +304,15 @@ function MessageThreadPage() {
       attachment_size: number;
     } | null = null;
     if (pendingFile) {
+      // Bytes antes do envio: HTML renomeado para .png não sobe ao bucket.
+      let tipoReal: string;
+      try {
+        tipoReal = await validarArquivoEnviado(pendingFile, ALLOWED_ATTACHMENT_TYPES);
+      } catch (err) {
+        setBusy(false);
+        toast.error(err instanceof Error ? err.message : "Arquivo inválido");
+        return;
+      }
       const ext =
         pendingFile.name
           .split(".")
@@ -311,15 +322,27 @@ function MessageThreadPage() {
       const path = `${id}/${me}/${crypto.randomUUID()}.${ext}`;
       const { error: upErr } = await supabase.storage
         .from("chat-attachments")
-        .upload(path, pendingFile, { contentType: pendingFile.type, upsert: false });
+        .upload(path, pendingFile, { contentType: tipoReal, upsert: false });
       if (upErr) {
         setBusy(false);
         toast.error("Falha ao enviar anexo", { description: upErr.message });
         return;
       }
+      // Conferência no servidor: o conteúdo guardado tem de ser o mesmo tipo
+      // reconhecido na tela; divergente é apagado do bucket e não vira mensagem.
+      const { verificado } = await verificarArquivoEnviado({
+        data: { bucket: "chat-attachments", path },
+      });
+      if (!verificado) {
+        const { error: delErr } = await supabase.storage.from("chat-attachments").remove([path]);
+        if (delErr) console.error(`Anexo divergente não removido: ${path}: ${delErr.message}`);
+        setBusy(false);
+        toast.error("Anexo recusado: o conteúdo não corresponde ao tipo do arquivo.");
+        return;
+      }
       attachment = {
         attachment_url: path,
-        attachment_type: pendingFile.type,
+        attachment_type: tipoReal,
         attachment_name: pendingFile.name.slice(0, 200),
         attachment_size: pendingFile.size,
       };
