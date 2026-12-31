@@ -177,3 +177,11 @@ placeholder.
   é calculado ao vivo por `get_admin_daily_series`, e o único histórico diário
   que o sistema mantém e lê é `web_vitals_daily`. Motivos completos no
   cabeçalho da migration.
+
+## Vari?veis: a prova fica em OPERACAO.md (31/12/2026)
+
+A tabela de vari?veis do projeto, com **quem l?, o que acontece sem ela e a data
+e origem da confer?ncia**, mora em [`OPERACAO.md`](./OPERACAO.md), se??o
+"Ambientes e credenciais". Qualquer veredito sobre vari?vel dado antes de
+31/12/2026 sem essa fonte deve ser lido como n?o comprovado: status HTTP de
+`/api/public/health` ou de `sitemap` n?o prova que a vari?vel est? ativa.

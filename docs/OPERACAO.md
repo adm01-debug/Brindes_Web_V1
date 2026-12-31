@@ -50,12 +50,64 @@ repo não é mudança no banco.
 
 ## Ambientes e credenciais
 
-| Onde                | O quê                                                                                                                                                    |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.env` (versionado) | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e equivalentes `VITE_`. Só chave pública                                                                      |
-| Vari?veis do host   | `SUPABASE_SERVICE_ROLE_KEY` (ignora RLS ? nunca no repo), `INDEXNOW_HOOK_SECRET` (opcional), `PRODUCT_VIEW_SALT` (salt do hash de IP em `product_views`) |
-| Supabase            | Projeto `styrwgbaiexckidrmnha`, organização `Promo \| TI02`, região `us-east-2`                                                                          |
-| Produção            | `brindes-web-v1.vercel.app` (Vercel — deploy automático na `main`)                                                                                       |
+Inventariado em **31/12/2026** lendo: a API da Vercel do projeto `brindes-web-v1`
+(`/v9/projects/<id>/env`, sem decifrar valor), `gh secret list`/`gh variable list`
+do reposit?rio, o `.env` versionado e o c?digo (`process.env` / `import.meta.env`
+em `src/`). Os nomes abaixo s?o tudo o que existe nesses lugares.
+
+### Vari?veis da Vercel (nomes, sem valor)
+
+| Vari?vel | Ambiente | Lida pelo c?digo | O que acontece sem ela | Conferida em |
+| --- | --- | --- | --- | --- |
+| `SUPABASE_URL` | produ??o | sim ? `integrations/supabase/env.server.ts`, `integrations/supabase/client.ts` | servidor sem acesso ao banco (`/api/public/health` responde `db: down`); o navegador tem o `.env` | 31/12/2026, API Vercel |
+| `SUPABASE_PUBLISHABLE_KEY` | produ??o | sim ? mesmos dois arquivos | idem, nos dois lados | 31/12/2026, API Vercel |
+| `SUPABASE_SECRET_KEY` | produ??o | sim ? `integrations/supabase/client.server.ts:41` (preferida) | cai para a legacy; sem nenhuma das duas, `supabaseAdmin` lan?a ? grava??o administrativa e relat?rios CSP somem | 31/12/2026, API Vercel |
+| `SUPABASE_SERVICE_ROLE_KEY` | produ??o | sim ? `client.server.ts:41` (fallback) | inofensiva enquanto a moderna existir | 31/12/2026, API Vercel |
+| `EMBEDDINGS_HOOK_SECRET` | produ??o | sim ? `routes/api/public/hooks/embeddings.ts:45` | a rota recusa com 503 "EMBEDDINGS_HOOK_SECRET n?o configurado": busca sem?ntica nunca atualiza | 31/12/2026, API Vercel |
+| `PRODUCT_VIEW_SALT` | produ??o, pr?via, desenvolvimento | sim ? `lib/ip-hash.ts:19` | hash de IP usa o salt p?blico de reserva e registra aviso no log | 31/12/2026, API Vercel |
+| `POSTGRES_PASSWORD` | produ??o | **n?o** | nada | 31/12/2026, API Vercel |
+| `POSTGRES_PRISMA_URL` | produ??o | **n?o** | nada | 31/12/2026, API Vercel |
+| `POSTGRES_URL` | produ??o | **n?o** | nada | 31/12/2026, API Vercel |
+| `POSTGRES_URL_NON_POOLING` | produ??o | **n?o** | nada | 31/12/2026, API Vercel |
+
+As quatro `POSTGRES_*` e a `SUPABASE_SERVICE_ROLE_KEY` s?o credenciais de banco
+paradas s? para ningu?m usar; a `SUPABASE_SERVICE_ROLE_KEY` ainda ? fallback ?til.
+Quem quiser limpar, apaga pela Vercel (a??o do dono, n?o muda comportamento).
+`SUPABASE_JWT_SECRET` **n?o existe mais** no projeto (conferido em 31/12/2026).
+
+### Vari?veis lidas pelo c?digo e que n?o est?o na Vercel
+
+| Vari?vel | Lida em | Situa??o |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`, `SUPABASE_PROJECT_ID` | `integrations/supabase/client.ts`, `env.server.ts`, `lib/google-oauth.ts`, `routes/__root.tsx` | v?m do `.env` versionado (chave p?blica), n?o da Vercel |
+| `INDEXNOW_HOOK_SECRET` | `routes/api/public/hooks/indexnow.ts:98` | opcional: sem ela a rota ? p?blica e idempotente (E029 decide se configura) |
+| `TRUST_CF_CONNECTING_IP` | `lib/client-ip.ts:40` | s? com Cloudflare na frente (ver abaixo) |
+| `APP_COMMIT` | `routes/api/public/health.ts:61` | fallback; a Vercel fornece `VERCEL_GIT_COMMIT_SHA` sozinha |
+| `SUPABASE_SECRET_KEY` | `client.server.ts:41` | est? na Vercel; em ambiente local vem do `.env.local` |
+
+### Vari?veis s? de teste (nunca na Vercel)
+
+`CRAWL_BASE_URL` e `TEST_BASE_URL` (`lib/contract-test-server.ts:7`) apontam as
+su?tes de contrato para outro servidor; `RLS_TEST_SUPABASE_URL`,
+`RLS_TEST_SUPABASE_ANON_KEY`, `RLS_TEST_ANON_KEY`,
+`RLS_TEST_SUPABASE_SERVICE_KEY` s? valem no `rls-contract.test.ts`; `NODE_ENV`
+? do runtime.
+
+### Secrets e vari?veis do GitHub Actions
+
+| Nome | Tipo | Onde ? lido |
+| --- | --- | --- |
+| `VERCEL_TOKEN` | secret | `.github/workflows/deploy-producao.yml` (publica no lugar da integra??o Git) |
+| `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | variable | mesmo workflow |
+| `SUPABASE_PROJECT_ID`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_URL` | secret de 08/09/2026, **sem leitor** (o CI l? s? `VERCEL_TOKEN` e `vars.VERCEL_*`) | nada: nenhuma leitura, nenhum comportamento. Conferido em 31/12/2026 com `gh secret list` |
+
+### Infraestrutura
+
+| Onde | O qu? |
+| --- | --- |
+| `.env` (versionado) | `SUPABASE_*` e `VITE_SUPABASE_*` ? s? chave p?blica, serve para rodar local |
+| Supabase | Projeto `styrwgbaiexckidrmnha`, organiza??o `Promo \| TI02`, regi?o `us-east-2` |
+| Produ??o | `brindes-web-v1.vercel.app` (Vercel ? deploy autom?tico na `main`) |
 
 `TRUST_CF_CONNECTING_IP=1` só deve ser definida quando houver Cloudflare na frente do site: o padrão
 (Vercel) lê `x-vercel-forwarded-for`, `x-real-ip` e o último `x-forwarded-for` e ignora Com `PRODUCT_VIEW_SALT` ausente em produ??o, o servidor registra `[ip-hash] PRODUCT_VIEW_SALT ausente` uma vez por inst?ncia no log de runtime.

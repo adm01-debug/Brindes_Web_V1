@@ -2,35 +2,13 @@
 
 ## Ações que dependem do dono
 
-### 1. Rotacionar a `service_role` key e a senha do banco — URGENTE
+### 1. Rotacionar a `service_role` key e a senha do banco ? URGENTE
 
-O repositório continha a edge function `supabase/functions/migrate-helper` com:
-
-- `verify_jwt = false` no `config.toml`, isto é, **chamável por qualquer um na
-  internet**, sem sessão;
-- autenticação por uma `ACCESS_KEY` de 48 caracteres **escrita no próprio
-  arquivo versionado** — portanto conhecida por todo mundo com acesso ao repo,
-  presente para sempre no histórico do git e exposta a qualquer ferramenta ou
-  log que leia o código;
-- a ação `?action=credentials`, que devolvia em texto puro
-  `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_URL` e `SUPABASE_DB_URL`;
-- `Access-Control-Allow-Origin: *` combinado com autenticação por header, então
-  qualquer página web podia chamá-la do navegador da vítima.
-
-A `service_role` **ignora RLS por completo**: com ela se lê, altera e apaga
-tudo — empresas, leads, mensagens privadas, usuários. Com a `SUPABASE_DB_URL`,
-conecta-se direto no Postgres.
-
-O cabeçalho do próprio arquivo dizia _"Edge function temporária para migração de
-banco. Após a migração, remova esta função."_ Ela ficou.
-
-> **Estado real em 06/12/2026.** Este documento dizia "foi removida", mas isso
-> valia só para o arquivo no repositório: a função continuava **ACTIVE** em
-> produção e a backdoor estava viva. Confirmado por requisição real —
-> `GET /functions/v1/migrate-helper?action=ping` com a `ACCESS_KEY` do arquivo
-> respondia `HTTP 200 {"ok":true}`. Removida de produção no mesmo dia pela API de
-> gestão do Supabase; o endpoint agora responde `404 NOT_FOUND`, inclusive nas
-> duas ações (`ping` e `credentials`).
+A chave administrativa antiga foi exposta por uma edge function p?blica
+(`supabase/functions/migrate-helper`, removida do reposit?rio e **desligada em
+produ??o** em 06/12/2026 ? o endpoint responde `404 NOT_FOUND`). O hist?rico do
+git guarda o valor exposto para sempre, ent?o ele deve ser considerado vazado;
+o que falta ? a troca no painel do Supabase e o registro da data (E025 a E027).
 
 O segredo deve ser considerado vazado:
 
@@ -172,3 +150,12 @@ ficam aqui registradas para ninguém reintroduzir a trava.
   arquivo e estava integralmente na `main`, e continua preservado na tag
   `arquivo/20261206/claude_juca07_youthful-turing-yh1x7z`. Nada a recuperar e
   nada bloqueado.
+
+## D11 sem resposta ? segundo fator n?o constru?do (31/12/2026)
+
+A decis?o D11 (exigir c?digo de aplicativo autenticador dos administradores) n?o
+tem resposta do dono; pela op??o default do plano ("Nada ? constru?do"), as
+etapas E049, E050 e E051 seguem **bloqueadas** e a senha sozinha continua
+abrindo o painel administrativo. Quem descobrir a senha de um admin aprova
+empresas, muda planos e concede pap?is. Risco registrado aqui para a decis?o
+voltar na pr?xima rodada.

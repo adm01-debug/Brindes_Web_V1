@@ -166,8 +166,9 @@ o script está cego.
 
 ## Chaves administrativas do Supabase — duas, e o código escolhe uma
 
-O projeto expõe **duas** chaves de acesso administrativo, ambas já configuradas
-no Vercel de produção:
+O projeto exp?e **duas** chaves de acesso administrativo; em 31/12/2026 a API
+da Vercel listava as duas em produ??o (nomes em `docs/OPERACAO.md`, se??o
+"Ambientes e credenciais"):
 
 | Variável | Formato | Estado |
 | --- | --- | --- |
