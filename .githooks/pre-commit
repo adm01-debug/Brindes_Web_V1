@@ -1,0 +1,42 @@
+#!/bin/sh
+# Lint e typecheck antes do commit (QUAL-07 da auditoria, E171).
+#
+# Ativar uma vez por clone/worktree (o `npm install` ja faz, via `prepare`):
+#   git config core.hooksPath .githooks
+#
+# Por que aqui e nao no husky/lint-staged: o repositorio usa `core.hooksPath`
+# de proposito (.githooks/commit-msg) — um hook a mais na mesma pasta nao
+# acrescenta dependencia nem mexe no `package.json`.
+#
+# Custo: `npx eslint` roda so nos arquivos .ts/.tsx em stage; `npx tsc --noEmit`
+# roda uma vez quando existe pelo menos um deles. Commit so de .md, .json ou
+# imagem nao paga nada.
+
+# Sem dependencias instaladas nao ha como conferir: sai limpo, no estilo
+# defensivo do .githooks/post-merge.
+[ -d node_modules ] || exit 0
+command -v npx >/dev/null 2>&1 || exit 0
+
+arquivos=$(git diff --cached --name-only --diff-filter=ACMR -- '*.ts' '*.tsx')
+[ -n "$arquivos" ] || exit 0
+
+falhou=0
+
+# `xargs` em blocos de 50: a linha de comando nao estoura em commit grande.
+printf '%s\n' "$arquivos" | xargs -d '\n' npx eslint || falhou=1
+if [ "$falhou" -ne 0 ]; then
+  echo "" >&2
+  echo "ERRO: lint recusou o commit (veja as linhas acima)." >&2
+  echo "  para corrigir o que da: npx eslint --fix <arquivo>" >&2
+  echo "  escape consciente:    git commit --no-verify (so com motivo dito na PR)" >&2
+  exit 1
+fi
+
+if ! npx tsc --noEmit; then
+  echo "" >&2
+  echo "ERRO: typecheck recusou o commit (veja os erros acima)." >&2
+  echo "  escape consciente: git commit --no-verify (so com motivo dito na PR)" >&2
+  exit 1
+fi
+
+exit 0

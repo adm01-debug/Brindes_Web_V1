@@ -27,6 +27,25 @@ git config core.hooksPath .githooks
 Ela recusa a mensagem fora do padrao. Tipos aceitos: `feat fix chore infra docs
 refactor test perf build ci style revert`.
 
+## Antes de gravar o commit (hook pre-commit)
+
+Com o `core.hooksPath` ativo, `.githooks/pre-commit` roda:
+
+- `npx eslint` nos arquivos `.ts` e `.tsx` em stage;
+- `npx tsc --noEmit` uma vez, quando ha pelo menos um desses arquivos.
+
+Commit so de `.md`, `.json` ou imagem nao paga nada, e sem `node_modules`
+(o hook sai limpo — conferir sem ferramenta instalada nao e possivel).
+
+`--no-verify` e aceitavel em dois casos: commit de WIP que nao vai ser enviado,
+ou quando a falha ja existe na `main` e nao tem relacao com o que voce tocou.
+Nesse segundo caso, escreva o motivo na PR — commit que passa com `--no-verify`
+sem explicacao e o mesmo que desligar a guarda.
+
+Medido em 01/01/2026: commit so de `.md` -> exit 0 (hook nao roda nada);
+`.ts` com simbolo sem uso -> exit 1 (lint); `.ts` com erro de tipo -> exit 1
+(typecheck); `.ts` limpo -> exit 0.
+
 ## Antes de abrir a PR
 
 ```bash
