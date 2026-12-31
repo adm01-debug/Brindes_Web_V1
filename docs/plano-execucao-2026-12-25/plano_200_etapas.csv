@@ -134,7 +134,7 @@ E132,Trocar useFavorites por um estado único de favoritos em cache compartilhad
 E133,"Trocar useQuoteCart por um estado único do carrinho, com uma leitura por página",Onda 6,PERF-01,código-front,R1,M,E132; E131,E127; E128; E129; E130; E134; E135,,não,concluida,copilot,PR #216,aguarda merge da PR #216
 E134,"Fazer a busca por semelhança reidratar pelos ids encontrados, não pela página 1",Onda 6,PERF-02,código-front,R1,P,,E130; E131; E132; E133; E135; E136,,não,concluida,copilot,PR #216,aguarda merge da PR #216,2026-12-31
 E135,Ordenar de verdade as vitrines de faceta para a página 2 não repetir nem pular produto,Onda 6,PERF-04,código-front,R1,P,E093,E130; E131; E132; E133; E134; E136,,não,concluida,copilot,PR #216,aguarda merge da PR #216,2026-12-31
-E136,Sincronizar quantidade e observação do carrinho 600 ms após a última tecla,Onda 6,PERF-05,código-front,R1,P,E133,E127; E128; E129; E130; E134; E135,,não,pendente,,,,
+E136,Sincronizar quantidade e observação do carrinho 600 ms após a última tecla,Onda 6,PERF-05,código-front,R1,P,E133,nao,concluida,copilot,PR #216,aguarda merge da PR #216,2026-12-31
 E137,Verificar a onda 6 em produção: funcionalidades parciais de maior impacto,Onda 6,IDs tratados na onda 6 (15; ver matriz),verificação,R0,P,E117; E125; E126; E128; E129; E118; E119; E120; E121; E122; E123; E124; E127; E130; E131; E132; E133; E134; E135; E136,,,não,pendente,,,,
 E138,Fazer o banco cumprir os prazos de retenção decididos e religar as rotinas em produção,Onda 7,NEG-14,banco,R3,M,E003; E101,E142; E143; E144; E145; E146; E147,D06,sim,pendente,,,,
 E139,"Criar a fila de e-mails de pedido, pergunta, mensagem e moderação e aplicar em produção",Onda 7,NEG-05; NEG-10,banco,R3,M,,E142; E143; E144; E146; E147; E149,D07,sim,pendente,,,,

@@ -53,6 +53,11 @@ describe("observação do carrinho de orçamento", () => {
     expect(corpo).toMatch(/customer_notes:\s*texto/);
     // O espaço das pontas continua saindo no que vai para o servidor.
     expect(corpo).toMatch(/customer_notes:\s*clean/);
+    // E136: a gravação no servidor é adiada (600 ms por item), sem perder o
+    // valor limpo nem mudar o limite de 500 caracteres.
+    expect(corpo).toMatch(/agendar\(`notes:\$\{productId\}`/);
+    expect(corpo).toMatch(/customer_notes:\s*clean,/);
+    expect(corpo).toMatch(/\.slice\(0,\s*500\)/);
   });
 
   it("adicionar ao carrinho nunca inicia customer_notes com a nota automática", () => {

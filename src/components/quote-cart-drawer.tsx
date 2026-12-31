@@ -22,10 +22,17 @@ type Props = {
 };
 
 export function QuoteCartDrawer({ open, onOpenChange }: Props) {
-  const { items, remove, updateQuantity, updateNotes, clear, count } = useQuoteCart();
+  const { items, remove, updateQuantity, updateNotes, clear, count, sincronizarPendentes } =
+    useQuoteCart();
+
+  // E136: fechar a gaveta grava na hora o que estiver esperando os 600 ms.
+  const aoMudarAbertura = (aberto: boolean) => {
+    if (!aberto) sincronizarPendentes();
+    onOpenChange(aberto);
+  };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={aoMudarAbertura}>
       <SheetContent side="right" className="flex w-full flex-col sm:max-w-md">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
@@ -85,6 +92,7 @@ export function QuoteCartDrawer({ open, onOpenChange }: Props) {
                             v === "" ? null : Math.max(1, Math.min(1_000_000, Number(v) || 0));
                           updateQuantity(item.product_id, n);
                         }}
+                        onBlur={() => sincronizarPendentes(`qty:${item.product_id}`)}
                         className="h-8 w-24"
                         placeholder="—"
                       />
@@ -106,6 +114,7 @@ export function QuoteCartDrawer({ open, onOpenChange }: Props) {
                     <Input
                       value={item.customer_notes ?? ""}
                       onChange={(e) => updateNotes(item.product_id, e.target.value || null)}
+                      onBlur={() => sincronizarPendentes(`notes:${item.product_id}`)}
                       maxLength={500}
                       className="mt-1 h-8 text-xs"
                       placeholder="Observação do item (ex.: gravação, prazo)"
