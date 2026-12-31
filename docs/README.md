@@ -42,7 +42,7 @@ produtos e avaliações.
 | Item | Quantidade |
 | --- | --- |
 | Migrations (`supabase/migrations/*.sql`) | 180 |
-| Arquivos de teste (`src/**/*.test.ts(x)`) | 70 |
+| Arquivos de teste (`src/**/*.test.ts(x)`) | 71 |
 | Modulos de logica (`src/lib/*.ts(x)`, sem testes) | 55 |
 | Hooks (`src/hooks/use-*.ts(x)`) | 11 |
 

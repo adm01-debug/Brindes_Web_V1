@@ -25,9 +25,11 @@ describe("contrato do aviso de carrinho s\u00f3 local (E131)", () => {
   });
 
   it("aviso usa toast do sonner com id fixo e limite de um por sequ\u00eancia", () => {
-    expect(src).toMatch(/import \{ toast \} from "sonner";/);
-    expect(src).toMatch(/toast\.warning\(/);
-    expect(src).toMatch(/if \(syncAvisoVisivel\) return;/);
-    expect(src).toMatch(/id: SYNC_AVISO_ID/);
+    // E133: o estado unico do carrinho vive em quote-cart-cache.ts
+    const cache = readFileSync(resolve(process.cwd(), "src/hooks/quote-cart-cache.ts"), "utf8");
+    expect(cache).toMatch(/import \{ toast \} from "sonner";/);
+    expect(cache).toMatch(/toast\.warning\(/);
+    expect(cache).toMatch(/if \(syncAvisoVisivel\) return;/);
+    expect(cache).toMatch(/id: SYNC_AVISO_ID/);
   });
 });

@@ -131,7 +131,7 @@ E129,"Criar a chave de reenvio de produto e orçamento, com erro que cita o item
 E130,Enviar a chave de reenvio no orçamento e no produto novo,Onda 6,DAD-07,código-front,R1,P,E129; E073,E126; E127; E128; E131; E132; E133,,não,bloqueada,,,,
 E131,Avisar o comprador quando o item do orçamento não sincroniza com a conta,Onda 6,QUAL-06,código-front,R1,P,,E127; E128; E129; E130; E132; E134,,não,concluida,copilot,PR #216,aguarda merge da PR #216,2026-12-31
 E132,Trocar useFavorites por um estado único de favoritos em cache compartilhado,Onda 6,PERF-01,código-front,R1,M,,E128; E129; E130; E131; E134; E135,,não,concluida,copilot,PR #216,aguarda merge da PR #216,2026-12-31
-E133,"Trocar useQuoteCart por um estado único do carrinho, com uma leitura por página",Onda 6,PERF-01,código-front,R1,M,E132; E131,E127; E128; E129; E130; E134; E135,,não,pendente,,,,
+E133,"Trocar useQuoteCart por um estado único do carrinho, com uma leitura por página",Onda 6,PERF-01,código-front,R1,M,E132; E131,E127; E128; E129; E130; E134; E135,,não,concluida,copilot,PR #216,aguarda merge da PR #216
 E134,"Fazer a busca por semelhança reidratar pelos ids encontrados, não pela página 1",Onda 6,PERF-02,código-front,R1,P,,E130; E131; E132; E133; E135; E136,,não,concluida,copilot,PR #216,aguarda merge da PR #216,2026-12-31
 E135,Ordenar de verdade as vitrines de faceta para a página 2 não repetir nem pular produto,Onda 6,PERF-04,código-front,R1,P,E093,E130; E131; E132; E133; E134; E136,,não,concluida,copilot,PR #216,aguarda merge da PR #216,2026-12-31
 E136,Sincronizar quantidade e observação do carrinho 600 ms após a última tecla,Onda 6,PERF-05,código-front,R1,P,E133,E127; E128; E129; E130; E134; E135,,não,pendente,,,,
