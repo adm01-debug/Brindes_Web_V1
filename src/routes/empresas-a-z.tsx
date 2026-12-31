@@ -8,7 +8,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { PlanBadge } from "@/components/plan-badge";
+import type { CompanyPlan } from "@/lib/plan";
 import { Search, MapPin } from "lucide-react";
 
 const TITLE = "Fornecedores de A a Z | Índice de empresas de brindes";
@@ -25,6 +26,7 @@ export interface CompanyIndexItem {
   readonly city: string | null;
   readonly state: string | null;
   readonly plan: string | null;
+  readonly featured_until: string | null;
 }
 
 function normalize(value: string): string {
@@ -47,7 +49,7 @@ const companiesAZQueryOptions = queryOptions({
   queryFn: async (): Promise<CompanyIndexItem[]> => {
     const { data, error } = await supabase
       .from("companies")
-      .select("id, name, slug, city, state, plan")
+      .select("id, name, slug, city, state, plan, featured_until")
       .eq("status", "approved")
       .order("name", { ascending: true })
       .limit(3000);
@@ -63,6 +65,7 @@ const companiesAZQueryOptions = queryOptions({
         city: c.city,
         state: c.state,
         plan: c.plan ?? null,
+        featured_until: c.featured_until ?? null,
       }))
       .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   },
@@ -237,11 +240,11 @@ function EmpresasAZPage() {
                             {[c.city, c.state].filter(Boolean).join("/")}
                           </span>
                         )}
-                        {c.plan && c.plan !== "free" && (
-                          <Badge variant="secondary" className="shrink-0 text-[10px] uppercase">
-                            {c.plan}
-                          </Badge>
-                        )}
+                        <PlanBadge
+                          plan={c.plan as CompanyPlan | null}
+                          featuredUntil={c.featured_until}
+                          className="shrink-0"
+                        />
                       </li>
                     ))}
                   </ul>

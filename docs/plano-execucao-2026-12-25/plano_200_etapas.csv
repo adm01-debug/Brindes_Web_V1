@@ -180,7 +180,7 @@ E178,Preparar migration de privilégio mínimo: revogar o padrão e conceder só
 E179,Aplicar em produção o privilégio mínimo e comparar o catálogo com o esperado versionado,Onda 8,AUTZ-06; AUTZ-08; AUTZ-09,banco,R3,M,E178; E006,E175; E176; E177; E181; E182; E183,,sim,pendente,,,,
 E180,Trocar auth.uid() por (select auth.uid()) nas policies e aplicar em produção com prova,Onda 8,PERF-11,banco,R3,M,E179,E175; E176; E177; E182; E184; E185,,sim,pendente,,,,
 E181,Fazer o filtro de preço da busca considerar a promoção e aplicar em produção,Onda 8,NEG-16,banco,R3,P,,E177; E178; E179; E182; E184; E185,,sim,pendente,,,,
-E182,"Corrigir 4 pontos de tela: link do aviso de avaliação, selo vencido, lido ao abrir e /contato",Onda 8,NEG-17; NEG-18; NEG-19; NEG-20,código-front,R1,M,,E179; E180; E181; E183; E184; E185,,não,pendente,,,,
+E182,"Corrigir 4 pontos de tela: link do aviso de avaliação, selo vencido, lido ao abrir e /contato",Onda 8,NEG-17; NEG-18; NEG-19; NEG-20,código-front,R1,M,,E179; E180; E181; E183; E184; E185,,não,concluida,copilot,PR #201,aguarda aplicação da PR na main,2026-12-31
 E183,Separar o ROADMAP em pendências e histórico e corrigir a visibilidade informada aos agentes,Onda 8,DOC-05; DOC-04,docs,R0,M,E022,E178; E179; E182; E184; E185; E187,,não,pendente,,,,
 E184,"Corrigir BANCO-DE-DADOS.md, ARQUITETURA.md e dois comentários de código que contradizem o código",Onda 8,DOC-03.06; DOC-03.07; DOC-03.08; DOC-03.09; DOC-03.10; DOC-03.13; DOC-03.14; DOC-03.15,docs,R0,P,E003; E079,E181; E182; E183; E185; E186; E187,,não,pendente,,,,
 E185,"Deixar uma só instrução de instalação, a lista de testes atual e o nome certo do pacote",Onda 8,DOC-03.03; DOC-03.11; DOC-03.12; MAN-05,docs,R0,P,E111,E182; E183; E184; E186; E187; E188,,não,pendente,,,,
