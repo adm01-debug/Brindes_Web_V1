@@ -161,7 +161,7 @@ E159,"Carregar a conversa pelas mensagens mais recentes, com botão de carregar 
 E160,Criar a função que conta produtos por categoria para o admin e aplicar em produção,Onda 8,PERF-03,banco,R3,P,E072,E156; E157; E158; E159; E162; E163,,sim,pendente,,,,
 E161,Trocar as contagens de categorias e de facetas do admin por chamadas às funções do banco,Onda 8,PERF-03,código-front,R1,P,E160,E157; E158; E159; E162; E163; E164,,não,pendente,,,,
 E162,Paginar as páginas Brindes de A a Z e Empresas de A a Z,Onda 8,PERF-03,código-front,R1,M,,E158; E159; E160; E161; E163; E166,,não,pendente,,,,
-E163,Reduzir as fatias do sitemap de produtos para 1.000 URLs e paginar o sitemap de empresas,Onda 8,PERF-03,servidor,R2,P,,E159; E160; E161; E162; E164; E166,,não,pendente,,,,
+E163,Reduzir as fatias do sitemap de produtos para 1.000 URLs e paginar o sitemap de empresas,Onda 8,PERF-03,servidor,R2,P,,E159; E160; E161; E162; E164; E166,,não,concluida,copilot,PR #199,aguarda aplicação da PR na main,2026-12-31
 E164,Paginar a caixa de pedidos e a lista Meus produtos do painel do vendedor,Onda 8,PERF-03,código-front,R1,M,,E160; E161; E163; E165; E166; E167,,não,pendente,,,,
 E165,"Provar com 1.500 produtos no banco de teste que sitemap, A a Z e contagens batem",Onda 8,PERF-03,teste,R1,M,E162; E163; E161; E093,E159; E164; E167; E168; E169; E170,,não,pendente,,,,
 E166,Medir o JavaScript inicial da home no CI e falhar acima de 250 KB gz,Onda 8,PERF-06,ci,R3,P,E082,E162; E163; E164; E167; E168; E169,,sim,pendente,,,,
