@@ -40,6 +40,43 @@ import { ProductFacetLinks } from "@/components/product-facet-links";
 import { normalizeTiers, lowestTierPrice, highestTierPrice } from "@/lib/price-tiers";
 import { isUuid } from "@/lib/uuid";
 
+type ProductPageRow = {
+  id: string;
+  name: string;
+  sku: string | null;
+  short_description: string | null;
+  description: string | null;
+  price: number | null;
+  price_on_request: boolean | null;
+  currency: string | null;
+  is_active: boolean | null;
+  moderation_status: string | null;
+  deleted_at: string | null;
+  category_id: string | null;
+  material: string | null;
+  dimensions: string | null;
+  colors: string[] | null;
+  customization_options: string | null;
+  min_order_quantity: number | null;
+  production_time_days: number | null;
+  video_url: string | null;
+  created_at: string | null;
+  company: {
+    id: string;
+    slug: string;
+    name: string;
+    status: string;
+    whatsapp: string | null;
+    phone: string | null;
+    email: string | null;
+    logo_url: string | null;
+  } | null;
+  images: { id: string; url: string; sort_order: number; alt_text: string | null }[] | null;
+  variants:
+    { id: string; name: string; attributes: unknown; price_adjustment: number | null }[] | null;
+  tiers: unknown;
+};
+
 const productQueryOptions = (id: string) =>
   queryOptions({
     queryKey: ["product", id],
@@ -49,9 +86,16 @@ const productQueryOptions = (id: string) =>
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
+        // Colunas explícitas (PERF-07): o `*` hidratava no HTML campos que a
+        // página não usa — `search_vector`, `moderated_by`, `moderation_reason`
+        // e o resto do cadastro. Só entra aqui o que o loader, o head() e o JSX
+        // leem. Ao acrescentar um campo na página, acrescente aqui.
         .select(
           `
-          *,
+          id, name, sku, short_description, description, price, price_on_request,
+          currency, is_active, moderation_status, deleted_at, category_id,
+          material, dimensions, colors, customization_options,
+          min_order_quantity, production_time_days, video_url, created_at,
           company:companies!inner(id, slug, name, status, whatsapp, phone, email, logo_url),
           images:product_images(id, url, sort_order, alt_text),
           variants:product_variants(id, name, attributes, price_adjustment),
@@ -78,7 +122,7 @@ const productQueryOptions = (id: string) =>
         .is("deleted_at", null)
         .maybeSingle();
       if (error) throw error;
-      return data;
+      return data as ProductPageRow | null;
     },
   });
 
