@@ -63,9 +63,11 @@ repo não é mudança no banco.
 | Onde                | O quê                                                                                                                                                    |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.env` (versionado) | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e equivalentes `VITE_`. Só chave pública                                                                      |
-| Variáveis do host   | `SUPABASE_SERVICE_ROLE_KEY` (ignora RLS — nunca no repo), `INDEXNOW_HOOK_SECRET` (opcional), `PRODUCT_VIEW_SALT` (salt do hash de IP em `product_views`) |
+| Variáveis do host   | `SUPABASE_SERVICE_ROLE_KEY` (ignora RLS — nunca no repo), `INDEXNOW_HOOK_SECRET` (opcional), `PRODUCT_VIEW_SALT` (salt do hash de IP em `product_views`; se faltar em produção, o servidor registra `[ip-hash] PRODUCT_VIEW_SALT ausente` uma vez por instância no log de runtime) |
 | Supabase            | Projeto `styrwgbaiexckidrmnha`, organização `Promo \| TI02`, região `us-east-2`                                                                          |
 | Produção            | `brindes-web-v1.vercel.app` (Vercel — deploy automático na `main`)                                                                                       |
+
+`TRUST_CF_CONNECTING_IP=1` só deve ser definida quando houver Cloudflare na frente do site: o padrão (Vercel) lê `x-vercel-forwarded-for`, `x-real-ip` e o último `x-forwarded-for` e ignora `cf-connecting-ip` (que o cliente consegue forjar na Vercel).
 
 ## Deploy quando a integração Git do Vercel está em rate limit
 

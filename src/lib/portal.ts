@@ -1,4 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
+import { validarArquivoEnviado } from "@/lib/assinatura-arquivo";
+import { verificarArquivoEnviado } from "@/lib/upload.functions";
 
 /**
  * Retorna a URL pública ou assinada para exibir um arquivo do storage.
@@ -83,12 +85,24 @@ export async function uploadFile(bucket: string, path: string, file: File) {
   if (!ALLOWED_IMAGE_MIME.includes(file.type as (typeof ALLOWED_IMAGE_MIME)[number])) {
     throw new Error("Formato não suportado. Use JPG, PNG, WebP, AVIF ou GIF.");
   }
+  // Confere os bytes: um HTML disfarçado de .png com MIME "image/png" passa
+  // pela checagem acima e não pode nem subir ao bucket.
+  const tipoReal = await validarArquivoEnviado(file, ALLOWED_IMAGE_MIME);
   const { error } = await supabase.storage.from(bucket).upload(path, file, {
     upsert: true,
-    contentType: file.type,
+    contentType: tipoReal,
     cacheControl: "3600",
   });
   if (error) throw error;
+  // Conferência no servidor (E042): quem chamar a API direto, sem a tela, ainda
+  // é barrado. O objeto divergente é removido do bucket pelo servidor.
+  const { verificado } = await verificarArquivoEnviado({ data: { bucket, path } });
+  if (!verificado) {
+    const { error: remErr } = await supabase.storage.from(bucket).remove([path]);
+    if (remErr)
+      console.error(`Arquivo divergente não removido: ${bucket}/${path}: ${remErr.message}`);
+    throw new Error("Arquivo recusado: o conteúdo não corresponde a uma imagem válida.");
+  }
   return path;
 }
 
