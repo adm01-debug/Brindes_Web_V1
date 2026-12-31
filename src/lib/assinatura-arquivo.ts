@@ -7,12 +7,7 @@
  */
 
 export type TipoArquivoReconhecido =
-  | "image/jpeg"
-  | "image/png"
-  | "image/webp"
-  | "image/avif"
-  | "image/gif"
-  | "application/pdf";
+  "image/jpeg" | "image/png" | "image/webp" | "image/avif" | "image/gif" | "application/pdf";
 
 /** Bytes necessários para reconhecer todos os formatos suportados. */
 export const BYTES_ASSINATURA = 32;
