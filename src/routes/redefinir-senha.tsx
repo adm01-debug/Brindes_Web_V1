@@ -2,7 +2,18 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { evaluatePasswordStrength, passwordSchema, translateAuthError } from "@/lib/auth-form";
+import {
+  dicaDeSenha,
+  evaluatePasswordStrength,
+  newPasswordSchema,
+  translateAuthError,
+} from "@/lib/auth-form";
+import {
+  limparSessaoDeRecuperacao,
+  linkDeRecuperacao,
+  registrarRecuperacao,
+  sessaoDeRecuperacao,
+} from "@/lib/recuperacao-senha";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +28,9 @@ import { Package2, Loader2 } from "lucide-react";
  * rota para onde o link do e-mail pudesse apontar. Quem perdia a senha ficava
  * sem conta — a única saída era cadastrar outro e-mail, abandonando a empresa,
  * os produtos e as conversas já cadastrados.
+ *
+ * A partir da E048 só troca senha quem chegou pelo link: sessão comum vê um
+ * aviso e o caminho para trocar a senha no perfil, informando a atual.
  *
  * Não leva o guarda `beforeLoad` de `/auth` (que expulsa quem já tem sessão):
  * o link de recuperação ABRE uma sessão ao ser aberto, então esta página é
@@ -44,19 +58,30 @@ function RedefinirSenhaPage() {
   /*
    * O cliente tem `detectSessionInUrl` ligado (padrão do supabase-js v2), então
    * ao abrir o link o SDK troca o código pelo token e emite PASSWORD_RECOVERY
-   * antes mesmo deste componente montar. Por isso o estado inicial vem de
-   * `getSession()` e o listener cobre só a corrida em que o retorno chega
-   * depois da montagem.
+   * antes mesmo deste componente montar. Por isso o veredito começa pelo que dá
+   * para ver da URL e do `sessionStorage`, e o listener cobre a corrida.
+   *
+   * `recuperacao` = veio do link; `comum` = sessão normal (não troca aqui).
    */
-  const [sessao, setSessao] = useState<"verificando" | "pronta" | "ausente">("verificando");
+  const [sessao, setSessao] = useState<"verificando" | "recuperacao" | "comum" | "ausente">(
+    "verificando",
+  );
 
   useEffect(() => {
     let ativo = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (ativo) setSessao(data.session ? "pronta" : "ausente");
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_evento, session) => {
-      if (ativo) setSessao(session ? "pronta" : "ausente");
+    const pelaUrl = linkDeRecuperacao(new URL(window.location.href));
+    registrarRecuperacao(pelaUrl);
+    const decidir = (temSessao: boolean, evento?: string) => {
+      if (!ativo) return;
+      if (!temSessao) return setSessao("ausente");
+      const doLink = evento === "PASSWORD_RECOVERY" || pelaUrl || sessaoDeRecuperacao();
+      if (evento === "PASSWORD_RECOVERY") registrarRecuperacao(true);
+      setSessao(doLink ? "recuperacao" : "comum");
+    };
+
+    supabase.auth.getSession().then(({ data }) => decidir(!!data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((evento, session) => {
+      decidir(!!session, evento);
     });
     return () => {
       ativo = false;
@@ -66,7 +91,7 @@ function RedefinirSenhaPage() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const parsed = passwordSchema.safeParse(senha);
+    const parsed = newPasswordSchema.safeParse(senha);
     if (!parsed.success) {
       const mensagem = parsed.error.issues[0].message;
       setErro(mensagem);
@@ -86,6 +111,7 @@ function RedefinirSenhaPage() {
       setErro(mensagem);
       return toast.error(mensagem);
     }
+    limparSessaoDeRecuperacao();
     setErro(null);
     toast.success("Senha atualizada. Você já está conectado.");
     navigate({ to: "/painel" });
@@ -121,6 +147,23 @@ function RedefinirSenhaPage() {
                   <Link to="/auth">Voltar para o login</Link>
                 </Button>
               </div>
+            ) : sessao === "comum" ? (
+              <div className="space-y-3 text-sm">
+                <p className="text-muted-foreground">
+                  Você está conectado nesta conta, mas esta página só troca a senha de quem abriu o
+                  link enviado por e-mail. Para trocar a senha agora, use{" "}
+                  <strong className="text-foreground">Trocar senha</strong> no perfil da empresa —
+                  ali a senha atual é pedida.
+                </p>
+                <Button asChild variant="outline" className="w-full">
+                  <Link to="/painel/perfil" hash="seguranca">
+                    Ir para o perfil e trocar a senha
+                  </Link>
+                </Button>
+                <Button asChild variant="ghost" className="w-full">
+                  <Link to="/auth">Sair desta conta</Link>
+                </Button>
+              </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-3">
                 <div className="space-y-1">
@@ -153,13 +196,13 @@ function RedefinirSenhaPage() {
                       </div>
                       <p className="text-xs text-muted-foreground">
                         <span className="font-medium text-foreground">{strength.label}</span>
-                        {strength.hints.length > 0 &&
-                          ` — adicione ${strength.hints.slice(0, 2).join(" e ")}`}
+                        {strength.score < 3 && ` — ${dicaDeSenha(senha)}`}
                       </p>
                     </div>
                   ) : (
                     <p className="text-xs text-muted-foreground">
-                      Mínimo de 8 caracteres. Evite senhas reutilizadas em outros sites.
+                      Mínimo de 8 caracteres, com letras, números e símbolos. Evite senhas
+                      reutilizadas em outros sites.
                     </p>
                   )}
                 </div>

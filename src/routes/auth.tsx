@@ -8,6 +8,7 @@ import { signInWithGoogle } from "@/lib/google-oauth";
 import {
   emailSchema,
   evaluatePasswordStrength,
+  newPasswordSchema,
   passwordSchema,
   translateAuthError,
 } from "@/lib/auth-form";
@@ -82,7 +83,9 @@ function AuthPage() {
     const companyName = String(form.get("company_name") ?? "").trim();
     if (companyName.length < 2) return toast.error("Informe o nome da empresa");
     const email = emailSchema.safeParse(form.get("email"));
-    const password = passwordSchema.safeParse(form.get("password"));
+    // `newPasswordSchema` (E047), não `passwordSchema`: `12345678` tira nota 2 e
+    // criava a conta mesmo assim.
+    const password = newPasswordSchema.safeParse(form.get("password"));
     if (!email.success) return toast.error(email.error.issues[0].message);
     if (!password.success) return toast.error(password.error.issues[0].message);
 
@@ -310,7 +313,8 @@ function AuthPage() {
                       </div>
                     ) : (
                       <p className="text-xs text-muted-foreground">
-                        Mínimo de 8 caracteres. Evite senhas reutilizadas em outros sites.
+                        M?nimo de 8 caracteres, com letras, n?meros e s?mbolos. Evite senhas
+                        reutilizadas em outros sites.
                       </p>
                     )}
                   </div>
