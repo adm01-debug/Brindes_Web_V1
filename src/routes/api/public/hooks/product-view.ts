@@ -20,7 +20,7 @@ import { hashIp } from "@/lib/ip-hash";
  *
  * Aqui o IP sai do request (headers escritos pelo proxy, nunca pelo cliente),
  * vira hash com salt e nunca é gravado em claro. O dedupe do banco passa a
- * valer: mesmo visitante, mesmo produto, dentro de 1 hora = uma visualização.
+ * valer: mesmo visitante, mesmo produto, dentro de 1 dia = uma visualiza??o.
  */
 
 const schema = z.object({

@@ -2,8 +2,10 @@
 
 Projeto Supabase: **`styrwgbaiexckidrmnha`** (organização `Promo | TI02`,
 região `us-east-2`). O schema inteiro é reproduzível a partir de
-`supabase/migrations/` — 147 migrations, todas aplicadas e registradas em
-`supabase_migrations.schema_migrations`.
+`supabase/migrations/`. Estar registrada em
+`supabase_migrations.schema_migrations` n?o prova que o SQL rodou: a prova ?
+o objeto no banco (ver `AGENTS.md`, "Migration marcada como aplicada n?o prova
+que o SQL rodou").
 
 ## Tabelas (32)
 
@@ -122,7 +124,7 @@ Nenhuma das duas tem caminho para `approved`.
 | `suggest_search_terms(...)`                    | Autocomplete da busca                                                                                                     |
 | `get_cron_health(_limit)`                      | Histórico real dos jobs, lido de `cron.job_run_details`                                                                                                        |
 | `get_cron_problems()`                          | Diagnóstico por job (mesma fonte do `cron_watchdog`)                                                                                                           |
-| `get_slow_queries(_limit)`                     | Top consultas lentas, lendo a view `v_slow_queries`                                                                                                            |
+| `get_slow_queries(_limit)`                     | Top consultas lentas, lendo `extensions.pg_stat_statements` (a view `v_slow_queries` existe mas n?o tem leitor no c?digo; remo??o recomendada, em migration pr?pria com o dono)                                                                                                            |
 | `get_security_events(...)`                     | Eventos de segurança para `/painel/admin/observabilidade`                                                                                                      |
 | `admin_storage_cleanup_queue_stats()`          | Estado da fila `storage_cleanup_queue`, que não tem policy para `authenticated`                                                                                 |
 | `admin_facet_counts_state()`                   | Estado da fila `facet_counts_state`, idem                                                                                                                      |
@@ -136,12 +138,14 @@ Nenhuma das duas tem caminho para `approved`.
 
 ## Storage
 
-Três buckets, **todos privados**, servidos pelo proxy `/i/`:
+Quatro buckets, **todos privados**, servidos pelo proxy `/i/` (a allow-list da rota
+`src/routes/i.$.ts` tem os tr?s de imagem):
 
 | Bucket             | Limite | Tipos                      |
 | ------------------ | ------ | -------------------------- |
 | `product-images`   | 5 MB   | jpeg, png, webp, avif, gif |
 | `company-assets`   | 5 MB   | jpeg, png, webp, avif, gif |
+| `kit-assets`       | 5 MB   | jpeg, png, webp, avif, gif |
 | `chat-attachments` | 10 MB  | jpeg, png, webp, gif, pdf  |
 
 Os limites espelham o que o cliente valida (`src/lib/portal.ts` e
@@ -168,7 +172,28 @@ nada chega.
 
 ## Tarefas agendadas (pg_cron)
 
-Quinze jobs ativos, conferidos em `cron.job` no banco:
+Jobs agendados pelas migrations (a lista ? a do reposit?rio; o estado `active`
+de cada um s? se confere em `cron.job`, em leitura no banco):
+
+- **Ativos:** `expire-conversation-mutes` (1 min), `refresh-facet-term-counts`
+  (a cada 2 min ? a agenda de 10 min foi substitu?da), `cron-watchdog` (15 min),
+  `company-stats-refresh` / `refresh_company_stats_job` (30 min),
+  `web-vitals-rollup-daily` (02:00), `cron-history-purge-daily` (03:00),
+  `indexnow-daily` (04:20), `embeddings-reindex-daily` (04:40),
+  `notifications_purge_job` (domingos 04:10), `security-events-purge-weekly`
+  (domingos 03:15), `product-views-purge-weekly` (domingos 03:30),
+  `audit-log-purge-monthly` (dia 1, 04:00).
+- **Pausados pela `20261226210000_pausa_rotinas_de_expurgo.sql`** (expurgo de
+  hist?rico): `audit-log-purge-monthly`, `leads_purge_job`,
+  `product-views-daily-purge`, `security_events_purge_job`. Os de arquivo foram
+  religados pela `20261227200000_religa_limpeza_de_arquivo.sql`:
+  `storage-cleanup-worker` (5 min), `storage-purge-orphans-product-images`
+  (domingos 04:35), `storage-purge-orphans-company-assets` (domingos 04:50),
+  `storage-purge-kit-assets` (domingos 05:05) e `storage-purge-chat-attachments`
+  (domingos 05:20) ? a religi?o s? vale se a migration foi aplicada; confira
+  `active` em `cron.job`.
+
+Agendas originais das rotinas antigas (UTC), at? a leitura do `cron.job`:
 
 `expire-conversation-mutes` (1 min), `refresh-facet-term-counts` (2 min),
 `storage-cleanup-worker` (5 min), `cron-watchdog` (15 min),
@@ -187,7 +212,11 @@ Quinze jobs ativos, conferidos em `cron.job` no banco:
 >
 > Não existe tabela `cron_job_history`. O histórico real de execução é o do
 > próprio pg_cron, em `cron.job_run_details`, exposto pela RPC
-> `get_cron_health(...)`; `cron_history_purge(30)` limpa o que passar de 30 dias.
+> `get_cron_health(...)`. A reten??o ? **por frequ?ncia** (migration
+> `20261227230000_retencao_do_historico_do_cron_por_frequencia.sql`):
+> `cron_history_purge(30)` guarda **14 dias** dos jobs que rodam de minuto em
+> minuto (`expire-conversation-mutes`, `refresh-facet-term-counts`,
+> `cron-watchdog`) e **30 dias** do resto.
 > O monitoramento é feito por `cron_problems()` → `get_cron_problems()` →
 > `cron_watchdog()`, que deduplica por 6 h, grava em `security_events`
 > (`event_type = 'cron_' || problema`) e notifica todos os admins com link para

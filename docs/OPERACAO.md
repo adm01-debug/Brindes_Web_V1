@@ -2,17 +2,11 @@
 
 ## Rodar localmente
 
-O projeto usa **bun** (`bun.lock` é o lockfile de verdade; o Lovable usa bun).
-O `npm` também funciona, mas precisa de `--legacy-peer-deps`: há um conflito
-conhecido entre `@tanstack/zod-adapter@1.167` (que pede `zod@^3`) e o `zod@^4`
-do projeto.
+Instala??o ?nica, a mesma da esteira (`ci.yml`): `npm ci` l? o `package-lock.json`
+e falha em vez de gerar lock divergente. Node.js e npm s?o o requisito.
 
 ```bash
-bun install --frozen-lockfile
-```
-
-```bash
-npm install --legacy-peer-deps
+npm ci
 ```
 
 ```bash
@@ -25,23 +19,19 @@ npx vite dev --port 8080
 npx vitest run
 ```
 
-São 587 testes em 41 arquivos, de duas naturezas:
+A contagem de arquivos e testes muda a cada PR; a fonte ? a pr?pria `main`
+(`git ls-files 'src/**/*.test.ts' | wc -l` e a sa?da de `npx vitest run`), n?o
+uma lista copiada aqui ? foi assim que "587 testes em 41 arquivos" ficou velho.
+Hoje a su?te tem duas naturezas:
 
-- **Offline** (32 arquivos) — lógica pura, contratos de código e lint estático
-  das migrations. Rodam sem nada de pé: `error-page`, `ssr-status`,
-  `schema-guards`, `edge-security`, `a11y-contract`, `safe-redirect`,
-  `safe-url`, `media-path`, `client-ip`, `search-state`, `admin-gate`,
-  `price-tiers`, `product-variants`, `facet-seo`, `sitemap-xml`,
-  `articles-contract`, `breadcrumb-jsonld`, `color-contrast`, `csp-policy`,
-  `embeddings`, `env-single-source`, `google-oauth`, `quote-cart-notes-contract`,
-  `retry-and-cache`, `robots-rules`, `schemas`, `ui-overlay-contract`,
-  `video-embed`, `zod-import`, `facet-icon-contract`, `ip-hash`, `uuid`.
-- **De integração** (9 arquivos) — 8 exigem o app servindo em
-  `localhost:8080` **com banco de pé**: `ssr-integrity`, `crawl-coverage`,
-  `performance-budget`, `preload-contract`, `image-cls`, `media-route`,
-  `search-url`, `seo-arquivos`. O nono é `rls-contract`, que bate no PostgREST
-  real (se não houver backend alcançável, ele se pula sozinho com aviso, em vez
-  de falhar).
+- **Offline** ? l?gica pura, contratos de c?digo e lint est?tico das migrations.
+  Rodam sem nada de p?.
+- **De integra??o** ? oito arquivos exigem o app servindo em `localhost:8080`
+  **com banco de p?** (`ssr-integrity`, `crawl-coverage`, `performance-budget`,
+  `preload-contract`, `image-cls`, `media-route`, `search-url`,
+  `seo-arquivos`). Al?m deles, `rls-contract` bate no PostgREST real; desde
+  a PR #210 ele **falha** no CI sem banco alcan??vel, em vez de se pular em
+  sil?ncio.
 
 Para a suíte completa passar: subir o dev server e rodar o vitest com o banco
 acessível.
@@ -148,7 +138,7 @@ O `preconnect` do `__root.tsx` tinha o ref antigo fixo, e o teste de RLS também
   Supabase num container com proxy, rode com `NODE_USE_ENV_PROXY=1`. Sem isso o
   sintoma é `ENOTFOUND` no host do Supabase, que se confunde com "o projeto não
   existe".
-- O `bun install` não funciona atrás do proxy neste ambiente (403 nos tarballs);
-  use `npm install --legacy-peer-deps`.
+- Use `npm ci` (o mesmo da esteira); se a rede do agente derrubar um tarball,
+  tente de novo antes de trocar de gerenciador.
 - Exclusão de branch pela API ou por `git push --delete` pode ser bloqueada pelo
   proxy (403). Nesse caso o comando fica para o dono rodar.
