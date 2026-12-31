@@ -40,8 +40,9 @@ São 587 testes em 41 arquivos, de duas naturezas:
   `localhost:8080` **com banco de pé**: `ssr-integrity`, `crawl-coverage`,
   `performance-budget`, `preload-contract`, `image-cls`, `media-route`,
   `search-url`, `seo-arquivos`. O nono é `rls-contract`, que bate no PostgREST
-  real (se não houver backend alcançável, ele se pula sozinho com aviso, em vez
-  de falhar).
+  real. Rodando fora do CI, se não houver backend alcançável ele se pula
+  sozinho com aviso; **no CI (`CI=1`), backend inalcançável falha o job** com
+  "RLS não testada" — a verificação de vazamento não pode sumir em silêncio.
 
 Para a suíte completa passar: subir o dev server e rodar o vitest com o banco
 acessível.

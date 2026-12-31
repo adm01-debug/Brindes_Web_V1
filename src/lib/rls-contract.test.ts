@@ -32,6 +32,7 @@ const SUPABASE_URL =
   import.meta.env.VITE_SUPABASE_URL ??
   "";
 const ANON_KEY =
+  process.env.RLS_TEST_SUPABASE_ANON_KEY ??
   process.env.RLS_TEST_ANON_KEY ??
   process.env.SUPABASE_PUBLISHABLE_KEY ??
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ??
@@ -55,12 +56,24 @@ const backendAlcancavel = await (async () => {
   }
 })();
 
+/**
+ * E019 — no CI, backend fora do ar é FALHA, não pulo. Antes, um segredo
+ * faltando ou o PostgREST local não subindo deixava a verificação de
+ * vazamento sumir do relatório em silêncio (os 4 `describe.skipIf` viravam
+ * "skipped" e o job ficava verde).
+ *
+ * O `throw` fica no nível do módulo de propósito: é o que faz o arquivo
+ * falhar de verdade no Vitest. Fora do CI o comportamento antigo continua.
+ */
 if (!backendAlcancavel) {
-  console.warn(
+  const mensagem =
     "[rls-contract] backend inalcançável — testes de RLS pulados. " +
-      "Configure RLS_TEST_SUPABASE_URL e RLS_TEST_ANON_KEY (ou SUPABASE_URL / " +
-      "SUPABASE_PUBLISHABLE_KEY) apontando para um projeto de pé para rodá-los.",
-  );
+    "Configure RLS_TEST_SUPABASE_URL e RLS_TEST_SUPABASE_ANON_KEY (ou SUPABASE_URL / " +
+    "SUPABASE_PUBLISHABLE_KEY) apontando para um projeto de pé para rodá-los.";
+  if (process.env.CI) {
+    throw new Error("RLS não testada: " + mensagem);
+  }
+  console.warn(mensagem);
 }
 
 type RestResult = { status: number; body: unknown };
@@ -109,7 +122,7 @@ describe.skipIf(!backendAlcancavel)("RLS — superfície anônima", () => {
     20_000,
   );
 
-  it("não permite escrita anônima em leads sem passar pelas regras", async () => {
+  it("não permite escrita anônima em user_roles", async () => {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/user_roles`, {
       method: "POST",
       headers: {

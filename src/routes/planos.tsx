@@ -61,8 +61,6 @@ const plans: Plan[] = [
     cta: "Cadastrar grátis",
     features: [
       "Página institucional da empresa",
-      "Até 20 produtos publicados",
-      "Recebimento de leads por e-mail",
       "Aparição nas buscas do portal",
       "Painel de gestão básico",
     ],
@@ -78,11 +76,9 @@ const plans: Plan[] = [
     cta: "Falar com o comercial",
     features: [
       "Tudo do Free",
-      "Badge Destaque em todos os produtos",
       "Prioridade nas listagens de empresas",
-      "Até 100 produtos publicados",
-      "Analytics de visualizações e leads",
-      "Exportação de leads em CSV",
+      "Selo do plano ao lado do nome da empresa",
+      "Ficha da empresa com destaque na vitrine",
     ],
   },
   {
@@ -95,12 +91,9 @@ const plans: Plan[] = [
     cta: "Falar com o comercial",
     features: [
       "Tudo do Pro",
-      "Badge Premium com selo dourado",
+      "Selo Premium em destaque nas listagens",
       "Vitrine em destaque na home",
-      "Produtos ilimitados",
-      "Kits temáticos patrocinados",
       "Atendimento comercial dedicado",
-      "Relatórios mensais de performance",
     ],
   },
 ];
@@ -115,12 +108,12 @@ const faq = [
     a: "A ativação é manual via nosso time comercial. Emitimos nota fiscal e o plano fica ativo por período contratado (mensal, trimestral ou anual, com desconto).",
   },
   {
-    q: "O que muda visualmente para meus produtos no Pro/Premium?",
-    a: "Produtos de empresas Pro exibem badge Destaque azul; Premium exibe selo dourado. Ambos aparecem primeiro nas buscas e listagens da categoria.",
+    q: "O que muda para a minha empresa no Pro/Premium?",
+    a: "Empresas Pro e Premium aparecem antes das demais nas listagens de empresas e exibem o selo do plano. Os benefícios de cada plano estão na tabela acima.",
   },
   {
-    q: "Posso cancelar quando quiser?",
-    a: "Sim. Não há multa. Ao cancelar, o plano permanece ativo até o fim do período pago; depois disso sua empresa volta automaticamente ao plano Free.",
+    q: "Como faço para mudar ou encerrar meu plano?",
+    a: "Fale com o nosso time comercial pela página de contato: o plano é ativado manualmente e a mudança ou o encerramento também passam por nós.",
   },
 ];
 

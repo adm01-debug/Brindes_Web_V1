@@ -87,7 +87,7 @@ function AuthPage() {
     if (!password.success) return toast.error(password.error.issues[0].message);
 
     setLoading(true);
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: email.data,
       password: password.data,
       options: {
@@ -97,7 +97,16 @@ function AuthPage() {
     });
     setLoading(false);
     if (error) return toast.error(translateAuthError(error.message));
-    toast.success("Cadastro criado! Você já está no ar.");
+    // Confirmação de e-mail ligada: o signUp volta SEM sessão e a pessoa só
+    // entra depois de clicar no link. Navegar para /painel aqui levaria a um
+    // redirecionamento de volta para o login e pareceria que o cadastro falhou.
+    if (!data.session) {
+      toast.success("Enviamos um e-mail de confirmação. Abra a mensagem para ativar sua conta.");
+      return;
+    }
+    toast.success(
+      "Cadastro criado. Complete o perfil: sua empresa aparece no portal depois da aprovação.",
+    );
     goNext();
   };
 
