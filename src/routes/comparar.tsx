@@ -1,7 +1,6 @@
 import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import { GitCompare, X, Trash2, Package } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { mediaUrl, mediaSrcSet, formatBRL } from "@/lib/portal";

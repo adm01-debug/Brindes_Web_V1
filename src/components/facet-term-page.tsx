@@ -6,7 +6,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ProductCard } from "@/components/product-card";
 import { FacetTermIcon } from "@/components/facet-term-icon";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { facetProductsQO } from "@/lib/facet-queries";
 import { FacetRelated } from "@/components/facet-related";
 import { FACET_AXIS_HUB, type FacetAxisSlug, type FacetTerm } from "@/lib/facets";

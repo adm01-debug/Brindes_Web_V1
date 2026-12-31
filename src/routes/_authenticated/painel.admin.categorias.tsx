@@ -20,7 +20,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { CheckCircle2, EyeOff, Pencil, Plus, ShieldAlert, Tag } from "lucide-react";
 

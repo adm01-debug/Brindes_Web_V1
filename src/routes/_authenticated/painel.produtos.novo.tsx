@@ -1,6 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { ProductForm } from "@/components/product-form";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
