@@ -57,6 +57,18 @@ Colunas: `origem | item | veredito | evidência | PR de entrega`.
 | PR #174 | idem #173 | **E** | idem. | — |
 | PR #184 | `cron_problems()` com `LATERAL` por tarefa + 91 linhas de ROADMAP | **B** | A migration dela foi **superada por ordem registrada**: o cabeçalho de `20261227240000_cron_problems_corte_com_folga.sql` diz que "a busca por LATERAL por tarefa (PR #184) só compensa com o índice; sem ele é 8x pior que o estado anterior. Por isso não entrou". A correção vigente veio em `320c614` (#190) + `e7b3afa` (#191); a documentação presa na #184 foi recuperada em `7d6ee70` (#189). | nenhuma |
 
+## 1.1 Segunda varredura (01/01/2027) — fontes reconferidas no conteudo
+
+| origem | item | veredito | evidência | PR de entrega |
+|---|---|---|---|---|
+| PR #205 | senha forte no cadastro + troca de senha separada da recuperação (E047, E048) | **C → entregue** | O merge da #210 entrou com `auth.tsx` da `main` (`4a8a9b1`) ainda chamando `passwordSchema` no cadastro (linha 85): `12345678` criava conta. Correção com `newPasswordSchema` (linha 88) e `void` nas promessas do `redefinir-senha.tsx` (linhas 82 e 117). | #245 (merge `f522ba5`) |
+| PR #210 | "mensagens honestas" em /planos, /vender e /privacidade (E011, E012) | **A** | `planos.tsx`/`vender.tsx`/`privacidade.tsx` com sha idêntico ao da branch (`6acfc18`/`334db60`/`71c93e3`); `promessas-contract.test.ts` e `privacidade-contract.test.ts` também na `main` (entraram no mesmo squash `4e7e134`). | #210 |
+| PR #203 | validação de entrada, IP real da Vercel, assinatura de arquivo (E013, E028, E042, E044) | **A** | `assinatura-arquivo.ts`, `cnpjValido`, `x-vercel-forwarded-for`, `PRODUCT_VIEW_SALT`, `verificarArquivoEnviado` e a seção "Assinatura de arquivo (E042)" de `docs/SEGURANCA.md` estão na `main`. Único resíduo: `author_id`/`selectPublico` em `company-reviews.tsx` (E043), que depende de DDL. | — (E043 espera o dono) |
+| PR #120 / #121 / #122 | onda de validação e de funcionalidades ligadas | **B** | Reconferido em 01/01/2027 contra a `main` de hoje: as 19 migrations têm o mesmo conteúdo, `handle`/`isHttpUrl`/`cnpjValido`/`submitQuoteCartResultSchema`/`newPasswordSchema` existem em `src/lib/schemas.ts` e `src/lib/auth-form.ts`, e `painel.mensagens.$id.tsx` já traz realtime, reações, "digitando…" e upload com `validarArquivoEnviado`, tudo pela **#125** ("substitui a #122") e pela #123/#124. | — |
+| branch `fix-e164-painel-produtos-237` (sem PR) | paginação do painel de produtos | **B** | `count: "exact"` + `.range()` + `PRODUTOS_POR_PAGINA`/`LEADS_POR_PAGINA` entraram pela #237. | #237 |
+| branch `copilot/fix-onda45-311231-2340` (sem PR) | CSP sem plano B público, `kit-admin-cache`, guarda `--estrito` | **A** | Mesmo conteúdo em `eec150f` (#213). | #213 |
+| branch `copilot/fix-senha-csv-311231-2120` (sem PR) | origem do conteúdo da #210 | **A/B** | Só `auth.tsx` divergia da `main`, e é o que a #245 entrega. | #245 |
+
 ## 2. Branches, refs, stashes e commits soltos
 
 | origem | item | veredito | evidência | PR de entrega |
