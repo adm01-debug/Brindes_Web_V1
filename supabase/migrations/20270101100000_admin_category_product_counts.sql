@@ -1,3 +1,5 @@
+-- VOLTA: DROP FUNCTION IF EXISTS public.admin_category_product_counts();
+-- (script completo em scripts/sql/contagem-categoria/volta.sql)
 -- E160 (PERF-03): contagem de produtos por categoria para o painel admin.
 -- Antes a tela baixava category_id de TODOS os produtos; acima do teto de
 -- 1.000 linhas do PostgREST o numero saia errado sem erro.
