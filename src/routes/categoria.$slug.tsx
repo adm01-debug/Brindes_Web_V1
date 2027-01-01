@@ -1,7 +1,7 @@
 import { RouteErrorBoundary } from "@/components/route-error";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { PaginationNav } from "@/components/pagination-nav";

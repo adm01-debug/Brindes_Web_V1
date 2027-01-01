@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { SiteHeader } from "@/components/site-header";
 import { PaginationNav } from "@/components/pagination-nav";
 import { vitrinePageSeo, vitrineQO } from "@/lib/vitrine-paginada";
