@@ -83,8 +83,8 @@ function AuthPage() {
     const companyName = String(form.get("company_name") ?? "").trim();
     if (companyName.length < 2) return toast.error("Informe o nome da empresa");
     const email = emailSchema.safeParse(form.get("email"));
-    // E047: `newPasswordSchema` recusa senha fraca (ex.: 12345678); `passwordSchema`
-    // só confere o mínimo de 8 caracteres.
+    // E047: `newPasswordSchema` recusa senha fraca (ex.: `12345678`); o login
+    // continua com `passwordSchema` para não travar quem já tem conta.
     const password = newPasswordSchema.safeParse(form.get("password"));
     if (!email.success) return toast.error(email.error.issues[0].message);
     if (!password.success) return toast.error(password.error.issues[0].message);
@@ -322,7 +322,8 @@ function AuthPage() {
                       </div>
                     ) : (
                       <p className="text-xs text-muted-foreground">
-                        Mínimo de 8 caracteres, com letras, números e símbolos. Evite senhas reutilizadas em outros sites.
+                        Mínimo de 8 caracteres, com letras, números e símbolos. Evite senhas
+                        reutilizadas em outros sites.
                       </p>
                     )}
                   </div>
