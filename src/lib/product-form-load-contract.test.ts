@@ -2,7 +2,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const source = readFileSync(resolve(process.cwd(), "src/components/product-form.tsx"), "utf8");
+// E158: a leitura das cinco tabelas mora no hook `useProductDraft`; o submit
+// continua no formulário. Cada verificação aponta para o arquivo onde o
+// trecho passou a morar.
+const ler = (rel: string) => readFileSync(resolve(process.cwd(), rel), "utf8");
+const carga = ler("src/hooks/use-product-draft.ts");
+const source = ler("src/components/product-form.tsx");
 
 describe("product-form: leitura incompleta do produto", () => {
   it("não descarta o erro de nenhuma das cinco leituras", () => {
@@ -13,10 +18,10 @@ describe("product-form: leitura incompleta do produto", () => {
       "product_variants",
       "product_commemorative_dates",
     ]) {
-      expect(source).toContain(tabela);
+      expect(carga).toContain(tabela);
     }
-    expect(source).toContain("falhasDeLeitura");
-    expect(source).toContain("setCargaFalhou");
+    expect(carga).toContain("falhasDeLeitura");
+    expect(carga).toContain("setCargaFalhou");
   });
 
   it("bloqueia o salvamento quando a carga falhou", () => {
@@ -25,7 +30,7 @@ describe("product-form: leitura incompleta do produto", () => {
   });
 
   it("marca a tela como carregada mesmo quando a leitura estoura", () => {
-    expect(source).toContain("} finally {");
-    expect(source).toContain("setInitialLoaded(true);");
+    expect(carga).toContain("} finally {");
+    expect(carga).toContain("setInitialLoaded(true);");
   });
 });
