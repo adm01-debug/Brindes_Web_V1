@@ -24,7 +24,8 @@ describe("falha de consulta nao pode passar como resposta valida", () => {
   });
 
   it("os quatro deletes do produto conferem o erro", () => {
-    const src = ler("src/components/product-form.tsx");
+    // E158: os deletes saíram do formulário para `use-product-save.ts`.
+    const src = ler("src/components/product-form/use-product-save.ts");
     for (const v of ["tierDelErr", "varDelErr", "dateDelErr", "facetDelErr"]) {
       expect(src).toContain(`if (${v}) throw ${v};`);
     }

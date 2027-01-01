@@ -10,7 +10,7 @@
  * o payload ou o primeiro erro, na ordem em que a tela sempre reclamou.
  */
 import { productSchema, priceTierSchema, type ProductInput } from "./schemas";
-import { precoDoCampo } from "./preco";
+import { precoDoCampo, precoParaCampo } from "./preco";
 import { validateTiers, type PriceTier } from "./price-tiers";
 import { validateVariants, type ProductVariant } from "./product-variants";
 import { facetSelectionSchema, dedupeFacetIds } from "./facets";
@@ -157,4 +157,34 @@ export function validarProduto({
   }
 
   return null;
+}
+
+/**
+ * Defaults do formulário a partir do produto em edição (E158). Devolve só os
+ * campos que o formulário edita; os demais ficam no estado do react-hook-form.
+ */
+export function toFormValues(initial?: Partial<ProductInput>): ProdutoFormValues {
+  const texto = (valor: string | undefined | null) => valor ?? "";
+  return {
+    name: texto(initial?.name),
+    sku: texto(initial?.sku),
+    category_id: initial?.category_id ?? null,
+    short_description: texto(initial?.short_description),
+    description: texto(initial?.description),
+    price: precoParaCampo(initial?.price),
+    price_on_request: initial?.price_on_request ?? false,
+    material: texto(initial?.material),
+    dimensions: texto(initial?.dimensions),
+    colors: initial?.colors?.join(", ") ?? "",
+    min_order_quantity:
+      initial?.min_order_quantity != null ? String(initial.min_order_quantity) : "",
+    production_time_days:
+      initial?.production_time_days != null ? String(initial.production_time_days) : "",
+    customization_options: texto(initial?.customization_options),
+    is_active: initial?.is_active ?? true,
+    promo_price: precoParaCampo(initial?.promo_price),
+    is_clearance: initial?.is_clearance ?? false,
+    is_unusual: initial?.is_unusual ?? false,
+    video_url: texto(initial?.video_url),
+  };
 }
