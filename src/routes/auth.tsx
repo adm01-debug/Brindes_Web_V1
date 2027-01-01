@@ -322,7 +322,8 @@ function AuthPage() {
                       </div>
                     ) : (
                       <p className="text-xs text-muted-foreground">
-                        Mínimo de 8 caracteres, com letras, números e símbolos. Evite senhas reutilizadas em outros sites.
+                        Mínimo de 8 caracteres, com letras, números e símbolos. Evite senhas
+                        reutilizadas em outros sites.
                       </p>
                     )}
                   </div>
