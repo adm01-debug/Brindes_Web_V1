@@ -25,12 +25,17 @@ describe("pagina??o da vitrine por faceta (E135)", () => {
     expect(c - b).toBeLessThan(120);
   });
 
-  it("os filtros de publica\u00e7\u00e3o continuam antes da ordena\u00e7\u00e3o", () => {
+  it("os filtros de publicação continuam antes da ordenação (ou delegados ao SSOT)", () => {
     const inicio = src.indexOf("export const facetProductsQO");
     expect(inicio).toBeGreaterThan(-1);
     const corpo = src.slice(inicio, src.indexOf("const items = (data", inicio));
+    // E155: o filtro virou `aplicarFiltroPublico(consulta, "product.")`, chamado
+    // DEPOIS de `.order`/`.range` (o builder continua o mesmo). A ordem no
+    // arquivo muda, então a checagem passa a ser: ou os `.eq` explícitos vêm
+    // antes da ordenação, ou o filtro é delegado ao SSOT em product-queries.
     const nome = corpo.indexOf('.order("name"');
     expect(nome).toBeGreaterThan(-1);
+    const delegado = corpo.includes('aplicarFiltroPublico(consulta, "product.")');
     for (const filtro of [
       '.eq("product.is_active", true)',
       '.is("product.deleted_at", null)',
@@ -38,7 +43,10 @@ describe("pagina??o da vitrine por faceta (E135)", () => {
       '.eq("product.company.status", "approved")',
     ]) {
       const pos = corpo.indexOf(filtro);
-      expect(pos, filtro).toBeGreaterThan(-1);
+      if (pos === -1) {
+        expect(delegado, filtro).toBe(true);
+        continue;
+      }
       expect(pos, filtro).toBeLessThan(nome);
     }
   });

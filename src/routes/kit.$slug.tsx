@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { mediaUrl } from "@/lib/portal";
+import { PRODUCT_PRICE_TIERS_FIELDS, podeAparecerPublico } from "@/lib/product-queries";
 
 /**
  * Dados do kit para o loader. Serve a dois propósitos que faltavam:
@@ -60,7 +61,7 @@ const kitItemsQO = (kitId: string) =>
            product:products (
              id, name, slug, short_description, price, price_on_request,
              promo_price, is_clearance, is_unusual, video_url, min_order_quantity,
-             price_tiers:product_price_tiers(min_qty, max_qty, unit_price),
+             ${PRODUCT_PRICE_TIERS_FIELDS},
              is_active, deleted_at, moderation_status,
              company:companies ( id, slug, name, status, plan, featured_until ),
              images:product_images ( url, sort_order )
@@ -71,15 +72,7 @@ const kitItemsQO = (kitId: string) =>
       if (error) throw error;
       // Produto despublicado ou de empresa não aprovada não pode aparecer no
       // kit, ainda que a linha de `kit_items` continue lá.
-      return (data ?? []).filter(
-        (i) =>
-          i.product &&
-          i.product.is_active &&
-          !i.product.deleted_at &&
-          i.product.moderation_status === "approved" &&
-          i.product.company &&
-          i.product.company.status === "approved",
-      );
+      return (data ?? []).filter((i) => !!i.product && podeAparecerPublico(i.product));
     },
   });
 
@@ -170,7 +163,7 @@ function KitDetailPage() {
     let added = 0;
     let skipped = 0;
     for (const i of items) {
-      const p = i.product!;
+      const p = i.product;
       if (has(p.id)) {
         skipped++;
         continue;
@@ -179,8 +172,8 @@ function KitDetailPage() {
       void add({
         product_id: p.id,
         product_name: p.name,
-        company_id: p.company!.id,
-        company_name: p.company!.name,
+        company_id: p.company.id,
+        company_name: p.company.name,
         image_url: p.images?.[0]?.url ?? null,
         quantity: i.suggested_quantity,
         notes: null,
@@ -273,27 +266,27 @@ function KitDetailPage() {
                 <ProductCard
                   key={i.id}
                   product={{
-                    id: i.product!.id,
-                    name: i.product!.name,
-                    price: i.product!.price,
-                    price_on_request: i.product!.price_on_request,
-                    short_description: i.product!.short_description,
-                    promo_price: i.product!.promo_price,
-                    is_clearance: i.product!.is_clearance,
-                    is_unusual: i.product!.is_unusual,
-                    video_url: i.product!.video_url,
-                    price_tiers: i.product!.price_tiers,
+                    id: i.product.id,
+                    name: i.product.name,
+                    price: i.product.price,
+                    price_on_request: i.product.price_on_request,
+                    short_description: i.product.short_description,
+                    promo_price: i.product.promo_price,
+                    is_clearance: i.product.is_clearance,
+                    is_unusual: i.product.is_unusual,
+                    video_url: i.product.video_url,
+                    price_tiers: i.product.price_tiers,
 
-                    company: i.product!.company
+                    company: i.product.company
                       ? {
-                          id: i.product!.company.id,
-                          slug: i.product!.company.slug,
-                          name: i.product!.company.name,
-                          plan: i.product!.company.plan as never,
-                          featured_until: i.product!.company.featured_until,
+                          id: i.product.company.id,
+                          slug: i.product.company.slug,
+                          name: i.product.company.name,
+                          plan: i.product.company.plan,
+                          featured_until: i.product.company.featured_until,
                         }
                       : null,
-                    images: i.product!.images ?? [],
+                    images: i.product.images ?? [],
                   }}
                 />
               ))}

@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useFavorites } from "@/hooks/use-favorites";
 import { ProductCard } from "@/components/product-card";
+import { PRODUCT_CARD_FIELDS, aplicarFiltroPublico } from "@/lib/product-queries";
 import { ProductCardSkeleton } from "@/components/product-card-skeleton";
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/site-header";
@@ -49,17 +50,10 @@ function FavoritesPage() {
     queryKey: ["favorite-products", ids],
     enabled: hydrated && ids.length > 0,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("products")
-        .select(
-          "id, name, price, price_on_request, short_description, promo_price, is_clearance, is_unusual, video_url, price_tiers:product_price_tiers(min_qty, max_qty, unit_price), company:companies!inner(id, slug, name, status, plan, featured_until), images:product_images(url, sort_order)",
-        )
-        .in("id", ids)
-        .eq("is_active", true)
-        .eq("moderation_status", "approved")
-        .is("deleted_at", null);
+      const consulta = supabase.from("products").select(PRODUCT_CARD_FIELDS).in("id", ids);
+      const { data, error } = await aplicarFiltroPublico(consulta);
       if (error) throw error;
-      return (data ?? []).filter((p) => p.company?.status === "approved");
+      return data ?? [];
     },
   });
 

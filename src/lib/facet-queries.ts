@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { FacetTerm } from "@/lib/facets";
+import { PRODUCT_PRICE_TIERS_FIELDS, aplicarFiltroPublico } from "@/lib/product-queries";
 
 export type FacetAxis = {
   id: string;
@@ -56,7 +57,7 @@ export const facetAxisQO = (axisSlug: string) =>
         .order("name");
       if (termsError) throw termsError;
 
-      return { axis: axis as FacetAxis, terms: (terms ?? []) as FacetTerm[] };
+      return { axis: axis, terms: terms ?? [] };
     },
   });
 
@@ -85,7 +86,7 @@ export const facetTermQO = (axisSlug: string, termSlug: string) =>
       if (termError) throw termError;
       if (!term) return null;
 
-      return { axis: axis as FacetAxis, term: term as FacetTerm };
+      return { axis: axis, term: term };
     },
   });
 
@@ -114,21 +115,23 @@ export const facetProductsQO = (termId: string, page = 1) =>
       const from = (safePage - 1) * FACET_PAGE_SIZE;
       const to = from + FACET_PAGE_SIZE - 1;
 
-      const { data, error, count } = await supabase
+      // SSOT: mesma regra do cartão, num lugar só (E154/E155); conferida abaixo.
+      const consulta = supabase
         .from("product_facets")
         .select(
           `product:products!inner(
             id, name, price, price_on_request, short_description,
             promo_price, is_clearance, is_unusual, video_url, min_order_quantity,
             is_active, deleted_at, moderation_status,
-            price_tiers:product_price_tiers(min_qty, max_qty, unit_price),
+            ${PRODUCT_PRICE_TIERS_FIELDS},
             company:companies!inner(id, slug, name, status, plan, featured_until),
             images:product_images(url, alt_text, sort_order)
           )`,
           { count: "exact" },
         )
         .eq("term_id", termId)
-        // Filtros aplicados no servidor para que `count` e `range` reflitam
+        // Filtros de publicação aplicados ANTES de `.order`/`.range`, e no
+        // recurso embutido (`product.`), para que `count` e `range` reflitam
         // exatamente o conjunto publicado (paginação correta).
         .eq("product.is_active", true)
         .is("product.deleted_at", null)
@@ -139,6 +142,7 @@ export const facetProductsQO = (termId: string, page = 1) =>
         .order("name", { referencedTable: "product", ascending: true })
         .order("product_id", { referencedTable: "product_facets", ascending: true })
         .range(from, to);
+      const { data, error, count } = await aplicarFiltroPublico(consulta, "product.");
       // PGRST103: página além do fim da lista. Não é falha — devolvemos uma
       // página vazia para que a UI mostre o estado "sem produtos nesta página".
       if (error && error.code === "PGRST103") {

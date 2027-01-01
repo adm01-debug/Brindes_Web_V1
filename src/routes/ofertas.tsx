@@ -8,37 +8,27 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { ShowcaseGrid, type ShowcaseProduct } from "@/components/showcase-grid";
 import { Tag } from "lucide-react";
+import { PRODUCT_CARD_FIELDS, aplicarFiltroPublico } from "@/lib/product-queries";
 
 const TITLE = "Ofertas e ponta de estoque | Brindes com desconto";
 const DESCRIPTION =
   "Brindes corporativos com preço promocional e ponta de estoque de fornecedores verificados. Aproveite condições especiais e peça seu orçamento.";
-
-const SELECT = `
-  id, name, price, price_on_request, short_description,
-  promo_price, is_clearance, is_unusual, video_url,
-  price_tiers:product_price_tiers(min_qty, max_qty, unit_price),
-  company:companies!inner(id, slug, name, plan, featured_until, status),
-  images:product_images(url, alt_text, sort_order)
-`;
 
 const offersQueryOptions = queryOptions({
   queryKey: ["showcase", "ofertas"],
   // Catálogo público muda pouco: 5 min evita refetch a cada hover.
   staleTime: 5 * 60 * 1000,
   queryFn: async (): Promise<ShowcaseProduct[]> => {
-    const { data, error } = await supabase
+    const consulta = supabase
       .from("products")
-      .select(SELECT)
-      .eq("is_active", true)
-      .is("deleted_at", null)
-      .eq("moderation_status", "approved")
-      .eq("company.status", "approved")
+      .select(PRODUCT_CARD_FIELDS)
       .or("is_clearance.eq.true,promo_price.not.is.null")
       .order("created_at", { ascending: false })
       .limit(96);
+    const { data, error } = await aplicarFiltroPublico(consulta);
 
     if (error) throw error;
-    return (data ?? []) as ShowcaseProduct[];
+    return data ?? [];
   },
 });
 
