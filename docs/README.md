@@ -22,6 +22,7 @@ depois.
 | [`ROADMAP.md`](./ROADMAP.md)                     | O que falta, em ordem de prioridade, com o porquê                     |
 | [`RUNBOOK.md`](./RUNBOOK.md)                     | Os incidentes que exigem passo a passo: site fora, trocar chave, desligar rotina |
 | [`INCIDENTE.md`](./INCIDENTE.md)                 | Quem recebe o aviso, o que conferir nos 10 primeiros minutos e corre??o urgente |
+| [`adr/`](./adr/) | Decisões de arquitetura registradas (4): SSR com loader, proxy de imagem, CSP com nonce, npm x bun |
 
 ## O que o portal é
 
