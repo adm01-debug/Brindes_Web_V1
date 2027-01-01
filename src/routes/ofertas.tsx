@@ -1,61 +1,56 @@
-import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { z } from "@/lib/zod";
 import { SiteHeader } from "@/components/site-header";
+import { PaginationNav } from "@/components/pagination-nav";
+import { vitrinePageSeo, vitrineQO } from "@/lib/vitrine-paginada";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
-import { ShowcaseGrid, type ShowcaseProduct } from "@/components/showcase-grid";
+import { ShowcaseGrid } from "@/components/showcase-grid";
 import { Tag } from "lucide-react";
-import { PRODUCT_CARD_FIELDS, aplicarFiltroPublico } from "@/lib/product-queries";
 
 const TITLE = "Ofertas e ponta de estoque | Brindes com desconto";
 const DESCRIPTION =
   "Brindes corporativos com preço promocional e ponta de estoque de fornecedores verificados. Aproveite condições especiais e peça seu orçamento.";
 
-const offersQueryOptions = queryOptions({
-  queryKey: ["showcase", "ofertas"],
-  // Catálogo público muda pouco: 5 min evita refetch a cada hover.
-  staleTime: 5 * 60 * 1000,
-  queryFn: async (): Promise<ShowcaseProduct[]> => {
-    const consulta = supabase
-      .from("products")
-      .select(PRODUCT_CARD_FIELDS)
-      .or("is_clearance.eq.true,promo_price.not.is.null")
-      .order("created_at", { ascending: false })
-      .limit(96);
-    const { data, error } = await aplicarFiltroPublico(consulta);
-
-    if (error) throw error;
-    return data ?? [];
-  },
-});
+const offersQueryOptions = (page: number) =>
+  vitrineQO({
+    chave: "ofertas",
+    page,
+    filtro: { tipo: "ou", expr: "is_clearance.eq.true,promo_price.not.is.null" },
+  });
 
 export const Route = createFileRoute("/ofertas")({
-  loader: async ({ context }) => {
-    await context.queryClient.ensureQueryData(offersQueryOptions);
+  validateSearch: z.object({ page: z.coerce.number().int().min(1).optional() }),
+  loaderDeps: ({ search }) => ({ page: search.page ?? 1 }),
+  loader: async ({ context, deps }) => {
+    // Devolve a página e o total para o head sair certo no SSR (canonical e
+    // prev/next sem esperar o JavaScript).
+    const { page, pageCount, total } = await context.queryClient.ensureQueryData(
+      offersQueryOptions(deps.page),
+    );
+    return { page, pageCount, total };
   },
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:url", content: `${SITE_URL}/ofertas` },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: TITLE },
-      { name: "twitter:description", content: DESCRIPTION },
-    ],
-    links: [{ rel: "canonical", href: `${SITE_URL}/ofertas` }],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify(breadcrumbJsonLd([{ label: "Ofertas", href: "/ofertas" }])),
-      },
-    ],
-  }),
+  head: ({ loaderData }) => {
+    const { meta, links } = vitrinePageSeo({
+      path: "/ofertas",
+      title: TITLE,
+      description: DESCRIPTION,
+      page: loaderData?.page,
+      pageCount: loaderData?.pageCount,
+    });
+    return {
+      meta,
+      links,
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify(breadcrumbJsonLd([{ label: "Ofertas", href: "/ofertas" }])),
+        },
+      ],
+    };
+  },
   component: OfertasPage,
   errorComponent: () => (
     <main id="conteudo" className="container py-16 text-center text-muted-foreground">
@@ -65,7 +60,9 @@ export const Route = createFileRoute("/ofertas")({
 });
 
 function OfertasPage() {
-  const { data: products } = useSuspenseQuery(offersQueryOptions);
+  const { page = 1 } = Route.useSearch();
+  const { data } = useSuspenseQuery(offersQueryOptions(page));
+  const products = data.items;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -79,13 +76,23 @@ function OfertasPage() {
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{DESCRIPTION}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {products.length}{" "}
-            {products.length === 1 ? "produto encontrado" : "produtos encontrados"}
+            {data.total} {data.total === 1 ? "produto encontrado" : "produtos encontrados"}
           </p>
         </header>
         <ShowcaseGrid
           products={products}
           emptyMessage="Nenhuma oferta ativa no momento. Volte em breve — novos lotes são publicados toda semana."
+        />
+        {products.length === 0 && data.pageCount > 1 && (
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            Esta página não tem ofertas. Use a navegação para voltar.
+          </p>
+        )}
+        <PaginationNav
+          basePath="/ofertas"
+          page={data.page}
+          pageCount={data.pageCount}
+          label="Paginação das ofertas"
         />
       </main>
       <SiteFooter />

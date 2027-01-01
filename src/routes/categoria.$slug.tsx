@@ -1,9 +1,12 @@
-import { SITE_URL } from "@/lib/site-url";
 import { RouteErrorBoundary } from "@/components/route-error";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { z } from "@/lib/zod";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
+import { PaginationNav } from "@/components/pagination-nav";
+import { SITE_URL } from "@/lib/site-url";
+import { vitrineLinks, vitrineQO } from "@/lib/vitrine-paginada";
 import { SiteFooter } from "@/components/site-footer";
 import { ProductCard } from "@/components/product-card";
 import { Button } from "@/components/ui/button";
@@ -11,7 +14,6 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { Tag, ArrowRight } from "lucide-react";
 import { CategoryIcon } from "@/components/category-icon";
-import { PRODUCT_CARD_FIELDS, aplicarFiltroPublico } from "@/lib/product-queries";
 
 const categoryQueryOptions = (slug: string) =>
   queryOptions({
@@ -29,46 +31,46 @@ const categoryQueryOptions = (slug: string) =>
     },
   });
 
-const categoryProductsQueryOptions = (categoryId: string | undefined) =>
-  queryOptions({
-    queryKey: ["category-products", categoryId],
-    enabled: !!categoryId,
-    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
-    staleTime: 5 * 60 * 1000,
-    queryFn: async () => {
-      if (!categoryId) return [];
-      const consulta = supabase
-        .from("products")
-        .select(PRODUCT_CARD_FIELDS)
-        .eq("category_id", categoryId)
-        .order("created_at", { ascending: false })
-        .limit(48);
-      const { data, error } = await aplicarFiltroPublico(consulta);
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
+const categoryProductsQueryOptions = (categoryId: string | undefined, page: number) => ({
+  ...vitrineQO({
+    chave: `category-${categoryId ?? "sem-id"}`,
+    page,
+    filtro: categoryId ? { tipo: "eq", coluna: "category_id", valor: categoryId } : undefined,
+  }),
+  enabled: !!categoryId,
+});
 
 export const Route = createFileRoute("/categoria/$slug")({
-  loader: async ({ params, context }) => {
+  validateSearch: z.object({ page: z.coerce.number().int().min(1).optional() }),
+  loaderDeps: ({ search }) => ({ page: search.page ?? 1 }),
+  loader: async ({ params, context, deps }) => {
     const cat = await context.queryClient.ensureQueryData(categoryQueryOptions(params.slug));
     if (!cat) throw notFound();
-    await context.queryClient.ensureQueryData(categoryProductsQueryOptions(cat.id));
+    const pagina = await context.queryClient.ensureQueryData(
+      categoryProductsQueryOptions(cat.id, deps.page),
+    );
     return {
       id: cat.id,
       name: cat.name,
       description: cat.description,
+      page: pagina.page,
+      pageCount: pagina.pageCount,
+      total: pagina.total,
     };
   },
   head: ({ params, loaderData }) => {
-    const url = `${SITE_URL}/categoria/${params.slug}`;
-    const title = loaderData
-      ? `${loaderData.name} — Brindes personalizados | BrindesHub`
-      : "Categoria — BrindesHub";
-    const description = loaderData
-      ? (loaderData.description ??
-        `Encontre fornecedores e produtos de ${loaderData.name.toLowerCase()} no BrindesHub.`)
-      : "Categoria não encontrada.";
+    const { title, description, url, links } = vitrineLinks({
+      path: `/categoria/${params.slug}`,
+      title: loaderData
+        ? `${loaderData.name} — Brindes personalizados | BrindesHub`
+        : "Categoria — BrindesHub",
+      description: loaderData
+        ? (loaderData.description ??
+          `Encontre fornecedores e produtos de ${loaderData.name.toLowerCase()} no BrindesHub.`)
+        : "Categoria não encontrada.",
+      page: loaderData?.page,
+      pageCount: loaderData?.pageCount,
+    });
     return {
       meta: [
         { title },
@@ -81,7 +83,7 @@ export const Route = createFileRoute("/categoria/$slug")({
         { name: "twitter:description", content: description },
         ...(loaderData ? [] : [{ name: "robots", content: "noindex" }]),
       ],
-      links: [{ rel: "canonical", href: url }],
+      links,
       scripts: loaderData
         ? [
             {
@@ -132,8 +134,10 @@ export const Route = createFileRoute("/categoria/$slug")({
 
 function CategoryPage() {
   const { slug } = Route.useParams();
+  const { page = 1 } = Route.useSearch();
   const { data: category } = useSuspenseQuery(categoryQueryOptions(slug));
-  const { data: products = [] } = useSuspenseQuery(categoryProductsQueryOptions(category?.id));
+  const { data: pagina } = useSuspenseQuery(categoryProductsQueryOptions(category?.id, page));
+  const products = pagina.items;
 
   if (!category) return null;
 
@@ -177,16 +181,29 @@ function CategoryPage() {
           {products.length === 0 ? (
             <div className="rounded-lg border bg-card p-10 text-center">
               <p className="text-muted-foreground">
-                Ainda não há produtos aprovados nesta categoria.
+                {pagina.pageCount > 1 && pagina.page > 1
+                  ? "Esta página não tem produtos. Use a navegação para voltar."
+                  : "Ainda não há produtos aprovados nesta categoria."}
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {products.map((p, i) => (
-                <ProductCard key={p.id} product={p} priority={i < 4} />
-              ))}
-            </div>
+            <>
+              <p className="mb-4 text-sm text-muted-foreground">
+                {pagina.total} {pagina.total === 1 ? "produto aprovado" : "produtos aprovados"}
+              </p>
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {products.map((p, i) => (
+                  <ProductCard key={p.id} product={p} priority={i < 4} />
+                ))}
+              </div>
+            </>
           )}
+          <PaginationNav
+            basePath={`/categoria/${slug}`}
+            page={pagina.page}
+            pageCount={pagina.pageCount}
+            label={`Paginação de ${category.name}`}
+          />
         </section>
       </main>
       <SiteFooter />

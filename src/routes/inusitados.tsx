@@ -1,63 +1,57 @@
-import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { z } from "@/lib/zod";
 import { SiteHeader } from "@/components/site-header";
+import { PaginationNav } from "@/components/pagination-nav";
+import { vitrinePageSeo, vitrineQO } from "@/lib/vitrine-paginada";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
-import { ShowcaseGrid, type ShowcaseProduct } from "@/components/showcase-grid";
+import { ShowcaseGrid } from "@/components/showcase-grid";
 import { Sparkles } from "lucide-react";
-import { PRODUCT_CARD_FIELDS, aplicarFiltroPublico } from "@/lib/product-queries";
 
 const TITLE = "Brindes inusitados e criativos | Ideias fora do óbvio";
 const DESCRIPTION =
   "Seleção curada de brindes corporativos inusitados e criativos para campanhas que precisam se destacar. Peça orçamento direto com o fornecedor.";
 
-const unusualQueryOptions = queryOptions({
-  queryKey: ["showcase", "inusitados"],
-  // Catálogo público muda pouco: 5 min evita refetch a cada hover.
-  staleTime: 5 * 60 * 1000,
-  queryFn: async (): Promise<ShowcaseProduct[]> => {
-    const consulta = supabase
-      .from("products")
-      .select(PRODUCT_CARD_FIELDS)
-      .eq("is_unusual", true)
-      .order("created_at", { ascending: false })
-      .limit(96);
-    const { data, error } = await aplicarFiltroPublico(consulta);
-
-    if (error) throw error;
-    return data ?? [];
-  },
-});
+const unusualQueryOptions = (page: number) =>
+  vitrineQO({
+    chave: "inusitados",
+    page,
+    filtro: { tipo: "eq", coluna: "is_unusual", valor: true },
+  });
 
 export const Route = createFileRoute("/inusitados")({
-  loader: async ({ context }) => {
-    await context.queryClient.ensureQueryData(unusualQueryOptions);
+  validateSearch: z.object({ page: z.coerce.number().int().min(1).optional() }),
+  loaderDeps: ({ search }) => ({ page: search.page ?? 1 }),
+  loader: async ({ context, deps }) => {
+    // Página e total vão para o head sair certo no SSR (canonical e prev/next).
+    const { page, pageCount, total } = await context.queryClient.ensureQueryData(
+      unusualQueryOptions(deps.page),
+    );
+    return { page, pageCount, total };
   },
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:url", content: `${SITE_URL}/inusitados` },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: TITLE },
-      { name: "twitter:description", content: DESCRIPTION },
-    ],
-    links: [{ rel: "canonical", href: `${SITE_URL}/inusitados` }],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify(
-          breadcrumbJsonLd([{ label: "Brindes inusitados", href: "/inusitados" }]),
-        ),
-      },
-    ],
-  }),
+  head: ({ loaderData }) => {
+    const { meta, links } = vitrinePageSeo({
+      path: "/inusitados",
+      title: TITLE,
+      description: DESCRIPTION,
+      page: loaderData?.page,
+      pageCount: loaderData?.pageCount,
+    });
+    return {
+      meta,
+      links,
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify(
+            breadcrumbJsonLd([{ label: "Brindes inusitados", href: "/inusitados" }]),
+          ),
+        },
+      ],
+    };
+  },
   component: InusitadosPage,
   errorComponent: () => (
     <main id="conteudo" className="container py-16 text-center text-muted-foreground">
@@ -67,7 +61,9 @@ export const Route = createFileRoute("/inusitados")({
 });
 
 function InusitadosPage() {
-  const { data: products } = useSuspenseQuery(unusualQueryOptions);
+  const { page = 1 } = Route.useSearch();
+  const { data } = useSuspenseQuery(unusualQueryOptions(page));
+  const products = data.items;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -81,13 +77,23 @@ function InusitadosPage() {
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{DESCRIPTION}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {products.length}{" "}
-            {products.length === 1 ? "produto encontrado" : "produtos encontrados"}
+            {data.total} {data.total === 1 ? "produto encontrado" : "produtos encontrados"}
           </p>
         </header>
         <ShowcaseGrid
           products={products}
           emptyMessage="Ainda não há brindes marcados como inusitados. Nossa curadoria está trabalhando nisso."
+        />
+        {products.length === 0 && data.pageCount > 1 && (
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            Esta página não tem brindes inusitados. Use a navegação para voltar.
+          </p>
+        )}
+        <PaginationNav
+          basePath="/inusitados"
+          page={data.page}
+          pageCount={data.pageCount}
+          label="Paginação dos brindes inusitados"
         />
       </main>
       <SiteFooter />
