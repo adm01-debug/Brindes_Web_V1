@@ -29,6 +29,12 @@ import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import {
+  MENSAGENS_POR_PAGINA,
+  cursorAnterior,
+  mesclarMensagens,
+  type MensagemDoCursor,
+} from "@/lib/mensagens-paginacao";
 
 export const Route = createFileRoute("/_authenticated/painel/mensagens/$id")({
   component: MessageThreadPage,
@@ -91,6 +97,12 @@ function MessageThreadPage() {
   const [search, setSearch] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [matchIdx, setMatchIdx] = useState(0);
+  // E159: "carregar anteriores" avança por cursor a partir da mensagem mais antiga.
+  const [carregandoAnteriores, setCarregandoAnteriores] = useState(false);
+  const [temAnteriores, setTemAnteriores] = useState(true);
+  // Só rola para o fim depois de carregar anteriores: a mensagem mais antiga
+  // precisa continuar visível, senão a carga joga a pessoa para o fim.
+  const carregouAnterioresRef = useRef(false);
 
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null));
@@ -115,24 +127,64 @@ function MessageThreadPage() {
     },
   });
 
-  const {
-    data: messages = [],
-    isError: mensagensErro,
-    error: mensagensError,
-  } = useQuery({
+  // Lê as mais recentes primeiro (o teto do PostgREST é 1.000 linhas; ordem
+  // crescente sem limite escondia as mensagens novas em conversa longa) e
+  // mantém em tela o que já foi carregado, em ordem de leitura.
+  const mensagensQuery = useQuery({
     queryKey: ["messages", id],
     queryFn: async (): Promise<Message[]> => {
+      // Primeira carga = as mais recentes; "carregar anteriores" acrescenta
+      // páginas por cursor sem mudar a chave, então o realtime (que invalida
+      // esta mesma chave) continua atualizando a conversa em tela.
       const { data, error } = await supabase
         .from("messages")
         .select(
           "id, body, sender_id, created_at, read_at, attachment_url, attachment_type, attachment_name, attachment_size, reply_to_id",
         )
         .eq("conversation_id", id)
-        .order("created_at", { ascending: true });
+        .order("created_at", { ascending: false })
+        .limit(MENSAGENS_POR_PAGINA);
       if (error) throw error;
-      return (data ?? []) as Message[];
+      return data ?? [];
     },
   });
+  const { data: paginaAtual = [], isError: mensagensErro, error: mensagensError } = mensagensQuery;
+
+  const [messages, setMessages] = useState<Message[]>([]);
+  useEffect(() => {
+    // Página nova entra mesclada por id: o realtime pode revalidar e trazer
+    // a mesma mensagem, sem duplicar na tela.
+    setMessages((atuais) => mesclarMensagens<MensagemDoCursor & Message>(atuais, paginaAtual));
+    setTemAnteriores(paginaAtual.length === MENSAGENS_POR_PAGINA);
+  }, [paginaAtual]);
+
+  async function carregarAnteriores() {
+    const cursor = cursorAnterior(messages);
+    if (!cursor || carregandoAnteriores) return;
+    setCarregandoAnteriores(true);
+    try {
+      const { data, error } = await supabase
+        .from("messages")
+        .select(
+          "id, body, sender_id, created_at, read_at, attachment_url, attachment_type, attachment_name, attachment_size, reply_to_id",
+        )
+        .eq("conversation_id", id)
+        .lt("created_at", cursor)
+        .order("created_at", { ascending: false })
+        .limit(MENSAGENS_POR_PAGINA);
+      if (error) throw error;
+      const lote = (data ?? []) as Message[];
+      setMessages((atuais) => mesclarMensagens<MensagemDoCursor & Message>(atuais, lote));
+      carregouAnterioresRef.current = true;
+      setTemAnteriores(lote.length === MENSAGENS_POR_PAGINA);
+    } catch (erro) {
+      toast.error("Não foi possível carregar mensagens anteriores", {
+        description: erro instanceof Error ? erro.message : undefined,
+      });
+    } finally {
+      setCarregandoAnteriores(false);
+    }
+  }
 
   const messageIds = useMemo(() => messages.map((m) => m.id), [messages]);
   const messageById = useMemo(() => {
@@ -146,7 +198,9 @@ function MessageThreadPage() {
     isError: reacoesErro,
     error: reacoesError,
   } = useQuery({
-    queryKey: ["message-reactions", id, messageIds.length],
+    // Chave sem o tamanho da lista: carregar anteriores não pode zerar as
+    // reações já desenhadas em tela.
+    queryKey: ["message-reactions", id],
     enabled: messageIds.length > 0,
     queryFn: async (): Promise<Array<{ message_id: string; user_id: string; emoji: string }>> => {
       const { data, error } = await supabase
@@ -225,6 +279,10 @@ function MessageThreadPage() {
   }, [activeMatchId]);
 
   useEffect(() => {
+    if (carregouAnterioresRef.current) {
+      carregouAnterioresRef.current = false;
+      return;
+    }
     if (matches.length > 0) return;
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, matches.length]);
@@ -232,7 +290,10 @@ function MessageThreadPage() {
   // marca as mensagens do outro como lidas
   useEffect(() => {
     if (!me || messages.length === 0) return;
-    const unread = messages.filter((m) => m.sender_id !== me && !m.read_at).map((m) => m.id);
+    // Só as 100 mais recentes: "carregar anteriores" não deve marcar como lida
+    // uma conversa que a pessoa nunca rolou até o fim.
+    const recentes = messages.slice(-100);
+    const unread = recentes.filter((m) => m.sender_id !== me && !m.read_at).map((m) => m.id);
     if (unread.length === 0) return;
     supabase
       .from("messages")
@@ -493,6 +554,26 @@ function MessageThreadPage() {
           <p className="text-center text-sm text-muted-foreground">Sem mensagens ainda.</p>
         ) : (
           <ul className="space-y-3">
+            {temAnteriores && (
+              <li className="flex justify-center">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void carregarAnteriores()}
+                  disabled={carregandoAnteriores}
+                >
+                  {carregandoAnteriores ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Carregando…
+                    </>
+                  ) : (
+                    <>
+                      <ChevronUp className="mr-2 h-4 w-4" /> Carregar anteriores
+                    </>
+                  )}
+                </Button>
+              </li>
+            )}
             {messages.map((m) => {
               const mine = m.sender_id === me;
               const isMatch = normalizedSearch.length > 0 && matches.includes(m.id);
