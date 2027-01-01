@@ -38,6 +38,8 @@ export const Route = createFileRoute("/_authenticated/painel/admin/empresas/$id"
  */
 const PERIODOS = { 30: "30 dias", 90: "90 dias", 365: "12 meses" } as const;
 type Periodo = keyof typeof PERIODOS;
+/** Lista tipada: `Object.keys` devolve texto e obrigava um cast duplo para `Periodo`. */
+const PERIODOS_LISTA: readonly Periodo[] = [30, 90, 365];
 
 const STATUS_LABEL: Record<
   string,
@@ -254,7 +256,7 @@ function AdminEmpresaAudienciaPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(Object.keys(PERIODOS) as unknown as Periodo[]).map((p) => (
+              {PERIODOS_LISTA.map((p) => (
                 <SelectItem key={p} value={String(p)}>
                   {PERIODOS[p]}
                 </SelectItem>

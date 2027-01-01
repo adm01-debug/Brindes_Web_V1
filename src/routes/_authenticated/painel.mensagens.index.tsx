@@ -94,7 +94,7 @@ function MessagesListPage() {
         .order("last_message_at", { ascending: false })
         .limit(200);
       if (error) throw error;
-      return (data ?? []) as unknown as Row[];
+      return data ?? [];
     },
   });
 

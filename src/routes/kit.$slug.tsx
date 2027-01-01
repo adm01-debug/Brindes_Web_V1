@@ -52,7 +52,7 @@ const kitItemsQO = (kitId: string) =>
   queryOptions({
     queryKey: ["kit-items", kitId],
     staleTime: 5 * 60_000,
-    queryFn: async (): Promise<KitItem[]> => {
+    queryFn: async () => {
       const { data, error } = await supabase
         .from("kit_items")
         .select(
@@ -71,7 +71,7 @@ const kitItemsQO = (kitId: string) =>
       if (error) throw error;
       // Produto despublicado ou de empresa não aprovada não pode aparecer no
       // kit, ainda que a linha de `kit_items` continue lá.
-      return ((data ?? []) as unknown as KitItem[]).filter(
+      return (data ?? []).filter(
         (i) =>
           i.product &&
           i.product.is_active &&
@@ -146,39 +146,6 @@ export const Route = createFileRoute("/kit/$slug")({
     </div>
   ),
 });
-
-type KitItem = {
-  id: string;
-  suggested_quantity: number | null;
-  sort_order: number;
-  product: {
-    id: string;
-    name: string;
-    slug: string | null;
-    short_description: string | null;
-    price: number | null;
-    price_on_request: boolean;
-    promo_price: number | null;
-    is_clearance: boolean | null;
-    is_unusual: boolean | null;
-    video_url: string | null;
-    min_order_quantity: number | null;
-    price_tiers: { min_qty: number; max_qty: number | null; unit_price: number }[] | null;
-
-    is_active: boolean;
-    deleted_at: string | null;
-    moderation_status: string;
-    company: {
-      id: string;
-      slug: string;
-      name: string;
-      status: string;
-      plan: string | null;
-      featured_until: string | null;
-    } | null;
-    images: { url: string; sort_order: number }[] | null;
-  } | null;
-};
 
 function KitDetailPage() {
   const { slug } = Route.useParams();

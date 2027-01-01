@@ -138,7 +138,7 @@ function LeadsPage() {
       if (kindFilter !== "all") q = q.eq("kind", kindFilter);
       const { data, error } = await q;
       if (error) throw error;
-      return (data ?? []) as unknown as LeadRow[];
+      return data ?? [];
     },
   });
 
@@ -212,9 +212,18 @@ function LeadsPage() {
   }, [data, search, statusFilter]);
 
   const counts = useMemo(() => {
-    const c = { total: data?.length ?? 0, new: 0, contacted: 0, won: 0, lost: 0, archived: 0 };
+    const c: Record<LeadStatus | "total", number> = {
+      total: data?.length ?? 0,
+      new: 0,
+      contacted: 0,
+      won: 0,
+      lost: 0,
+      archived: 0,
+    };
+    // `leads.status` é texto do banco: um estado novo chega aqui antes desta
+    // tela conhecê-lo (foi o que `archived` fez). Conta só o que a tela separa.
     data?.forEach((l) => {
-      c[l.status] += 1;
+      if (l.status in c) c[l.status as LeadStatus] += 1;
     });
     return c;
   }, [data]);
@@ -231,7 +240,7 @@ function LeadsPage() {
         email: l.email,
         phone: l.phone,
         quantity: l.quantity,
-        kind: l.kind,
+        kind: l.kind as LeadKind,
         product: l.product,
         statusLabel: statusMeta(l.status).label,
         department: l.department,
@@ -345,8 +354,14 @@ function LeadsPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold">{lead.name}</h3>
-                      <Badge variant="outline" className={KIND_META[lead.kind].className}>
-                        {KIND_META[lead.kind].label}
+                      <Badge
+                        variant="outline"
+                        className={
+                          KIND_META[lead.kind as LeadKind]?.className ??
+                          "bg-muted text-muted-foreground border-border"
+                        }
+                      >
+                        {KIND_META[lead.kind as LeadKind]?.label ?? lead.kind}
                       </Badge>
                       <Badge variant="outline" className={meta.className}>
                         {meta.label}

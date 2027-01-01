@@ -32,19 +32,6 @@ export const Route = createFileRoute("/_authenticated/painel/perguntas")({
 
 type Status = "pending" | "answered" | "rejected" | "all";
 
-interface QuestionRow {
-  id: string;
-  product_id: string;
-  company_id: string;
-  asker_name: string;
-  question: string;
-  answer: string | null;
-  status: string;
-  created_at: string;
-  answered_at: string | null;
-  product: { id: string; name: string; slug: string | null } | null;
-}
-
 const STATUS_META: Record<string, { label: string; className: string }> = {
   pending: {
     label: "Pendente",
@@ -102,7 +89,7 @@ function PerguntasPage() {
       if (filter !== "all") q = q.eq("status", filter);
       const { data, error } = await q;
       if (error) throw error;
-      return (data ?? []) as unknown as QuestionRow[];
+      return data ?? [];
     },
   });
 

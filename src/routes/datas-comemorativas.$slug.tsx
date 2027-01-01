@@ -11,16 +11,6 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { formatDateLabel, type CommemorativeDate } from "@/lib/commemorative-dates";
 
-type ListedProduct = {
-  id: string;
-  name: string;
-  price: number | null;
-  price_on_request: boolean;
-  short_description: string | null;
-  company: { id: string; slug: string; name: string } | null;
-  images: { url: string; sort_order: number }[] | null;
-};
-
 const dateQO = (slug: string) =>
   queryOptions({
     queryKey: ["commemorative-date", slug],
@@ -43,7 +33,7 @@ const dateProductsQO = (date: CommemorativeDate) =>
     queryKey: ["commemorative-date-products", date.id],
     // Catálogo público muda pouco: 5 min evita refetch a cada hover.
     staleTime: 5 * 60 * 1000,
-    queryFn: async (): Promise<ListedProduct[]> => {
+    queryFn: async () => {
       // 1) Produtos explicitamente marcados para esta data
       const { data: tagged, error: taggedError } = await supabase
         .from("product_commemorative_dates")
@@ -61,17 +51,7 @@ const dateProductsQO = (date: CommemorativeDate) =>
       if (taggedError) throw taggedError;
 
       const explicit = (tagged ?? [])
-        .map(
-          (row) =>
-            row.product as unknown as
-              | (ListedProduct & {
-                  is_active: boolean;
-                  deleted_at: string | null;
-                  moderation_status: string;
-                  company: { id: string; slug: string; name: string; status: string } | null;
-                })
-              | null,
-        )
+        .map((row) => row.product)
         .filter(
           (p): p is NonNullable<typeof p> =>
             !!p &&
@@ -81,7 +61,7 @@ const dateProductsQO = (date: CommemorativeDate) =>
             p.company?.status === "approved",
         );
 
-      if (explicit.length > 0) return explicit as ListedProduct[];
+      if (explicit.length > 0) return explicit;
 
       // 2) Fallback: busca por palavra-chave da data
       const term = date.keywords?.[0] ?? date.name;
