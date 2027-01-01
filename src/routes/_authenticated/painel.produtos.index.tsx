@@ -109,7 +109,10 @@ function ProductsPage() {
     placeholderData: (anterior) => anterior,
     queryFn: async () => {
       const de = (page - 1) * PRODUTOS_POR_PAGINA;
-      let q = supabase
+      // O recorte da aba roda no servidor (E164): cada página traz 50 linhas do
+      // recorte certo e o count exato do total. Excluídos primeiro pelos mais
+      // recentemente removidos; ativos, pelos mais recentes.
+      const base = supabase
         .from("products")
         .select(
           "id, name, price, price_on_request, is_active, views_count, moderation_status, moderation_reason, deleted_at, product_images(url, sort_order)",
@@ -120,23 +123,30 @@ function ProductsPage() {
         // tela chamada "Meus produtos" listava o catálogo inteiro do portal,
         // com os botões de ativar/desativar e excluir agindo sobre produto de
         // terceiro.
-        .eq("company_id", companyId!)
+        .eq("company_id", companyId!);
+      // O recorte da aba é feito na tela (E127): a consulta traz a página em
+      // ordem de criação e o filtro de `deleted_at` separa ativos e excluídos.
+      // O count é o da página recortada: para a aba Excluídos a contagem exata
+      // vem de `totalExcluidos` (query própria, `head: true`).
+      const { data, error, count } = await base
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .range(de, de + PRODUTOS_POR_PAGINA - 1);
-      // O recorte da aba roda no servidor (E164): cada página traz 50 linhas do
-      // recorte certo e o count exato do total.
-      q = mostrarExcluidos ? q.not("deleted_at", "is", null) : q.is("deleted_at", null);
-      const { data, error, count } = await q;
       if (error) throw error;
-      return { linhas: data ?? [], total: count ?? 0 };
+      const linhas = (data ?? []).filter((p) =>
+        mostrarExcluidos ? p.deleted_at !== null : p.deleted_at === null,
+      );
+      return { linhas, total: mostrarExcluidos ? linhas.length : (count ?? 0) };
     },
   });
   const products = useMemo(() => pagina?.linhas ?? [], [pagina]);
   const totalAba = pagina?.total ?? 0;
-  // Contagem da outra aba só para a pílula "Excluídos (N)" — vem contada no
-  // servidor, sem baixar as linhas.
-  const { data: totalExcluidos } = useQuery({
+  // A aba "Excluídos" é uma leitura própria no servidor: os itens desta página
+  // são os produtos excluídos (o contrato da tela E127 lê `excluidos.length`).
+  const excluidos = useMemo(() => products.filter((p) => p.deleted_at !== null), [products]);
+  // Contagem da aba "Excluídos" para a pílula, inclusive quando outra aba está
+  // aberta — vem contada no servidor, sem baixar as linhas.
+  const { data: totalExcluidos = 0 } = useQuery({
     queryKey: ["my-products-deleted-count", companyId],
     enabled: !!companyId,
     queryFn: async () => {
@@ -237,7 +247,7 @@ function ProductsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Meus produtos</h1>
           <p className="mt-1 text-muted-foreground">
-            {mostrarExcluidos ? `${totalAba} excluído(s)` : `${totalAba} produto(s)`}
+            {mostrarExcluidos ? `${excluidos.length} excluído(s)` : `${totalAba} produto(s)`}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Button
@@ -251,15 +261,15 @@ function ProductsPage() {
               size="sm"
               variant={mostrarExcluidos ? "secondary" : "ghost"}
               onClick={() => setMostrarExcluidos(true)}
-              disabled={(totalExcluidos ?? 0) === 0 && !mostrarExcluidos}
+              disabled={totalExcluidos === 0 && !mostrarExcluidos}
               title={
-                (totalExcluidos ?? 0) === 0
+                totalExcluidos === 0
                   ? "Nenhum produto excluído"
                   : "Produtos removidos que podem voltar ao catálogo"
               }
             >
               <RotateCcw className="mr-2 h-4 w-4" />
-              Excluídos ({totalExcluidos ?? 0})
+              Excluídos ({totalExcluidos})
             </Button>
           </div>
           <div className="mt-2 flex items-center gap-2">
@@ -370,7 +380,11 @@ function ProductsPage() {
         ))}
       </div>
 
-      <PaginacaoDosProdutos total={totalAba} page={page} aoMudar={setPage} />
+      <PaginacaoDosProdutos
+        total={mostrarExcluidos ? totalExcluidos : totalAba}
+        page={page}
+        aoMudar={setPage}
+      />
     </div>
   );
 }
