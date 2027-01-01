@@ -8,6 +8,7 @@ import { signInWithGoogle } from "@/lib/google-oauth";
 import {
   emailSchema,
   evaluatePasswordStrength,
+  newPasswordSchema,
   passwordSchema,
   translateAuthError,
 } from "@/lib/auth-form";
@@ -82,7 +83,9 @@ function AuthPage() {
     const companyName = String(form.get("company_name") ?? "").trim();
     if (companyName.length < 2) return toast.error("Informe o nome da empresa");
     const email = emailSchema.safeParse(form.get("email"));
-    const password = passwordSchema.safeParse(form.get("password"));
+    // E047: cadastro recusa senha fraca (`12345678`); o login abaixo mantém
+    // `passwordSchema` para não travar quem já tem conta.
+    const password = newPasswordSchema.safeParse(form.get("password"));
     if (!email.success) return toast.error(email.error.issues[0].message);
     if (!password.success) return toast.error(password.error.issues[0].message);
 
@@ -319,7 +322,8 @@ function AuthPage() {
                       </div>
                     ) : (
                       <p className="text-xs text-muted-foreground">
-                        Mínimo de 8 caracteres. Evite senhas reutilizadas em outros sites.
+                        Mínimo de 8 caracteres, com letras, números e símbolos. Evite senhas
+                        reutilizadas em outros sites.
                       </p>
                     )}
                   </div>
