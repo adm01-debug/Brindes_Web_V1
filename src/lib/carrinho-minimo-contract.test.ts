@@ -47,7 +47,10 @@ describe("pedido m?nimo no carrinho", () => {
       /minOrderQuantity=\{product\.min_order_quantity/,
     );
     const kit = read("src/routes/kit.$slug.tsx");
-    expect(kit).toMatch(/min_order_quantity,\s*\n\s*price_tiers/);
+    // E155: o fragmento de faixas vem de product-queries; o que importa é que
+    // a consulta do kit ainda traga `min_order_quantity` (e não o perdido).
+    expect(kit).toMatch(/min_order_quantity/);
+    expect(kit).toMatch(/PRODUCT_PRICE_TIERS_FIELDS/);
     expect(kit).toMatch(/min_order_quantity:\s*p\.min_order_quantity/);
   });
 
