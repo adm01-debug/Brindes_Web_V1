@@ -111,7 +111,7 @@ function MessageThreadPage() {
         .eq("id", id)
         .maybeSingle();
       if (error) throw error;
-      return data as unknown as Conversation | null;
+      return data;
     },
   });
 

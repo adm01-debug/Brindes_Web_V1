@@ -75,27 +75,6 @@ type Kit = {
   kit_items: { count: number }[];
 };
 
-type KitItem = {
-  id: string;
-  suggested_quantity: number | null;
-  sort_order: number;
-  product: {
-    id: string;
-    name: string;
-    price: number | null;
-    price_on_request: boolean;
-    company: { name: string } | null;
-  } | null;
-};
-
-type ProductOption = {
-  id: string;
-  name: string;
-  price: number | null;
-  price_on_request: boolean;
-  company: { name: string } | null;
-};
-
 type KitForm = {
   id?: string;
   name: string;
@@ -157,7 +136,7 @@ function AdminKitsPage() {
         .order("sort_order")
         .order("name");
       if (error) throw error;
-      return (data ?? []) as unknown as Kit[];
+      return data ?? [];
     },
   });
 
@@ -177,7 +156,7 @@ function AdminKitsPage() {
         .eq("kit_id", kitAberto!.id)
         .order("sort_order");
       if (error) throw error;
-      return (data ?? []) as unknown as KitItem[];
+      return data ?? [];
     },
   });
 
@@ -199,7 +178,7 @@ function AdminKitsPage() {
         .eq("company.status", "approved")
         .limit(10);
       if (error) throw error;
-      return (data ?? []) as unknown as ProductOption[];
+      return data ?? [];
     },
   });
 
