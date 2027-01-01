@@ -32,7 +32,8 @@ type ReviewRow = {
   rating: number;
   title: string | null;
   comment: string | null;
-  status: "pending" | "approved" | "rejected";
+  /** Texto do banco (`company_reviews_status_chk`); o badge trata o desconhecido como pendente. */
+  status: string;
   moderation_reason: string | null;
   created_at: string;
   company: { name: string; slug: string } | null;
@@ -85,7 +86,7 @@ function ReviewList({ status }: { status: StatusFilter }) {
     error: reviewsError,
   } = useQuery({
     queryKey: ["admin-reviews", status],
-    queryFn: async (): Promise<ReviewRow[]> => {
+    queryFn: async () => {
       const { data, error } = await supabase
         .from("company_reviews")
         .select(
@@ -95,7 +96,7 @@ function ReviewList({ status }: { status: StatusFilter }) {
         .order("created_at", { ascending: false })
         .limit(100);
       if (error) throw error;
-      return (data ?? []) as unknown as ReviewRow[];
+      return data ?? [];
     },
   });
 
@@ -293,7 +294,7 @@ function ReviewCard({ review, onChange }: { review: ReviewRow; onChange: () => v
   );
 }
 
-function StatusBadge({ status }: { status: ReviewRow["status"] }) {
+function StatusBadge({ status }: { status: string }) {
   if (status === "approved")
     return (
       <Badge className="bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400">

@@ -72,9 +72,7 @@ function ComparePage() {
         .eq("moderation_status", "approved")
         .is("deleted_at", null);
       if (error) throw error;
-      const rows = ((data ?? []) as unknown as CompareProduct[]).filter(
-        (p) => p.company?.status === "approved",
-      );
+      const rows = (data ?? []).filter((p) => p.company?.status === "approved");
       // preserve ordem dos ids selecionados
       return ids.map((id) => rows.find((r) => r.id === id)).filter(Boolean) as CompareProduct[];
     },

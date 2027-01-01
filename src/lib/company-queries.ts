@@ -88,7 +88,7 @@ export const companyProductsQO = (companyId: string, page = 1) =>
       if (error) throw error;
 
       return {
-        items: (data ?? []) as unknown as CompanyProduct[],
+        items: data ?? [],
         total: count ?? 0,
         page: safePage,
         pageSize: COMPANY_PAGE_SIZE,
