@@ -57,7 +57,8 @@ export function paginaAlemDoFim(
  * Página 1 não leva `?page=1`: uma URL só por conteúdo.
  */
 export function indexPageHead(params: {
-  path: "/brindes-a-z" | "/empresas-a-z";
+  /** Caminho da vitrine, sem query string. */
+  path: string;
   baseTitle: string;
   description: string;
   /** Página pedida na URL (`?page=`). */
