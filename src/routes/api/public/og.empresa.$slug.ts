@@ -17,7 +17,7 @@ function placeholderResponse(request: Request): Response {
 }
 
 async function sha1Hex(bytes: Uint8Array): Promise<string> {
-  const buf = bytes.slice().buffer as ArrayBuffer;
+  const buf = bytes.slice().buffer;
   const hash = await crypto.subtle.digest("SHA-1", buf);
   return Array.from(new Uint8Array(hash))
     .map((b) => b.toString(16).padStart(2, "0"))

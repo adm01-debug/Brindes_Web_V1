@@ -147,13 +147,7 @@ function AdminProdutosPage() {
         _limit: 10,
       });
       if (error) throw error;
-      return (data ?? []) as {
-        product_id: string;
-        name: string;
-        slug: string | null;
-        company_name: string | null;
-        total_views: number;
-      }[];
+      return data ?? [];
     },
   });
 

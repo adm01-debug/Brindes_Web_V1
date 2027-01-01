@@ -254,7 +254,7 @@ function AdminEmpresasPage() {
       ) : (
         <div className="space-y-3">
           {filtered.map((c) => {
-            const status = c.status as Status;
+            const status = c.status;
             const meta = STATUS_META[status];
             const Icon = meta.icon;
             const location = [c.city, c.state].filter(Boolean).join(" / ");
@@ -268,7 +268,7 @@ function AdminEmpresasPage() {
                         <Icon className="h-3 w-3" />
                         {meta.label}
                       </Badge>
-                      <PlanBadge plan={c.plan as never} featuredUntil={c.featured_until} />
+                      <PlanBadge plan={c.plan} featuredUntil={c.featured_until} />
                     </div>
                     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <span>/{c.slug}</span>
@@ -281,7 +281,7 @@ function AdminEmpresasPage() {
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <label className="text-xs font-medium text-muted-foreground">Plano:</label>
                         <Select
-                          value={(c.plan as string) ?? "free"}
+                          value={c.plan ?? "free"}
                           onValueChange={(v) =>
                             planMutation.mutate({
                               id: c.id,
@@ -313,7 +313,7 @@ function AdminEmpresasPage() {
                               onChange={(e) =>
                                 planMutation.mutate({
                                   id: c.id,
-                                  plan: c.plan as "pro" | "premium",
+                                  plan: c.plan,
                                   featured_until: fimDoDiaSP(e.target.value),
                                 })
                               }

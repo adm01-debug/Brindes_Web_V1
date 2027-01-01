@@ -32,7 +32,7 @@ describe("data de validade no fuso de S?o Paulo", () => {
 
   it("ida e volta preserva qualquer dia do ano", () => {
     for (const dia of ["2026-03-01", "2026-06-30", "2026-12-31", "2027-01-01"]) {
-      expect(dataNoFusoSP(fimDoDiaSP(dia)!)).toBe(dia);
+      expect(dataNoFusoSP(fimDoDiaSP(dia))).toBe(dia);
     }
   });
 

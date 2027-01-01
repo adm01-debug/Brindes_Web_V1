@@ -133,7 +133,7 @@ describe("facetHubHead", () => {
       heading: "Eventos",
       terms: [{ slug: "feiras", name: "Feiras" }],
     });
-    const itemList = JSON.parse((h.scripts![1] as { children: string }).children);
+    const itemList = JSON.parse((h.scripts[1] as { children: string }).children);
     expect(itemList.itemListElement[0].url).toBe(`${SITE_URL}/brindes-por-evento/feiras`);
   });
 });

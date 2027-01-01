@@ -10,11 +10,8 @@ const AMOSTRAS: Array<[string, Uint8Array<ArrayBuffer>]> = [
   ["image/png", b(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0)],
   ["image/gif", txt("GIF89a")],
   ["image/gif", txt("GIF87a")],
-  [
-    "image/webp",
-    new Uint8Array([...txt("RIFF"), 1, 2, 3, 4, ...txt("WEBP")]) as Uint8Array<ArrayBuffer>,
-  ],
-  ["image/avif", new Uint8Array([0, 0, 0, 0x20, ...txt("ftypavif")]) as Uint8Array<ArrayBuffer>],
+  ["image/webp", new Uint8Array([...txt("RIFF"), 1, 2, 3, 4, ...txt("WEBP")])],
+  ["image/avif", new Uint8Array([0, 0, 0, 0x20, ...txt("ftypavif")])],
   ["application/pdf", txt("%PDF-1.7")],
 ];
 

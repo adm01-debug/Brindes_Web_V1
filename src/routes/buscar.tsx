@@ -112,7 +112,7 @@ function stripDefaults(state: SearchState): RawSearch {
   for (const key of Object.keys(SEARCH_DEFAULTS) as (keyof SearchState)[]) {
     if (state[key] !== SEARCH_DEFAULTS[key]) out[key] = state[key];
   }
-  return out as RawSearch;
+  return out;
 }
 
 /** Converte o parâmetro CSV da URL em lista de slugs limpa e sem duplicatas. */
@@ -332,7 +332,7 @@ function SearchPage() {
     // `searchPatch` decide se o patch reseta a página. Ver src/lib/search-state.ts:
     // montar `{ [key]: value, page: 1 }` aqui fazia a paginação nunca sair da
     // página 1, porque com key === "page" o literal sobrescrevia o valor.
-    applySearch(searchPatch(key, value) as Partial<SearchState>);
+    applySearch(searchPatch(key, value));
   };
 
   /** Aplica a nova seleção de vitrines na URL (fonte de verdade do filtro). */
@@ -353,11 +353,8 @@ function SearchPage() {
         .from("facet_terms")
         .select("slug, name")
         .in("slug", selectedFacets);
-      if (error) return {} as Record<string, string>;
-      return Object.fromEntries((data ?? []).map((t) => [t.slug, t.name])) as Record<
-        string,
-        string
-      >;
+      if (error) return {};
+      return Object.fromEntries((data ?? []).map((t) => [t.slug, t.name]));
     },
   });
 
@@ -557,11 +554,7 @@ function SearchPage() {
               <SearchFacetFilter selected={selectedFacets} onChange={setFacets} />
             </div>
             <div className="mt-3 flex gap-2">
-              <Button
-                type="button"
-                size="sm"
-                onClick={(e) => submitSearch(e as unknown as React.FormEvent)}
-              >
+              <Button type="button" size="sm" onClick={(e) => submitSearch(e)}>
                 Aplicar filtros
               </Button>
               <Button type="button" size="sm" variant="ghost" onClick={clearAll}>

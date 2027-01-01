@@ -70,7 +70,7 @@ function useUserRoles() {
     queryFn: async (): Promise<UserRoleRow[]> => {
       const { data, error } = await supabase.rpc("admin_list_user_roles");
       if (error) throw error;
-      return (data ?? []) as UserRoleRow[];
+      return data ?? [];
     },
   });
 }

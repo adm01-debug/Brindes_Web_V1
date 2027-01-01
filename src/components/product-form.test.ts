@@ -15,7 +15,7 @@ const h = vi.hoisted(() => ({
   estado: [] as unknown[],
   indice: 0,
   efeitos: [] as (() => unknown)[],
-  linhas: {} as Record<string, unknown[]>,
+  linhas: {},
   gravacoes: [] as Gravacao[],
   erros: [] as string[],
   form: null as null | { setValue: (campo: string, valor: string) => void },
@@ -39,7 +39,7 @@ vi.mock("react-hook-form", async (original) => {
   const real = await original<typeof import("react-hook-form")>();
   const useForm = (opcoes: Parameters<typeof real.useForm>[0]) => {
     const form = real.useForm(opcoes);
-    h.form = form as unknown as typeof h.form;
+    h.form = form;
     const handleSubmit = ((fn: Parameters<typeof form.handleSubmit>[0]) => {
       const enviar = form.handleSubmit(fn);
       h.enviar = () => enviar();

@@ -44,7 +44,7 @@ export function FacetRelated({
         .eq("is_active", true)
         .limit(500);
       if (error) throw error;
-      return (data ?? []) as unknown as TermRow[];
+      return data ?? [];
     },
   });
 

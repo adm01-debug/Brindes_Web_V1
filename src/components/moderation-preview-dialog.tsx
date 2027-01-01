@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { ImageOff } from "lucide-react";
+import { PRODUCT_PRICE_TIERS_FIELDS } from "@/lib/product-queries";
 
 /**
  * Pré-visualização de produto para a fila de moderação.
@@ -112,7 +113,7 @@ export function ModerationPreviewDialog({
            customization_options, video_url, is_clearance, is_unusual,
            images:product_images(id, url, sort_order, is_primary),
            variants:product_variants(id, name, price_adjustment),
-           tiers:product_price_tiers(min_qty, max_qty, unit_price)`,
+           ${PRODUCT_PRICE_TIERS_FIELDS}`,
         )
         .eq("id", productId!)
         .single();
@@ -140,7 +141,7 @@ export function ModerationPreviewDialog({
         {isLoading && <div className="h-64 animate-pulse rounded-md bg-muted" />}
         {isError && (
           <p className="text-sm text-destructive">
-            Não foi possível carregar o produto: {String((error as Error)?.message ?? error)}
+            Não foi possível carregar o produto: {String(error?.message ?? error)}
           </p>
         )}
 

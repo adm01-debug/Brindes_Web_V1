@@ -11,6 +11,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { Tag, ArrowRight } from "lucide-react";
 import { CategoryIcon } from "@/components/category-icon";
+import { PRODUCT_CARD_FIELDS, aplicarFiltroPublico } from "@/lib/product-queries";
 
 const categoryQueryOptions = (slug: string) =>
   queryOptions({
@@ -36,24 +37,13 @@ const categoryProductsQueryOptions = (categoryId: string | undefined) =>
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       if (!categoryId) return [];
-      const { data, error } = await supabase
+      const consulta = supabase
         .from("products")
-        .select(
-          `
-          id, name, price, price_on_request, short_description,
-          promo_price, is_clearance, is_unusual, video_url,
-          price_tiers:product_price_tiers(min_qty, max_qty, unit_price),
-          company:companies!inner(id, slug, name, status, plan, featured_until),
-          images:product_images(url, alt_text, sort_order)
-        `,
-        )
+        .select(PRODUCT_CARD_FIELDS)
         .eq("category_id", categoryId)
-        .eq("is_active", true)
-        .is("deleted_at", null)
-        .eq("moderation_status", "approved")
-        .eq("company.status", "approved")
         .order("created_at", { ascending: false })
         .limit(48);
+      const { data, error } = await aplicarFiltroPublico(consulta);
       if (error) throw error;
       return data ?? [];
     },

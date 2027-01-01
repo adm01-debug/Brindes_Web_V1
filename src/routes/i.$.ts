@@ -60,7 +60,7 @@ export const Route = createFileRoute("/i/$")({
   server: {
     handlers: {
       GET: async ({ params, request }) => {
-        const splat = (params as { _splat?: string })._splat ?? "";
+        const splat = params._splat ?? "";
         const slashIndex = splat.indexOf("/");
         if (slashIndex <= 0) return badRequest("Caminho de mídia inválido");
 

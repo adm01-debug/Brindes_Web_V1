@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 const estado = vi.hoisted(() => ({
-  banco: "ok" as "ok" | "falha",
+  banco: "ok",
 }));
 
 vi.mock("@supabase/supabase-js", () => ({

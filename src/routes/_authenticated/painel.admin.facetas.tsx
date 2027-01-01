@@ -83,7 +83,7 @@ function AdminFacetasPage() {
         .order("sort_order")
         .order("name");
       if (error) throw error;
-      return (data ?? []) as FacetAxis[];
+      return data ?? [];
     },
   });
 
@@ -108,7 +108,7 @@ function AdminFacetasPage() {
         .order("sort_order")
         .order("name");
       if (error) throw error;
-      return (data ?? []) as FacetTerm[];
+      return data ?? [];
     },
   });
 

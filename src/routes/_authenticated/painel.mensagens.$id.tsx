@@ -130,7 +130,7 @@ function MessageThreadPage() {
         .eq("conversation_id", id)
         .order("created_at", { ascending: true });
       if (error) throw error;
-      return (data ?? []) as Message[];
+      return data ?? [];
     },
   });
 

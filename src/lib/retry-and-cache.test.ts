@@ -23,7 +23,7 @@ describe("fetchWithRetry", () => {
         return new Response("throttled", { status: 429, headers: { "retry-after": "0" } });
       }
       return new Response("ok", { status: 200 });
-    }) as unknown as typeof fetch;
+    });
 
     const res = await fetchWithRetry("https://exemplo.test/x", {}, { baseDelayMs: 1 });
     expect(res.status).toBe(200);
@@ -36,7 +36,7 @@ describe("fetchWithRetry", () => {
     globalThis.fetch = vi.fn(async () => {
       chamadas += 1;
       return new Response("bad", { status: 400 });
-    }) as unknown as typeof fetch;
+    });
 
     const res = await fetchWithRetry("https://exemplo.test/x", {}, { baseDelayMs: 1 });
     expect(res.status).toBe(400);

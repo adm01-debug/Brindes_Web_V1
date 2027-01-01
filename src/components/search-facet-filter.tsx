@@ -54,8 +54,8 @@ export function SearchFacetFilter({ selected, onChange, className }: SearchFacet
       if (axesRes.error) throw axesRes.error;
       if (termsRes.error) throw termsRes.error;
       return {
-        axes: (axesRes.data ?? []) as AxisRow[],
-        terms: (termsRes.data ?? []) as TermRow[],
+        axes: axesRes.data ?? [],
+        terms: termsRes.data ?? [],
       };
     },
   });

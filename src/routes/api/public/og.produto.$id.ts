@@ -17,7 +17,7 @@ function placeholderResponse(request: Request): Response {
 }
 
 async function sha1Hex(bytes: Uint8Array): Promise<string> {
-  const buf = bytes.slice().buffer as ArrayBuffer;
+  const buf = bytes.slice().buffer;
   const hash = await crypto.subtle.digest("SHA-1", buf);
   return Array.from(new Uint8Array(hash))
     .map((b) => b.toString(16).padStart(2, "0"))
@@ -82,7 +82,7 @@ export const Route = createFileRoute("/api/public/og/produto/$id")({
             async () => {
               const { data, error } = await supabaseAdmin.storage
                 .from("product-images")
-                .download(path!);
+                .download(path);
               if (error || !data) throw error ?? new Error("no file");
               return data;
             },

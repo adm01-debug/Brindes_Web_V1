@@ -61,7 +61,7 @@ const companiesAZQueryOptions = queryOptions({
       .map<CompanyIndexItem>((c) => ({
         id: c.id,
         name: c.name,
-        slug: c.slug as string,
+        slug: c.slug,
         city: c.city,
         state: c.state,
         plan: c.plan ?? null,

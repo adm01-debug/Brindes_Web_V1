@@ -65,7 +65,7 @@ const kitsQO = () =>
         .eq("is_active", true)
         .order("sort_order", { ascending: true });
       if (error) throw error;
-      return (data ?? []) as KitRow[];
+      return data ?? [];
     },
   });
 

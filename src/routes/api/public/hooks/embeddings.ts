@@ -97,7 +97,7 @@ export const Route = createFileRoute("/api/public/hooks/embeddings")({
         let skipped = 0;
 
         for (const produto of produtos ?? []) {
-          const categoria = produto.categories as unknown as { name: string } | null;
+          const categoria = produto.categories;
           const content = productEmbeddingContent({
             name: produto.name,
             short_description: produto.short_description,

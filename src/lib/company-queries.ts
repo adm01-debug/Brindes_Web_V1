@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { isUuid } from "@/lib/uuid";
+import { PRODUCT_CARD_FIELDS, aplicarFiltroPublico } from "@/lib/product-queries";
 
 /**
  * Catálogo da página da empresa, PAGINADO.
@@ -55,22 +56,13 @@ export const companyProductsQO = (companyId: string, page = 1) =>
       const from = (safePage - 1) * COMPANY_PAGE_SIZE;
       const to = from + COMPANY_PAGE_SIZE - 1;
 
-      const { data, error, count } = await supabase
+      const consulta = supabase
         .from("products")
-        .select(
-          `id, name, price, price_on_request, short_description,
-           promo_price, is_clearance, is_unusual, video_url,
-           price_tiers:product_price_tiers(min_qty, max_qty, unit_price),
-           company:companies!inner(id, slug, name, status, plan, featured_until),
-           images:product_images(url, alt_text, sort_order)`,
-          { count: "exact" },
-        )
+        .select(PRODUCT_CARD_FIELDS, { count: "exact" })
         .eq("company_id", companyId)
-        .eq("is_active", true)
-        .eq("moderation_status", "approved")
-        .is("deleted_at", null)
         .order("created_at", { ascending: false })
         .range(from, to);
+      const { data, error, count } = await aplicarFiltroPublico(consulta);
 
       const pageCount = Math.max(1, Math.ceil((count ?? 0) / COMPANY_PAGE_SIZE));
 

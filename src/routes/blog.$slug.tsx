@@ -99,7 +99,7 @@ export const Route = createFileRoute("/blog/$slug")({
 });
 
 function ArticlePage() {
-  const data = Route.useLoaderData() as { article: Article };
+  const data = Route.useLoaderData();
   const article = data.article;
   const related: Article[] = ARTICLES.filter((a) => a.slug !== article.slug).slice(0, 3);
   const relatedIntents: Intent[] = (article.related ?? [])

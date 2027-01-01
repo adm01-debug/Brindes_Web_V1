@@ -152,7 +152,7 @@ export const STATIC_ROUTES: Array<{ path: string; changefreq: string; priority: 
  */
 export const FACET_AXIS_PATH: Record<string, string> = Object.fromEntries(
   Object.entries(FACET_AXIS_HUB).filter(([eixo]) => eixo !== "categoria"),
-) as Record<string, string>;
+);
 
 /** Espelha FACET_PAGE_SIZE de src/lib/facet-queries.ts (24 itens/página). */
 export const FACET_PAGE_SIZE = 24;

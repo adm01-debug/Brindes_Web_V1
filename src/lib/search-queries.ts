@@ -94,7 +94,7 @@ export const searchProductsQO = (params: SearchParams) =>
         _facets: params.facetas ? params.facetas.split(",").filter(Boolean) : undefined,
       });
       if (error) throw error;
-      return (data ?? []) as SearchRpcRow[];
+      return data ?? [];
     },
   });
 
@@ -155,7 +155,7 @@ export const semanticProductsQO = (term: string) =>
         );
         return hits
           .map((h) => byId.get(h.id))
-          .filter((row): row is NonNullable<typeof row> => Boolean(row)) as SearchRpcRow[];
+          .filter((row): row is NonNullable<typeof row> => Boolean(row));
       } catch {
         // Busca vetorial é enriquecimento opcional: nunca derruba a página.
         return [];

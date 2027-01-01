@@ -97,7 +97,7 @@ function AdminEmpresaAudienciaPage() {
         _days: dias,
       });
       if (error) throw error;
-      return (data ?? []) as { day: string; views: number }[];
+      return data ?? [];
     },
   });
 
@@ -110,12 +110,7 @@ function AdminEmpresaAudienciaPage() {
         _days: dias,
       });
       if (error) throw error;
-      return (data ?? []) as {
-        product_id: string;
-        name: string;
-        slug: string | null;
-        total_views: number;
-      }[];
+      return data ?? [];
     },
   });
 

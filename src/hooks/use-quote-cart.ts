@@ -142,7 +142,7 @@ export function useQuoteCart() {
           for (const b of baixados) if (!porId.has(b.product_id)) porId.set(b.product_id, b);
           // Quantidade e observação do servidor são a fonte de verdade para o
           // que já existia nos dois lados.
-          for (const r of remoteItems as RemoteQuoteCartItem[]) {
+          for (const r of remoteItems) {
             const existente = porId.get(r.product_id);
             if (existente)
               porId.set(r.product_id, {

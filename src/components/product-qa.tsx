@@ -59,7 +59,7 @@ export function ProductQA({ productId, companyId, productName }: Props) {
         .order("answered_at", { ascending: false })
         .limit(50);
       if (error) throw error;
-      return (data ?? []) as Question[];
+      return data ?? [];
     },
   });
 
@@ -89,7 +89,7 @@ export function ProductQA({ productId, companyId, productName }: Props) {
         .order("created_at", { ascending: false })
         .limit(20);
       if (error) throw error;
-      return (data ?? []) as Question[];
+      return data ?? [];
     },
   });
 

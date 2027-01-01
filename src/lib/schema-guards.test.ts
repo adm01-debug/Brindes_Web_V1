@@ -1469,8 +1469,8 @@ describe("todo DELETE em storage.objects libera a GUC da plataforma", () => {
       const texto = readFileSync(join(DIR, arquivo), "utf8");
       const inicios = [...texto.matchAll(/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.(\w+)/gi)];
       inicios.forEach((m, i) => {
-        const fim = i + 1 < inicios.length ? inicios[i + 1].index! : texto.length;
-        porNome.set(m[1], texto.slice(m.index!, fim));
+        const fim = i + 1 < inicios.length ? inicios[i + 1].index : texto.length;
+        porNome.set(m[1], texto.slice(m.index, fim));
       });
     }
     return porNome;

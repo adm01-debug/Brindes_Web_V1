@@ -109,7 +109,7 @@ function MessagesListPage() {
         .ilike("body", `%${debounced}%`)
         .limit(200);
       if (error) throw error;
-      return new Set((data ?? []).map((m) => m.conversation_id as string));
+      return new Set((data ?? []).map((m) => m.conversation_id));
     },
   });
 

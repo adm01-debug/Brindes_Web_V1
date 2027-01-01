@@ -47,7 +47,7 @@ describe("JSON-LD da trilha de navegação", () => {
         .map((m) => m[1])
         .filter((b) => b.includes("BreadcrumbList"));
       expect(blocos.length).toBeGreaterThan(0);
-      const trilha = JSON.parse(blocos[0]!) as {
+      const trilha = JSON.parse(blocos[0]) as {
         itemListElement: Array<{ position: number; name: string }>;
       };
       expect(trilha.itemListElement[0].name).toBe("Início");

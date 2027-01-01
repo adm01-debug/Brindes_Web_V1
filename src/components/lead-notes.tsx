@@ -37,7 +37,7 @@ export function LeadNotes({
         .eq("lead_id", leadId)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as Note[];
+      return data ?? [];
     },
   });
 

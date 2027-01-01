@@ -122,7 +122,7 @@ const productQueryOptions = (id: string) =>
         .is("deleted_at", null)
         .maybeSingle();
       if (error) throw error;
-      return data as ProductPageRow | null;
+      return data;
     },
   });
 
@@ -440,14 +440,14 @@ function ProductPage() {
             className="mb-4"
             items={[
               { label: "Empresas", href: "/empresas" },
-              { label: product.company!.name, href: `/empresa/${product.company!.slug}` },
+              { label: product.company.name, href: `/empresa/${product.company.slug}` },
               { label: product.name },
             ]}
           />
           <Button variant="ghost" size="sm" asChild className="mb-4">
-            <Link to="/empresa/$slug" params={{ slug: product.company!.slug }}>
+            <Link to="/empresa/$slug" params={{ slug: product.company.slug }}>
               <ChevronLeft className="mr-1 h-4 w-4" />
-              Voltar para {product.company!.name}
+              Voltar para {product.company.name}
             </Link>
           </Button>
 
@@ -525,17 +525,17 @@ function ProductPage() {
             <div>
               <Link
                 to="/empresa/$slug"
-                params={{ slug: product.company!.slug }}
+                params={{ slug: product.company.slug }}
                 className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary"
               >
                 {/* `logo_url` já vinha no select da empresa e era descartado:
                     o link mostrava sempre o ícone genérico. */}
                 <CompanyLogo
-                  path={product.company!.logo_url}
+                  path={product.company.logo_url}
                   boxClassName="h-6 w-6 rounded"
                   className="h-3.5 w-3.5"
                 />
-                {product.company!.name}
+                {product.company.name}
               </Link>
               <div className="mt-2 flex items-start justify-between gap-3">
                 <h1 className="text-3xl font-bold tracking-tight">{product.name}</h1>
@@ -548,7 +548,7 @@ function ProductPage() {
                   />
                   <ShareButton
                     title={product.name}
-                    text={product.short_description ?? `${product.name} — ${product.company!.name}`}
+                    text={product.short_description ?? `${product.name} — ${product.company.name}`}
                   />
                 </div>
               </div>
@@ -581,8 +581,8 @@ function ProductPage() {
                     nunca poderia funcionar. */}
                 {isPublic && (
                   <MessageSellerButton
-                    companyId={product.company!.id}
-                    companyName={product.company!.name}
+                    companyId={product.company.id}
+                    companyName={product.company.name}
                     productId={product.id}
                     productName={product.name}
                     className="mt-2 w-full"
@@ -677,8 +677,8 @@ function ProductPage() {
                   item={{
                     product_id: product.id,
                     product_name: product.name,
-                    company_id: product.company!.id,
-                    company_name: product.company!.name,
+                    company_id: product.company.id,
+                    company_name: product.company.name,
                     image_url:
                       product.images?.sort(
                         (a: { sort_order: number }, b: { sort_order: number }) =>
@@ -693,12 +693,12 @@ function ProductPage() {
                   className="w-full"
                 />
                 <LeadForm
-                  companyId={product.company!.id}
+                  companyId={product.company.id}
                   productId={product.id}
                   productName={product.name}
                 />
                 <SampleRequestForm
-                  companyId={product.company!.id}
+                  companyId={product.company.id}
                   productId={product.id}
                   productName={product.name}
                 />
@@ -709,7 +709,7 @@ function ProductPage() {
           <RelatedProducts
             currentId={product.id}
             categoryId={product.category_id}
-            companyId={product.company!.id}
+            companyId={product.company.id}
           />
 
           <ProductFacetLinks productId={product.id} />
@@ -719,7 +719,7 @@ function ProductPage() {
           {isPublic && (
             <ProductQA
               productId={product.id}
-              companyId={product.company!.id}
+              companyId={product.company.id}
               productName={product.name}
             />
           )}

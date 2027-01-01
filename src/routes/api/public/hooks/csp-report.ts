@@ -84,7 +84,7 @@ function normalize(payload: unknown): NormalizedReport[] {
     (payload as { "csp-report"?: Record<string, unknown> } | null)?.["csp-report"] ??
     (payload as Record<string, unknown> | null);
   if (legacy && typeof legacy === "object") {
-    const r = legacy as Record<string, unknown>;
+    const r = legacy;
     out.push({
       disposition: (r["disposition"] as string) === "report" ? "report" : "enforce",
       directive: truncate(r["effective-directive"] ?? r["violated-directive"], 100),

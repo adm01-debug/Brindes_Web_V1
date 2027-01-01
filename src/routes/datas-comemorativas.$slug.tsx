@@ -10,6 +10,7 @@ import { ProductCard } from "@/components/product-card";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { formatDateLabel, type CommemorativeDate } from "@/lib/commemorative-dates";
+import { PRODUCT_PRICE_TIERS_FIELDS, podeAparecerPublico } from "@/lib/product-queries";
 
 const dateQO = (slug: string) =>
   queryOptions({
@@ -41,7 +42,7 @@ const dateProductsQO = (date: CommemorativeDate) =>
           `product:products!inner(
             id, name, price, price_on_request, short_description, is_active, deleted_at, moderation_status,
             promo_price, is_clearance, is_unusual, video_url,
-            price_tiers:product_price_tiers(min_qty, max_qty, unit_price),
+            ${PRODUCT_PRICE_TIERS_FIELDS},
             company:companies!inner(id, slug, name, status, plan, featured_until),
             images:product_images(url, alt_text, sort_order)
           )`,
@@ -52,14 +53,7 @@ const dateProductsQO = (date: CommemorativeDate) =>
 
       const explicit = (tagged ?? [])
         .map((row) => row.product)
-        .filter(
-          (p): p is NonNullable<typeof p> =>
-            !!p &&
-            p.is_active &&
-            !p.deleted_at &&
-            p.moderation_status === "approved" &&
-            p.company?.status === "approved",
-        );
+        .filter((p): p is NonNullable<typeof p> => !!p && podeAparecerPublico(p));
 
       if (explicit.length > 0) return explicit;
 

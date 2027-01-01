@@ -22,7 +22,7 @@ export function useAudienciaHistorico() {
     queryFn: async () => {
       const { data, error } = await supabase.rpc("audiencia_historico_inicio");
       if (error) throw error;
-      return (data ?? null) as string | null;
+      return data ?? null;
     },
   });
 }

@@ -161,7 +161,7 @@ export const reindexProductEmbeddings = createServerFn({ method: "POST" })
     let skipped = 0;
 
     for (const product of products ?? []) {
-      const category = product.categories as unknown as { name: string } | null;
+      const category = product.categories;
       const content = productEmbeddingContent({
         name: product.name,
         short_description: product.short_description,

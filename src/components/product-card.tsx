@@ -175,7 +175,7 @@ export function ProductCard({
             {priceLabel}
             {hasPromo && (
               <span className="text-xs font-normal text-muted-foreground line-through">
-                {formatBRL(product.price!)}
+                {formatBRL(product.price)}
               </span>
             )}
           </p>

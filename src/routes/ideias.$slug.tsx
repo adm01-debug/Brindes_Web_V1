@@ -53,7 +53,7 @@ const intentProductsQO = (intent: Intent) =>
         _max_moq: intent.moq && intent.moq > 0 ? intent.moq : undefined,
       });
       if (error) throw error;
-      return (data ?? []) as RpcRow[];
+      return data ?? [];
     },
   });
 

@@ -55,7 +55,7 @@ export function CommemorativeDatesPicker({
         .eq("is_active", true)
         .order("sort_order");
       if (error) throw error;
-      return (data ?? []) as DateRow[];
+      return data ?? [];
     },
   });
 

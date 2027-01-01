@@ -78,7 +78,7 @@ export function SearchAutocomplete({
         _limit: 8,
       });
       if (error) return [];
-      return (data ?? []) as Suggestion[];
+      return data ?? [];
     },
   });
 

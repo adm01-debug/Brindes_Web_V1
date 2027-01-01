@@ -161,7 +161,7 @@ export function cartQueryOptions(
     queryKey: chave,
     queryFn: async (): Promise<RemoteQuoteCartItem[]> => {
       const { getQuoteCart } = await import("@/lib/quote-cart.functions");
-      return (await getQuoteCart()) as RemoteQuoteCartItem[];
+      return await getQuoteCart();
     },
     enabled: userId !== null,
     staleTime: 5 * 60 * 1000,

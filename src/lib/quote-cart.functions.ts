@@ -49,7 +49,7 @@ export const getQuoteCart = createServerFn({ method: "GET" })
       .order("added_at", { ascending: true });
 
     if (error) throw error;
-    return (data ?? []) as RemoteQuoteCartItem[];
+    return data ?? [];
   });
 
 export const syncQuoteCart = createServerFn({ method: "POST" })

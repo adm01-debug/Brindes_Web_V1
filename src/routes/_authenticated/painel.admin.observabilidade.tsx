@@ -107,7 +107,7 @@ function useCronProblems() {
     queryFn: async (): Promise<CronProblem[]> => {
       const { data, error } = await supabase.rpc("get_cron_problems");
       if (error) throw error;
-      return (data ?? []) as CronProblem[];
+      return data ?? [];
     },
     refetchInterval: 60_000,
   });
@@ -213,7 +213,7 @@ function SlowQueriesPanel() {
     queryFn: async (): Promise<SlowQuery[]> => {
       const { data, error } = await supabase.rpc("get_slow_queries", { _limit: 50 });
       if (error) throw error;
-      return (data ?? []) as SlowQuery[];
+      return data ?? [];
     },
   });
 
@@ -441,7 +441,7 @@ function CronHealthPanel() {
     queryFn: async (): Promise<CronHealth[]> => {
       const { data, error } = await supabase.rpc("get_cron_health", { _limit: 100 });
       if (error) throw error;
-      return (data ?? []) as CronHealth[];
+      return data ?? [];
     },
     refetchInterval: 60_000,
   });
@@ -755,7 +755,7 @@ function FilasInternasPanel() {
     queryFn: async (): Promise<StorageCleanupStats | null> => {
       const { data, error } = await supabase.rpc("admin_storage_cleanup_queue_stats");
       if (error) throw error;
-      return (data?.[0] ?? null) as StorageCleanupStats | null;
+      return data?.[0] ?? null;
     },
     refetchInterval: 60_000,
   });
@@ -770,7 +770,7 @@ function FilasInternasPanel() {
     queryFn: async (): Promise<FacetCountsState | null> => {
       const { data, error } = await supabase.rpc("admin_facet_counts_state");
       if (error) throw error;
-      return (data?.[0] ?? null) as FacetCountsState | null;
+      return data?.[0] ?? null;
     },
     refetchInterval: 60_000,
   });

@@ -37,21 +37,7 @@ const suppliersQO = (slug: string) =>
         _category_slug: slug,
       });
       if (error) throw error;
-      return (data ?? []) as Array<{
-        company_id: string;
-        slug: string;
-        name: string;
-        tagline: string | null;
-        city: string | null;
-        state: string | null;
-        plan: string;
-        featured_until: string | null;
-        product_count: number;
-        avg_rating: number;
-        review_count: number;
-        min_price: number | null;
-        logo_url: string | null;
-      }>;
+      return data ?? [];
     },
   });
 
