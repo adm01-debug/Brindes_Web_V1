@@ -28,4 +28,4 @@ também não assina (404 com `no-store`).
 
 - `src/routes/i.$.ts`
 - `src/lib/media-path.ts` (`isSafeObjectPath`)
-- `supabase/migrations/20261202150000_storage_rls_por_objeto.sql`
+- `supabase/migrations/20261206120000_storage_rls_por_objeto.sql` (antes `20261202150000_...`, renomeada)
