@@ -1,4 +1,3 @@
-import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -6,11 +5,20 @@ import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PaginationNav } from "@/components/pagination-nav";
 import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { Input } from "@/components/ui/input";
 import { PlanBadge } from "@/components/plan-badge";
 import type { CompanyPlan } from "@/lib/plan";
 import { Search, MapPin } from "lucide-react";
+import { z } from "@/lib/zod";
+import {
+  INDEX_PAGE_SIZE,
+  indexPageHead,
+  indexPageRange,
+  normalizarPagina,
+  totalPages,
+} from "@/lib/a-z-pagination";
 
 const TITLE = "Fornecedores de A a Z | Índice de empresas de brindes";
 const DESCRIPTION =
@@ -42,66 +50,93 @@ function bucketOf(name: string): string {
   return LETTERS.includes(first) ? first : OTHER;
 }
 
-const companiesAZQueryOptions = queryOptions({
-  queryKey: ["empresas-a-z"],
-  // Catálogo público muda pouco: 5 min evita refetch a cada hover.
-  staleTime: 5 * 60 * 1000,
-  queryFn: async (): Promise<CompanyIndexItem[]> => {
-    const { data, error } = await supabase
-      .from("companies")
-      .select("id, name, slug, city, state, plan, featured_until")
-      .eq("status", "approved")
-      .order("name", { ascending: true })
-      .limit(3000);
+export interface EmpresasAZPage {
+  readonly companies: CompanyIndexItem[];
+  readonly total: number;
+  readonly page: number;
+  readonly pageCount: number;
+}
 
-    if (error) throw error;
+const companiesAZQueryOptions = (page: number) =>
+  queryOptions({
+    queryKey: ["empresas-a-z", page],
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<EmpresasAZPage> => {
+      const safePage = normalizarPagina(page);
+      // Contagem exata primeiro: o PostgREST corta em 1.000 linhas por padrão.
+      const countRes = await supabase
+        .from("companies")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "approved");
+      if (countRes.error) throw countRes.error;
+      const total = countRes.count ?? 0;
+      const pageCount = totalPages(total, INDEX_PAGE_SIZE);
+      const { from, to } = indexPageRange(safePage, INDEX_PAGE_SIZE, total);
 
-    return (data ?? [])
-      .filter((c) => Boolean(c.slug))
-      .map<CompanyIndexItem>((c) => ({
-        id: c.id,
-        name: c.name,
-        slug: c.slug as string,
-        city: c.city,
-        state: c.state,
-        plan: c.plan ?? null,
-        featured_until: c.featured_until ?? null,
-      }))
-      .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-  },
-});
+      if (safePage > pageCount) {
+        return { companies: [], total, page: safePage, pageCount };
+      }
+
+      const { data, error } = await supabase
+        .from("companies")
+        .select("id, name, slug, city, state, plan, featured_until")
+        .eq("status", "approved")
+        .order("name", { ascending: true })
+        .range(from, to);
+
+      if (error) throw error;
+
+      return {
+        companies: (data ?? [])
+          .filter((c) => Boolean(c.slug))
+          .map<CompanyIndexItem>((c) => ({
+            id: c.id,
+            name: c.name,
+            slug: c.slug as string,
+            city: c.city,
+            state: c.state,
+            plan: c.plan ?? null,
+            featured_until: c.featured_until ?? null,
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
+        total,
+        page: safePage,
+        pageCount,
+      };
+    },
+  });
 
 export const Route = createFileRoute("/empresas-a-z")({
-  loader: async ({ context }) => {
-    await context.queryClient.ensureQueryData(companiesAZQueryOptions);
+  // Paginação em search param: SSR-friendly, indexável e compartilhável.
+  validateSearch: z.object({ page: z.coerce.number().int().min(1).optional() }),
+  loaderDeps: ({ search }) => ({ page: search.page ?? 1 }),
+  loader: async ({ context, deps }) => {
+    return context.queryClient.ensureQueryData(companiesAZQueryOptions(deps.page));
   },
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:url", content: `${SITE_URL}/empresas-a-z` },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: TITLE },
-      { name: "twitter:description", content: DESCRIPTION },
-    ],
-    links: [{ rel: "canonical", href: `${SITE_URL}/empresas-a-z` }],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify(
-          breadcrumbJsonLd([{ label: "Fornecedores de A a Z", href: "/empresas-a-z" }]),
-        ),
-      },
-    ],
-  }),
+  head: ({ loaderData }) =>
+    indexPageHead({
+      path: "/empresas-a-z",
+      baseTitle: TITLE,
+      description: DESCRIPTION,
+      currentPage: loaderData?.page,
+      pageCount: loaderData?.pageCount,
+    }),
+  scripts: () => [
+    {
+      type: "application/ld+json",
+      children: JSON.stringify(
+        breadcrumbJsonLd([{ label: "Fornecedores de A a Z", href: "/empresas-a-z" }]),
+      ),
+    },
+  ],
   component: EmpresasAZPage,
 });
 
 function EmpresasAZPage() {
-  const { data: companies } = useSuspenseQuery(companiesAZQueryOptions);
+  const { page } = Route.useSearch();
+  const { data } = useSuspenseQuery(companiesAZQueryOptions(page ?? 1));
+  const { companies, total, pageCount } = data;
   const [term, setTerm] = useState("");
   const [uf, setUf] = useState<string>("");
 
@@ -144,7 +179,7 @@ function EmpresasAZPage() {
             <Breadcrumbs className="mb-4" items={[{ label: "Fornecedores de A a Z" }]} />
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Fornecedores de A a Z</h1>
             <p className="mt-2 max-w-2xl text-muted-foreground">
-              {companies.length.toLocaleString("pt-BR")} empresas de brindes aprovadas, organizadas
+              {total.toLocaleString("pt-BR")} empresas de brindes aprovadas, organizadas
               alfabeticamente. Filtre por nome, cidade ou estado.
             </p>
 
@@ -252,6 +287,12 @@ function EmpresasAZPage() {
               ))}
             </div>
           )}
+          <PaginationNav
+            basePath="/empresas-a-z"
+            page={data.page}
+            pageCount={pageCount}
+            label="Paginação do índice de fornecedores"
+          />
         </section>
       </main>
       <SiteFooter />

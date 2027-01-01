@@ -1,4 +1,3 @@
-import { SITE_URL } from "@/lib/site-url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -6,10 +5,19 @@ import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PaginationNav } from "@/components/pagination-nav";
 import { breadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Search } from "lucide-react";
+import { z } from "@/lib/zod";
+import {
+  INDEX_PAGE_SIZE,
+  indexPageHead,
+  indexPageRange,
+  normalizarPagina,
+  totalPages,
+} from "@/lib/a-z-pagination";
 
 const TITLE = "Brindes de A a Z | Índice completo de brindes corporativos";
 const DESCRIPTION =
@@ -41,81 +49,109 @@ function bucketOf(name: string): string {
   return LETTERS.includes(first) ? first : OTHER;
 }
 
-const azQueryOptions = queryOptions({
-  queryKey: ["brindes-a-z"],
-  // Catálogo público muda pouco: 5 min evita refetch a cada hover.
-  staleTime: 5 * 60 * 1000,
-  queryFn: async (): Promise<IndexItem[]> => {
-    const [productsRes, categoriesRes] = await Promise.all([
-      supabase
+export interface BrindesAZPage {
+  readonly items: IndexItem[];
+  readonly total: number;
+  readonly page: number;
+  readonly pageCount: number;
+}
+
+const azQueryOptions = (page: number) =>
+  queryOptions({
+    queryKey: ["brindes-a-z", page],
+    // Catálogo público muda pouco: 5 min evita refetch a cada hover.
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<BrindesAZPage> => {
+      const safePage = normalizarPagina(page);
+      // Primeiro só a contagem: o PostgREST corta em 1.000 linhas por padrão,
+      // então o índice inteiro só cabe paginando com range + count exato.
+      const countRes = await supabase
         .from("products")
-        .select("id, name, slug")
+        .select("id", { count: "exact", head: true })
         .eq("is_active", true)
         .is("deleted_at", null)
-        .eq("moderation_status", "approved")
-        .order("name", { ascending: true })
-        .limit(3000),
-      supabase
-        .from("categories")
-        .select("id, name, slug")
-        .eq("is_active", true)
-        .order("name", { ascending: true })
-        .limit(500),
-    ]);
+        .eq("moderation_status", "approved");
+      if (countRes.error) throw countRes.error;
+      const total = countRes.count ?? 0;
+      const pageCount = totalPages(total, INDEX_PAGE_SIZE);
+      const { from, to } = indexPageRange(safePage, INDEX_PAGE_SIZE, total);
 
-    if (productsRes.error) throw productsRes.error;
-    if (categoriesRes.error) throw categoriesRes.error;
+      const [productsRes, categoriesRes] = await Promise.all([
+        safePage > pageCount
+          ? Promise.resolve({ data: [], error: null })
+          : supabase
+              .from("products")
+              .select("id, name, slug")
+              .eq("is_active", true)
+              .is("deleted_at", null)
+              .eq("moderation_status", "approved")
+              .order("name", { ascending: true })
+              .range(from, to),
+        supabase
+          .from("categories")
+          .select("id, name, slug")
+          .eq("is_active", true)
+          .order("name", { ascending: true })
+          .limit(500),
+      ]);
 
-    const items: IndexItem[] = [
-      ...(categoriesRes.data ?? []).map((c) => ({
-        kind: "category" as const,
-        id: c.id,
-        name: c.name,
-        slug: c.slug,
-      })),
-      ...(productsRes.data ?? []).map((p) => ({
-        kind: "product" as const,
-        id: p.id,
-        name: p.name,
-        slug: p.slug ?? p.id,
-      })),
-    ];
+      if (productsRes.error) throw productsRes.error;
+      if (categoriesRes.error) throw categoriesRes.error;
 
-    return items.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-  },
-});
+      const items: IndexItem[] = [
+        ...(categoriesRes.data ?? []).map((c) => ({
+          kind: "category" as const,
+          id: c.id,
+          name: c.name,
+          slug: c.slug,
+        })),
+        ...(productsRes.data ?? []).map((p) => ({
+          kind: "product" as const,
+          id: p.id,
+          name: p.name,
+          slug: p.slug ?? p.id,
+        })),
+      ];
+
+      return {
+        items: items.sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
+        total,
+        page: safePage,
+        pageCount,
+      };
+    },
+  });
 
 export const Route = createFileRoute("/brindes-a-z")({
-  loader: async ({ context }) => {
-    await context.queryClient.ensureQueryData(azQueryOptions);
+  // Paginação em search param: SSR-friendly, indexável e compartilhável.
+  validateSearch: z.object({ page: z.coerce.number().int().min(1).optional() }),
+  loaderDeps: ({ search }) => ({ page: search.page ?? 1 }),
+  loader: async ({ context, deps }) => {
+    return context.queryClient.ensureQueryData(azQueryOptions(deps.page));
   },
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:url", content: `${SITE_URL}/brindes-a-z` },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: TITLE },
-      { name: "twitter:description", content: DESCRIPTION },
-    ],
-    links: [{ rel: "canonical", href: `${SITE_URL}/brindes-a-z` }],
-    scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify(
-          breadcrumbJsonLd([{ label: "Brindes de A a Z", href: "/brindes-a-z" }]),
-        ),
-      },
-    ],
-  }),
+  head: ({ loaderData }) =>
+    indexPageHead({
+      path: "/brindes-a-z",
+      baseTitle: TITLE,
+      description: DESCRIPTION,
+      currentPage: loaderData?.page,
+      pageCount: loaderData?.pageCount,
+    }),
+  scripts: () => [
+    {
+      type: "application/ld+json",
+      children: JSON.stringify(
+        breadcrumbJsonLd([{ label: "Brindes de A a Z", href: "/brindes-a-z" }]),
+      ),
+    },
+  ],
   component: BrindesAZPage,
 });
 
 function BrindesAZPage() {
-  const { data: items } = useSuspenseQuery(azQueryOptions);
+  const { page } = Route.useSearch();
+  const { data } = useSuspenseQuery(azQueryOptions(page ?? 1));
+  const { items, total, pageCount } = data;
   const [term, setTerm] = useState("");
 
   const filtered = useMemo(() => {
@@ -146,7 +182,7 @@ function BrindesAZPage() {
             <Breadcrumbs className="mb-4" items={[{ label: "Brindes de A a Z" }]} />
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Brindes de A a Z</h1>
             <p className="mt-2 max-w-2xl text-muted-foreground">
-              Índice alfabético com {items.length.toLocaleString("pt-BR")} categorias e brindes
+              Índice alfabético com {total.toLocaleString("pt-BR")} categorias e brindes
               corporativos. Navegue pela letra ou busque diretamente pelo nome.
             </p>
 
@@ -243,6 +279,12 @@ function BrindesAZPage() {
               ))}
             </div>
           )}
+          <PaginationNav
+            basePath="/brindes-a-z"
+            page={data.page}
+            pageCount={pageCount}
+            label="Paginação do índice de brindes"
+          />
         </section>
       </main>
       <SiteFooter />
