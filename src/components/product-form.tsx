@@ -4,11 +4,7 @@ import {
   CommemorativeDatesPicker,
   MAX_DATES_PER_PRODUCT,
 } from "@/components/commemorative-dates-picker";
-import {
-  draftsToVariants,
-  validateVariants,
-  type ProductVariantDraft,
-} from "@/lib/product-variants";
+import { draftsToVariants, type ProductVariantDraft } from "@/lib/product-variants";
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useForm, Controller } from "react-hook-form";
@@ -34,13 +30,14 @@ import {
   MAX_UPLOAD_BYTES,
   ALLOWED_IMAGE_MIME,
 } from "@/lib/portal";
-import { productSchema, priceTierSchema, type ProductInput } from "@/lib/schemas";
+import type { ProductInput } from "@/lib/schemas";
 import { pgErrorMessage } from "@/lib/pg-errors";
 import { PriceTiersEditor } from "@/components/price-tiers-editor";
 import { FacetsPicker } from "@/components/facets-picker";
-import { dedupeFacetIds, facetSelectionSchema } from "@/lib/facets";
-import { validateTiers, draftsToTiers, type PriceTierDraft } from "@/lib/price-tiers";
-import { precoDoCampo, precoEntendidoBR, precoParaCampo } from "@/lib/preco";
+import { dedupeFacetIds } from "@/lib/facets";
+import { draftsToTiers, type PriceTierDraft } from "@/lib/price-tiers";
+import { precoEntendidoBR, precoParaCampo } from "@/lib/preco";
+import { montarPayload, validarProduto, type ProdutoFormValues } from "@/lib/product-form";
 import { Loader2, Upload, X } from "lucide-react";
 
 /** Limite de fotos por produto, para a grade não virar um catálogo inteiro. */
@@ -71,26 +68,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
-type FormValues = {
-  name: string;
-  sku: string;
-  category_id: string | null;
-  short_description: string;
-  description: string;
-  price: string;
-  price_on_request: boolean;
-  material: string;
-  dimensions: string;
-  colors: string;
-  min_order_quantity: string;
-  production_time_days: string;
-  customization_options: string;
-  is_active: boolean;
-  promo_price: string;
-  is_clearance: boolean;
-  is_unusual: boolean;
-  video_url: string;
-};
+type FormValues = ProdutoFormValues;
 
 function toFormValues(initial?: Partial<ProductInput>): FormValues {
   return {
@@ -331,90 +309,32 @@ export function ProductForm({
       return;
     }
     clearErrors();
-    // Leitura única (src/lib/preco.ts): número vazio é "sem preço"; texto
-    // ambíguo vira NaN e é recusado, em vez de virar um preço inventado.
-    const priceNum = values.price_on_request ? null : precoDoCampo(values.price);
-    if (priceNum !== null && (Number.isNaN(priceNum) || priceNum < 0)) {
-      return toast.error("Preço inválido");
-    }
-
-    const promoNum = values.price_on_request ? null : precoDoCampo(values.promo_price);
-    if (promoNum !== null && (Number.isNaN(promoNum) || promoNum < 0)) {
-      return toast.error("Preço promocional inválido");
-    }
-
-    const parsed = productSchema.safeParse({
-      name: values.name,
-      sku: values.sku.trim() || null,
-      category_id: values.category_id || null,
-      short_description: values.short_description.trim() || null,
-      description: values.description.trim() || null,
-      price: priceNum,
-      price_on_request: values.price_on_request,
-      material: values.material.trim() || null,
-      dimensions: values.dimensions.trim() || null,
-      colors: values.colors.trim()
-        ? values.colors
-            .split(",")
-            .map((c) => c.trim())
-            .filter(Boolean)
-        : null,
-      min_order_quantity: values.min_order_quantity ? Number(values.min_order_quantity) : null,
-      production_time_days: values.production_time_days
-        ? Number(values.production_time_days)
-        : null,
-      customization_options: values.customization_options.trim() || null,
-      is_active: values.is_active,
-      promo_price: promoNum,
-      is_clearance: values.is_clearance,
-      is_unusual: values.is_unusual,
-      video_url: values.video_url.trim() || null,
-    });
-
-    if (!parsed.success) {
-      // Cada issue do zod vai para o SEU campo, além do toast. Antes só o
-      // primeiro erro aparecia, num toast que sumia, e o `errors` do
-      // react-hook-form nunca era preenchido — a mensagem embaixo do campo
-      // (e o aria-invalid) eram código morto, porque o form não tem resolver.
-      for (const issue of parsed.error.issues) {
-        const campo = issue.path[0];
-        if (typeof campo === "string") {
-          setError(campo as keyof FormValues, { type: "validate", message: issue.message });
+    const montado = montarPayload(values);
+    if (!montado.ok) {
+      if (montado.issues) {
+        for (const issue of montado.issues) {
+          const campo = issue.path[0];
+          if (typeof campo === "string") {
+            setError(campo as keyof FormValues, { type: "validate", message: issue.message });
+          }
         }
       }
-      const first = parsed.error.issues[0];
-      return toast.error(first?.message ?? "Dados inválidos");
+      return toast.error(montado.mensagem);
     }
 
     // Faixas de preço: valida cada linha isoladamente e depois o conjunto
     // (ordem, sobreposição e limite), espelhando as regras do banco.
+    // Variações: mesma estratégia das faixas. Facetas: deduplica e valida o
+    // limite antes de chamar o banco (ver src/lib/product-form.ts).
     const tiers = draftsToTiers(tierDrafts);
-    for (const tier of tiers) {
-      const tierParsed = priceTierSchema.safeParse(tier);
-      if (!tierParsed.success) {
-        return toast.error(tierParsed.error.issues[0]?.message ?? "Faixa de preço inválida.");
-      }
-    }
-    const tiersError = tiers.length > 0 ? validateTiers(tiers) : null;
-    if (tiersError) return toast.error(tiersError);
-
-    // Facetas: deduplica (a PK é composta) e valida o limite antes de chamar
-    // o banco, para o vendedor receber a mensagem sem uma ida ao servidor.
-    // Variações: mesma estratégia das faixas — valida antes de ir ao banco,
-    // espelhando as constraints (nome 1..100, único por nome, ajuste no limite).
     const variants = draftsToVariants(variantDrafts);
-    const variantsError = variants.length > 0 ? validateVariants(variants) : null;
-    if (variantsError) return toast.error(variantsError);
+    const facets = dedupeFacetIds(facetIds);
+    const invalido = validarProduto({ tiers, variants, facets });
+    if (invalido) return toast.error(invalido.mensagem);
 
     const dates = [...new Set(dateIds)].slice(0, MAX_DATES_PER_PRODUCT);
 
-    const facets = dedupeFacetIds(facetIds);
-    const facetsParsed = facetSelectionSchema.safeParse(facets);
-    if (!facetsParsed.success) {
-      return toast.error(facetsParsed.error.issues[0]?.message ?? "Facetas inválidas.");
-    }
-
-    const payload = { ...parsed.data, company_id: companyId };
+    const payload = { ...montado.payload, company_id: companyId };
 
     try {
       let finalProductId = productId;
