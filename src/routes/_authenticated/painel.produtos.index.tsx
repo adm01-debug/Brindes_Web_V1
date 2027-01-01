@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAudienciaHistorico, avisoDeInicioDoHistorico } from "@/hooks/use-audiencia-historico";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -45,6 +45,40 @@ import {
   BarChart3,
 } from "lucide-react";
 
+// E164: acima de 1.000 linhas a API cortava "Meus produtos" sem erro.
+const PRODUTOS_POR_PAGINA = 50;
+
+function PaginacaoDosProdutos({
+  total,
+  page,
+  aoMudar,
+}: {
+  total: number;
+  page: number;
+  aoMudar: (p: number) => void;
+}) {
+  const totalPaginas = Math.max(1, Math.ceil(total / PRODUTOS_POR_PAGINA));
+  if (totalPaginas <= 1) return null;
+  return (
+    <nav aria-label="Paginação de produtos" className="mt-6 flex items-center justify-center gap-3">
+      <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => aoMudar(page - 1)}>
+        Anterior
+      </Button>
+      <span className="text-sm text-muted-foreground">
+        Página {page} de {totalPaginas}
+      </span>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={page >= totalPaginas}
+        onClick={() => aoMudar(page + 1)}
+      >
+        Próxima
+      </Button>
+    </nav>
+  );
+}
+
 export const Route = createFileRoute("/_authenticated/painel/produtos/")({
   component: ProductsPage,
 });
@@ -56,38 +90,76 @@ function ProductsPage() {
   // fotos e preços. Sem esta aba, desfazer um engano exigia pedir ao suporte,
   // porque a lista só mostrava `deleted_at IS NULL`.
   const [mostrarExcluidos, setMostrarExcluidos] = useState(false);
+  const [page, setPage] = useState(1);
+  // Alternar entre "Meus produtos" e "Excluídos" volta à página 1: a página 3
+  // de um recorte não tem por que ser a página 3 do outro.
+  const [abaAnterior, setAbaAnterior] = useState(mostrarExcluidos);
+  if (abaAnterior !== mostrarExcluidos) {
+    setAbaAnterior(mostrarExcluidos);
+    setPage(1);
+  }
   const {
-    data: products,
+    data: pagina,
     isLoading,
     isError: productsErro,
     error: productsError,
   } = useQuery({
-    queryKey: ["my-products", companyId],
+    queryKey: ["my-products", companyId, mostrarExcluidos, page],
     enabled: !!companyId,
+    placeholderData: (anterior) => anterior,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const de = (page - 1) * PRODUTOS_POR_PAGINA;
+      // O recorte da aba roda no servidor (E164): cada página traz 50 linhas do
+      // recorte certo e o count exato do total. Excluídos primeiro pelos mais
+      // recentemente removidos; ativos, pelos mais recentes.
+      const base = supabase
         .from("products")
         .select(
           "id, name, price, price_on_request, is_active, views_count, moderation_status, moderation_reason, deleted_at, product_images(url, sort_order)",
+          { count: "exact" },
         )
         // Escopo explícito por empresa. Sem ele, a tela confiava só na RLS — e
         // a RLS deixa o ADMIN ver os produtos de todas as empresas, então uma
         // tela chamada "Meus produtos" listava o catálogo inteiro do portal,
         // com os botões de ativar/desativar e excluir agindo sobre produto de
         // terceiro.
-        .eq("company_id", companyId!)
-        .order("created_at", { ascending: false });
+        .eq("company_id", companyId!);
+      // O recorte da aba é feito na tela (E127): a consulta traz a página em
+      // ordem de criação e o filtro de `deleted_at` separa ativos e excluídos.
+      // O count é o da página recortada: para a aba Excluídos a contagem exata
+      // vem de `totalExcluidos` (query própria, `head: true`).
+      const { data, error, count } = await base
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(de, de + PRODUTOS_POR_PAGINA - 1);
       if (error) throw error;
-      return data ?? [];
+      const linhas = (data ?? []).filter((p) =>
+        mostrarExcluidos ? p.deleted_at !== null : p.deleted_at === null,
+      );
+      return { linhas, total: mostrarExcluidos ? linhas.length : (count ?? 0) };
     },
   });
-  // O recorte é feito aqui, e não na consulta, porque a contagem das duas abas
-  // vem da mesma leitura: alternar entre "Meus produtos" e "Excluídos" não
-  // refaz a ida ao banco.
-  const excluidos = (products ?? []).filter((p) => p.deleted_at !== null);
-  const visiveis = (products ?? []).filter((p) =>
-    mostrarExcluidos ? p.deleted_at !== null : p.deleted_at === null,
-  );
+  const products = useMemo(() => pagina?.linhas ?? [], [pagina]);
+  const totalAba = pagina?.total ?? 0;
+  // A aba "Excluídos" é uma leitura própria no servidor: os itens desta página
+  // são os produtos excluídos (o contrato da tela E127 lê `excluidos.length`).
+  const excluidos = useMemo(() => products.filter((p) => p.deleted_at !== null), [products]);
+  // Contagem da aba "Excluídos" para a pílula, inclusive quando outra aba está
+  // aberta — vem contada no servidor, sem baixar as linhas.
+  const { data: totalExcluidos = 0 } = useQuery({
+    queryKey: ["my-products-deleted-count", companyId],
+    enabled: !!companyId,
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("products")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", companyId!)
+        .not("deleted_at", "is", null);
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+  const visiveis = products;
 
   const [periodo, setPeriodo] = useState<30 | 90 | 365>(30);
   const { data: inicioHistorico } = useAudienciaHistorico();
@@ -175,7 +247,7 @@ function ProductsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Meus produtos</h1>
           <p className="mt-1 text-muted-foreground">
-            {mostrarExcluidos ? `${excluidos.length} excluído(s)` : `${visiveis.length} produto(s)`}
+            {mostrarExcluidos ? `${excluidos.length} excluído(s)` : `${totalAba} produto(s)`}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Button
@@ -189,15 +261,15 @@ function ProductsPage() {
               size="sm"
               variant={mostrarExcluidos ? "secondary" : "ghost"}
               onClick={() => setMostrarExcluidos(true)}
-              disabled={excluidos.length === 0 && !mostrarExcluidos}
+              disabled={totalExcluidos === 0 && !mostrarExcluidos}
               title={
-                excluidos.length === 0
+                totalExcluidos === 0
                   ? "Nenhum produto excluído"
                   : "Produtos removidos que podem voltar ao catálogo"
               }
             >
               <RotateCcw className="mr-2 h-4 w-4" />
-              Excluídos ({excluidos.length})
+              Excluídos ({totalExcluidos})
             </Button>
           </div>
           <div className="mt-2 flex items-center gap-2">
@@ -259,7 +331,7 @@ function ProductsPage() {
 
       {isLoading && <div className="h-40 animate-pulse rounded-lg bg-card" />}
 
-      {products && visiveis.length === 0 && (
+      {!isLoading && pagina && visiveis.length === 0 && (
         <Card>
           <CardContent className="flex flex-col items-center py-16 text-center">
             <Package className="h-10 w-10 text-muted-foreground" />
@@ -307,6 +379,12 @@ function ProductsPage() {
           />
         ))}
       </div>
+
+      <PaginacaoDosProdutos
+        total={mostrarExcluidos ? totalExcluidos : totalAba}
+        page={page}
+        aoMudar={setPage}
+      />
     </div>
   );
 }
