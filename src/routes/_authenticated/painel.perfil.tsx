@@ -35,8 +35,7 @@ function PerfilPage() {
   const [bannerUrl, setBannerUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    if (company?.logo_url)
-      void getSignedUrlCached("company-assets", company.logo_url).then(setLogoUrl);
+    if (company?.logo_url) void getSignedUrlCached("company-assets", company.logo_url).then(setLogoUrl);
     if (company?.banner_url)
       void getSignedUrlCached("company-assets", company.banner_url).then(setBannerUrl);
   }, [company?.logo_url, company?.banner_url]);
