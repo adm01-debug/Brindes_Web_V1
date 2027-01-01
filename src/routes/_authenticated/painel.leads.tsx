@@ -33,6 +33,39 @@ import { LeadNotes } from "@/components/lead-notes";
 import { useAuth } from "@/hooks/use-auth";
 import { useMyCompanyId } from "@/hooks/use-my-company";
 import { buildLeadsCsv } from "@/lib/leads-csv";
+// E164: acima de 1.000 linhas a API cortava a caixa de pedidos sem erro.
+const LEADS_POR_PAGINA = 50;
+
+function PaginacaoDaCaixa({
+  total,
+  page,
+  aoMudar,
+}: {
+  total: number;
+  page: number;
+  aoMudar: (p: number) => void;
+}) {
+  const totalPaginas = Math.max(1, Math.ceil(total / LEADS_POR_PAGINA));
+  if (totalPaginas <= 1) return null;
+  return (
+    <nav aria-label="Paginação de pedidos" className="mt-6 flex items-center justify-center gap-3">
+      <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => aoMudar(page - 1)}>
+        Anterior
+      </Button>
+      <span className="text-sm text-muted-foreground">
+        Página {page} de {totalPaginas}
+      </span>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={page >= totalPaginas}
+        onClick={() => aoMudar(page + 1)}
+      >
+        Próxima
+      </Button>
+    </nav>
+  );
+}
 
 export const Route = createFileRoute("/_authenticated/painel/leads")({
   component: LeadsPage,
@@ -118,29 +151,49 @@ function LeadsPage() {
   const [statusFilter, setStatusFilter] = useState<LeadStatus | "all">("all");
   const [kindFilter, setKindFilter] = useState<LeadKind | "all">("all");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [tamanhoPagina, setTamanhoPagina] = useState<number | null>(null);
+  if (tamanhoPagina !== LEADS_POR_PAGINA) {
+    setTamanhoPagina(LEADS_POR_PAGINA);
+    setPage(1);
+  }
 
   const { companyId } = useMyCompanyId();
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ["leads", companyId, statusFilter, kindFilter],
+  const {
+    data: pagina,
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["leads", companyId, statusFilter, kindFilter, page],
     enabled: !!companyId,
+    placeholderData: (anterior) => anterior,
     queryFn: async () => {
+      const de = (page - 1) * LEADS_POR_PAGINA;
       let q = supabase
         .from("leads")
         .select(
           "id, name, email, phone, quantity, message, status, kind, department, shipping_address, shipping_city, read_at, created_at, product_id, product:products(id, name, slug)",
+          { count: "exact" },
         )
         // Escopo por empresa: a RLS libera todos os leads para o admin, e esta
         // tela é a caixa de pedidos de UMA empresa. Sem o filtro, o admin via
         // (e marcava como lidos) os leads de todas as empresas do portal.
         .eq("company_id", companyId!)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(de, de + LEADS_POR_PAGINA - 1);
+      // Arquivado sai da visão padrão — senão arquivar não serviria para nada.
+      // Continua acessível pelo próprio filtro "Arquivados".
       if (statusFilter !== "all") q = q.eq("status", statusFilter);
+      else q = q.neq("status", "archived");
       if (kindFilter !== "all") q = q.eq("kind", kindFilter);
-      const { data, error } = await q;
+      const { data, error, count } = await q;
       if (error) throw error;
-      return data ?? [];
+      return { linhas: data ?? [], total: count ?? 0 };
     },
   });
+  const data = useMemo(() => pagina?.linhas ?? [], [pagina]);
 
   /*
    * Marcar como lido deixou de ser automático ao abrir a tela.
@@ -197,36 +250,18 @@ function LeadsPage() {
   });
 
   const filtered = useMemo(() => {
-    if (!data) return [];
-    // Arquivado sai da visão padrão — senão arquivar não serviria para nada.
-    // Continua acessível pelo próprio filtro "Arquivados", como no painel de
-    // mensagens, que já trata conversa arquivada assim.
-    const base = statusFilter === "all" ? data.filter((l) => l.status !== "archived") : data;
+    // A busca por texto vale só para a página aberta (E164); os filtros de
+    // status e tipo rodam no servidor.
     const q = search.trim().toLowerCase();
-    if (!q) return base;
-    return base.filter((l) =>
+    if (!q) return data;
+    return data.filter((l) =>
       [l.name, l.email, l.phone ?? "", l.message, l.product?.name ?? ""].some((f) =>
         f.toLowerCase().includes(q),
       ),
     );
-  }, [data, search, statusFilter]);
+  }, [data, search]);
 
-  const counts = useMemo(() => {
-    const c: Record<LeadStatus | "total", number> = {
-      total: data?.length ?? 0,
-      new: 0,
-      contacted: 0,
-      won: 0,
-      lost: 0,
-      archived: 0,
-    };
-    // `leads.status` é texto do banco: um estado novo chega aqui antes desta
-    // tela conhecê-lo (foi o que `archived` fez). Conta só o que a tela separa.
-    data?.forEach((l) => {
-      if (l.status in c) c[l.status as LeadStatus] += 1;
-    });
-    return c;
-  }, [data]);
+  const totalLista = pagina?.total ?? 0;
 
   function exportCsv() {
     if (!filtered || filtered.length === 0) {
@@ -280,12 +315,18 @@ function LeadsPage() {
             disabled={naoLidos.length === 0 || marcarLidos.isPending}
           >
             <CheckCheck className="mr-2 h-4 w-4" />
-            {naoLidos.length > 0 ? `Marcar todos como lidos (${naoLidos.length})` : "Todos lidos"}
+            {naoLidos.length > 0 ? `Marcar lidos da página (${naoLidos.length})` : "Todos lidos"}
           </Button>
           <Button variant="outline" size="sm" onClick={exportCsv} disabled={!data?.length}>
             <Download className="mr-2 h-4 w-4" /> Exportar CSV
           </Button>
-          <Select value={kindFilter} onValueChange={(v) => setKindFilter(v as LeadKind | "all")}>
+          <Select
+            value={kindFilter}
+            onValueChange={(v) => {
+              setKindFilter(v as LeadKind | "all");
+              setPage(1);
+            }}
+          >
             <SelectTrigger className="w-40">
               <SelectValue />
             </SelectTrigger>
@@ -297,18 +338,21 @@ function LeadsPage() {
           </Select>
           <Select
             value={statusFilter}
-            onValueChange={(v) => setStatusFilter(v as LeadStatus | "all")}
+            onValueChange={(v) => {
+              setStatusFilter(v as LeadStatus | "all");
+              setPage(1);
+            }}
           >
             <SelectTrigger className="w-48">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todos ({counts.total})</SelectItem>
-              <SelectItem value="new">Novos ({counts.new})</SelectItem>
-              <SelectItem value="contacted">Em contato ({counts.contacted})</SelectItem>
-              <SelectItem value="won">Ganhos ({counts.won})</SelectItem>
-              <SelectItem value="lost">Perdidos ({counts.lost})</SelectItem>
-              <SelectItem value="archived">Arquivados ({counts.archived})</SelectItem>
+              <SelectItem value="all">Todos</SelectItem>
+              <SelectItem value="new">Novos</SelectItem>
+              <SelectItem value="contacted">Em contato</SelectItem>
+              <SelectItem value="won">Ganhos</SelectItem>
+              <SelectItem value="lost">Perdidos</SelectItem>
+              <SelectItem value="archived">Arquivados</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -318,15 +362,21 @@ function LeadsPage() {
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
           placeholder="Buscar por nome, email, telefone, produto ou mensagem…"
           className="pl-9"
         />
+        <p className="mt-1 text-xs text-muted-foreground">
+          A busca vale para a página aberta ({tamanhoPagina} por página).
+        </p>
       </div>
 
       {isLoading && <p className="text-sm text-muted-foreground">Carregando…</p>}
 
-      {!isLoading && (!data || data.length === 0) && (
+      {!isLoading && totalLista === 0 && (
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-2 p-12 text-center">
             <Inbox className="h-10 w-10 text-muted-foreground" />
@@ -339,7 +389,7 @@ function LeadsPage() {
         </Card>
       )}
 
-      {!isLoading && data && data.length > 0 && filtered.length === 0 && (
+      {!isLoading && totalLista > 0 && filtered.length === 0 && (
         <p className="text-sm text-muted-foreground">Nenhum lead corresponde à busca.</p>
       )}
 
@@ -472,6 +522,8 @@ function LeadsPage() {
           );
         })}
       </div>
+
+      <PaginacaoDaCaixa total={totalLista} page={page} aoMudar={setPage} />
     </div>
   );
 }
