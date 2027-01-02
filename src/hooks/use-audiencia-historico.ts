@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
  * primeiro registro do dia; buscar de novo a cada troca de período seria
  * consulta sem efeito.
  *
- * A RPC depende da migration `20261231210000_audiencia_historico_inicio.sql`.
+ * A RPC depende da migration `20261231210001_audiencia_historico_inicio.sql`.
  * Enquanto ela não estiver aplicada em produção, a consulta falha e o retorno
  * é `null` — a tela segue funcionando, só sem o aviso.
  */
