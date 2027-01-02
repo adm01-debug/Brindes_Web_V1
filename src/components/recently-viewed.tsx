@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Package } from "lucide-react";
 import { useRecentlyViewed } from "@/hooks/use-recently-viewed";
+import { aplicarFiltroPublico } from "@/lib/product-queries";
 
 interface RecentlyViewedProps {
   excludeId?: string;
@@ -26,16 +27,13 @@ export function RecentlyViewed({
     enabled: filtered.length > 0,
     staleTime: 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const consulta = supabase
         .from("products")
         .select(
           "id, slug, name, price, price_on_request, currency, company:companies!inner(slug, name, status), images:product_images(url, alt_text, is_primary, sort_order)",
         )
-        .in("id", filtered)
-        .eq("is_active", true)
-        .is("deleted_at", null)
-        .eq("moderation_status", "approved")
-        .eq("company.status", "approved");
+        .in("id", filtered);
+      const { data, error } = await aplicarFiltroPublico(consulta);
       if (error) throw error;
       // preservar ordem do histórico
       const map = new Map((data ?? []).map((p) => [p.id, p]));

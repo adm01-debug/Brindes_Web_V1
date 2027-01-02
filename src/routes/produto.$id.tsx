@@ -39,6 +39,7 @@ import { PriceTiersTable } from "@/components/price-tiers-table";
 import { ProductFacetLinks } from "@/components/product-facet-links";
 import { normalizeTiers, lowestTierPrice, highestTierPrice } from "@/lib/price-tiers";
 import { isUuid } from "@/lib/uuid";
+import { aplicarFiltroPublico } from "@/lib/product-queries";
 
 type ProductPageRow = {
   id: string;
@@ -744,19 +745,19 @@ function RelatedProducts({
   const { data } = useQuery({
     queryKey: ["related-products", currentId, categoryId, companyId],
     queryFn: async () => {
+      // SSOT: mesma regra de visibilidade pública do cartão (E154/E155).
       let q = supabase
         .from("products")
         .select(
           "id, name, slug, price, price_on_request, product_images(url, alt_text, is_primary, sort_order)",
         )
         .neq("id", currentId)
-        .eq("is_active", true)
-        .is("deleted_at", null)
-        .eq("moderation_status", "approved")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(4);
       if (categoryId) q = q.eq("category_id", categoryId);
       else q = q.eq("company_id", companyId);
-      const { data, error } = await q;
+      const { data, error } = await aplicarFiltroPublico(q);
       if (error) throw error;
       return data ?? [];
     },
