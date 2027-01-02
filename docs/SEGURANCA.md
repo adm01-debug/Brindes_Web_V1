@@ -68,6 +68,21 @@ afins, para o arquivo criado para guardá-la não escapar.
 | `/api/public/hooks/indexnow` aberto      | Duas consultas de até 5.000 linhas e submissão de até 5.000 URLs a terceiro, com a janela escolhida por quem chama, repetível em laço                                                                              |
 | Prompt de chat no HTML público           | Um `<div id="master-prompt-hardening">` injetava o texto de um prompt do dono em toda página servida — confirmado em produção                                                                                      |
 
+### Assinatura de arquivo no upload (E042)
+
+O upload sai do navegador direto para o Storage. A tela confere os primeiros
+bytes (`src/lib/assinatura-arquivo.ts`: JPEG, PNG, WebP, AVIF, GIF e PDF) e
+recusa quando o conteúdo não bate com nome/MIME. Depois do envio, a função de
+servidor `verificarArquivoEnviado` (`src/lib/upload.functions.ts`) baixa os
+primeiros bytes com a sessão do usuário e confirma que o objeto guardado é do
+tipo aceito pelo bucket; se divergir, o objeto é removido e a tela mostra erro.
+
+Limite que sobra: um objeto enviado direto à API do Storage, sem passar pela
+função de servidor e sem nenhuma linha apontando para ele, só sai pela
+varredura de órfãos (cron de limpeza do Storage). Isto não é barreira de
+segurança contra quem chama a API com o próprio token — é a conferência que
+impede conteúdo disfarçado de entrar pelo fluxo normal e ficar referenciado.
+
 ## Onde a sanitização de HTML acontece (e por que não no cliente)
 
 Na **escrita, no banco**. Sete triggers chamam `strip_dangerous_html` antes de
