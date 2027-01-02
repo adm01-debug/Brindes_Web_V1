@@ -214,6 +214,6 @@ Depois da #249 e da #250, `node scripts/vigia-refs.mjs` local e no GitHub (run 5
 
 | PR | Branch | Estado |
 |---|---|---|
-| #218 | `copilot/infra-exclusao-recuperavel-311231-2340` | DDL (E126) — a `main` já tem a migration (`20261231233000_exclusao_recuperavel_de_produto.sql`, com o bloco `VOLTA` a mais) e os 4 arquivos do ensaio; a branch conflita apenas por conteúdo idêntico, fora comentários. Fica para o dono decidir a aplicação da migration. |
-| #220 | `copilot/fix-migration-311231-2355` | DDL (E124) — CI verde, mergeable. Fila do dono. |
-| #236 | `copilot/feat-e160-contagem-categoria-010101-2330` | DDL (E160, `admin_category_product_counts`) — CI verde, mergeable. Fila do dono. |
+| #218 | `copilot/infra-exclusao-recuperavel-311231-2340` | DDL (E126) — a `main` já tem a migration (`20261231233000_exclusao_recuperavel_de_produto.sql`, com o bloco `VOLTA` a mais) e os 4 arquivos do ensaio; a branch conflita apenas por conteúdo idêntico, fora comentários. Conteúdo conferido: nada falta. Fechar com tag `arquivo/02-01-2027/pr-218` (a migration aguarda o dono aplicar em produção). |
+| #220 | `copilot/fix-migration-311231-2355` | DDL (E124) — a `main` tinha o hook e o aviso (PR #217) mas **não** a migration `audiencia_historico_inicio()`: a RPC falhava e o aviso nunca aparecia. Conteúdo reaproveitado na PR #252 (mais o `-- VOLTA:` que a guarda E098 exige). Fila do dono. |
+| #236 | `copilot/feat-e160-contagem-categoria-010101-2330` | DDL (E160, `admin_category_product_counts`) — conteúdo reaproveitado na PR #252. Fila do dono. |
