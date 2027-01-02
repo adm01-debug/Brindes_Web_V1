@@ -70,7 +70,7 @@ E068,Criar job diário que compara as migrations registradas em produção com a
 E069,"Verificar a onda 3 em produção: avisos, rotinas e alarmes que deveriam rodar",Onda 3,IDs tratados na onda 3 (16; ver matriz),verificação,R0,P,E063; E065; E066; E055; E058; E059; E060; E061; E062; E064; E056; E057; E067; E068,,,não,pendente,,,,
 E070,Confirmar ou aplicar em produção a função transacional de salvar produto (migration de 26/12),Onda 4,ARQ-01; DAD-06,banco,R3,P,E004,E074; E075; E076; E077; E078; E079,,sim,pendente,,,,
 E071,Levar para o CI a prova de que falha no meio do salvamento não apaga faixas nem duplica produto,Onda 4,ARQ-01; DAD-06,teste,R1,P,E021,E074; E075; E076; E077; E078; E079,,não,pendente,,,,
-E072,Regenerar types.ts para incluir a função save_product_with_tiers,Onda 4,TIP-01,código-front,R0,P,,E074; E075; E076; E077; E078; E079,,não,pendente,,,,
+E072,Regenerar types.ts para incluir a função save_product_with_tiers,Onda 4,TIP-01,código-front,R0,P,,E074; E075; E076; E077; E078; E079,,não,concluida,copilot,PR #255,mergeada - deploy NAO VERIFICADO (Vercel pausado),2026-01-02
 E073,Ligar o formulário de produto à função transacional e guardar o id devolvido,Onda 4,ARQ-01; DAD-06,código-front,R1,M,E070; E072,E074; E075; E076; E077; E078; E079,,não,pendente,,,,
 E074,Apagar os 25 componentes de interface sem uso e as 22 dependências que só serviam a eles,Onda 4,MAN-03,limpeza,R1,P,,E071; E072; E073; E075; E076; E077,,não,pendente,,,,
 E075,Ligar no-unused-vars como erro no ESLint e limpar os cerca de 20 símbolos sem uso,Onda 4,MAN-04,limpeza,R1,P,,E072; E073; E074; E076; E077; E078,,não,pendente,,,,

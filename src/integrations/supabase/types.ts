@@ -1867,6 +1867,17 @@ export type Database = {
           slug: string;
         }[];
       };
+      save_product_with_tiers: {
+        Args: {
+          _dates?: Json;
+          _facets?: Json;
+          _product: Json;
+          _product_id: string;
+          _tiers?: Json;
+          _variants?: Json;
+        };
+        Returns: string;
+      };
       unaccent_safe: { Args: { input: string }; Returns: string };
       web_vitals_rollup: { Args: { _day?: string }; Returns: number };
     };
