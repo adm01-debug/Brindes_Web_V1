@@ -162,3 +162,35 @@ As 200 etapas são acompanhadas em `docs/plano-execucao-2026-12-25/plano_200_eta
   código desligado, banco) — tudo o que sobrou fora da main já está nela, igual ou melhor.
 - **218 itens D** vêm do plano de 200 etapas, que é trabalho planejado e nunca iniciado.
 - **9 itens E** (testes sintéticos e caches) não devem ser ressuscitados.
+## 1.2 Limpeza de branches incorporadas (02/01/2027)
+
+Ordem do dono: "após ter certeza absoluta, sem nenhuma margem de dúvida que todo o trabalho da branch
+foi incorporado à main, exclua a mesma". Critério aplicado = **todo arquivo que a branch altera em
+relação ao seu merge-base tem sha idêntico na `main`** (`git rev-parse origin/main:<f>` ==
+`git rev-parse <branch>:<f>`), mais veredito registrado na seção 1.1. Branches com PR aberta (DDL na
+fila do dono) e a `main` ficam.
+
+| Branch | Arquivos tocados | Todos idênticos na main? | Veredito | Ação |
+|---|---|---|---|---|
+| `fix-e164-painel-produtos-237` | 2 | sim (via #237, merge `32aeea8`) | A | excluída |
+| `copilot/feat-vitrines-paginadas-311231-2340` | 6 | sim (via #243, merge `8c28ce1`) | A | excluída |
+| `copilot/fix-religa-limpeza-de-arquivo-271227` | 1 | sim (via #185) | A | excluída |
+| `copilot/perf-colunas-produto-010101-0800` | 2 | sim (via #222) | A | excluída |
+| `copilot/fix-zod-carrinho-orcamento-010101-0845` | 2 iguais; `orcamento.index.tsx` superado | sim | A | excluída |
+| `copilot/fix-onda45-311231-2340` | 5 iguais; 3 superados por commits posteriores | sim | A | excluída |
+| `copilot/chore-pre-commit-010101-0900` | 2 (`.githooks/pre-commit` igual) | sim | A | excluída |
+| `copilot/fix-csv-pedidos-311231-2100` | 2 iguais; `painel.leads.tsx` superado pela #237 | sim | A | excluída |
+| `copilot/chore-csv-e075-e102-e167-010101-0830` | 3 docs superados pela #246 | sim | A | excluída |
+| `copilot/chore-plano-e126-311231-2350` | 7 (6 iguais; csv superado) | sim | A | excluída |
+| `copilot/chore-unused-vars-311231-2410` | 18 (13 iguais; 5 superados) | sim | A | excluída |
+| `copilot/feat-auth-senha-311231-1900` | 8 (4 iguais; rotas superadas pela #245) | sim | A | excluída |
+| `copilot/feat-onda2-validacao-311231-2230` | 18 (9 iguais; docs/csv/rotas superados) | sim | A | excluída |
+| `copilot/feat-onda6-311231-2100` | 11 (7 iguais; docs/csv/rotas superados) | sim | A | excluída |
+| `copilot/fix-senha-csv-311231-2120` | 14 (10 iguais; rotas superadas pela #245) | sim | A | excluída |
+| `copilot/feat-e160-contagem-categoria-010101-2330` | 5 (PR #236 aberta, DDL) | — | — | **mantida** (fila do dono) |
+| `copilot/fix-migration-311231-2355` | 3 (PR #220 aberta, DDL) | — | — | **mantida** (fila do dono) |
+| `copilot/infra-exclusao-recuperavel-311231-2340` | 5 (PR #218 aberta, DDL) | — | — | **mantida** (fila do dono) |
+
+**16 branches excluídas**, todas com o conteúdo já na `main`; as 3 das PRs abertas permanecem até o dono
+decidir as migrations. Os commits continuam no GitHub pelos PRs mergeados (squash) e pelas refs
+`refs/pull/*/head` — nada se perde.
