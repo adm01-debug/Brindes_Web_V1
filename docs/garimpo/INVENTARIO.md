@@ -191,6 +191,29 @@ fila do dono) e a `main` ficam.
 | `copilot/fix-migration-311231-2355` | 3 (PR #220 aberta, DDL) | — | — | **mantida** (fila do dono) |
 | `copilot/infra-exclusao-recuperavel-311231-2340` | 5 (PR #218 aberta, DDL) | — | — | **mantida** (fila do dono) |
 
-**16 branches excluídas**, todas com o conteúdo já na `main`; as 3 das PRs abertas permanecem até o dono
+**15 branches excluídas** (a #237 já não existia quando a lista foi montada), todas com o conteúdo já na `main`; as 3 das PRs abertas permanecem até o dono
 decidir as migrations. Os commits continuam no GitHub pelos PRs mergeados (squash) e pelas refs
 `refs/pull/*/head` — nada se perde.
+
+## 1.3 Órfãos das refs de resgate (02/01/2027)
+
+O workflow `vigia-branches.yml` falhava na `main` desde 31/12/2026 (runs 52955567852, 53131378131,
+53290282210): o passo "Conferir o conteúdo das refs de resgate" (`node scripts/vigia-refs.mjs`) acusava
+3 arquivos que só existiam nas refs de resgate. Nenhum foi apagado: os três foram integrados ou tiveram
+a remoção declarada, com motivo escrito.
+
+| origem | item | veredito | evidência | PR de entrega |
+|---|---|---|---|---|
+| `refs/autosave/copilot/fix-e013-senha-seguranca-010204-1000` | `tsconfig.tsbuildinfo` | **E** (removido de propósito) | Cache de build do TypeScript (`tsc --incremental`), reproduzível a partir do `tsconfig.json`; já ignorado no `.gitignore` (`*.tsbuildinfo`, linha 63). Registrado em `scripts/remocoes-declaradas.json` (Teste 7 do vigia), com motivo. | #250 (merge `4f5af26`) |
+| `refs/autosave/copilot/infra-exclusao-recuperavel-311231-2340` | `scripts/sql/ensaio-exclusao-recuperavel/diag.sql` | **A** (preservado) | Consulta de 3 linhas (`set ensaio.prova_antes='0'` + `pg_policy` de `product_images` + contagens) que já era coberta por `rodar.sh`/`2-prova.sql`; o conteúdo foi preservado com cabeçalho em `scripts/sql/ensaio-exclusao-recuperavel/diag.sql` na `main`. | #249 (merge `b3f02e9`) |
+| `refs/autosave/main` | `supabase/migrations/_medicao_setup.sql` | **B** (substituído) | Recorte do ambiente da medição das duas versões de `cron_problems` (27/12): criava `cron_job_primeira_visao` e `cron_schedule_max_age` — ambos existem na `main` em versão mais nova (`20261227150000_cron_problems_nao_alarma_job_recem_agendado.sql`, `20261227160000_...carencia_de_inicio.sql` e `20260802115553_...sql`, linhas 13-57, com a sintaxe abreviada do pg_cron). Não é migration (prefixo `_`); movido com cabeçalho para `scripts/sql/medicao-cron-problems/_medicao_setup.sql`. | #249 (merge `b3f02e9`) |
+
+Depois da #249 e da #250, `node scripts/vigia-refs.mjs` local e no GitHub (run 53306345239, `workflow_dispatch` sobre `4f5af26`) terminam com "Nada órfão" e exit 0. As refs de resgate permanecem intactas.
+
+## 1.4 PRs abertas ao fim da limpeza (02/01/2027)
+
+| PR | Branch | Estado |
+|---|---|---|
+| #218 | `copilot/infra-exclusao-recuperavel-311231-2340` | DDL (E126) — a `main` já tem a migration (`20261231233000_exclusao_recuperavel_de_produto.sql`, com o bloco `VOLTA` a mais) e os 4 arquivos do ensaio; a branch conflita apenas por conteúdo idêntico, fora comentários. Fica para o dono decidir a aplicação da migration. |
+| #220 | `copilot/fix-migration-311231-2355` | DDL (E124) — CI verde, mergeable. Fila do dono. |
+| #236 | `copilot/feat-e160-contagem-categoria-010101-2330` | DDL (E160, `admin_category_product_counts`) — CI verde, mergeable. Fila do dono. |
