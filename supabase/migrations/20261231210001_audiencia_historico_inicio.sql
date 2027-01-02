@@ -1,3 +1,4 @@
+-- VOLTA: DROP FUNCTION IF EXISTS public.audiencia_historico_inicio();
 -- A migration de audiência (E124) nasceu com o carimbo `20261231210000`, que
 -- já existe na main (E119, "pedido mínimo no carrinho"): a mesma versão do
 -- Supabase recusaria ("duplicate key value violates unique constraint
