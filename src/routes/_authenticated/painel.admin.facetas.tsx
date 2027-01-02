@@ -112,8 +112,9 @@ function AdminFacetasPage() {
     },
   });
 
-  // Contagem de produtos por termo. RLS de `product_facets` já esconde vínculo
-  // de produto não publicado para quem não é dono; aqui quem lê é o admin.
+  // E161 (PERF-03): contagem vem de `facet_term_counts` (so produto publicado),
+  // por eixo. Antes baixava todos os vinculos de product_facets e contava no
+  // navegador: com catalogo grande parava no teto de 1.000 linhas do PostgREST.
   const {
     data: counts,
     isError: countsErro,
@@ -122,11 +123,13 @@ function AdminFacetasPage() {
     queryKey: ["admin-facet-counts", eixoAtual],
     enabled: !!isAdmin && !!eixoAtual,
     queryFn: async () => {
-      const { data, error } = await supabase.from("product_facets").select("term_id");
+      const { data, error } = await supabase.rpc("facet_term_counts", {
+        _axis_slug: eixoAtual ?? undefined,
+      });
       if (error) throw error;
       const map = new Map<string, number>();
       for (const row of data ?? []) {
-        map.set(row.term_id, (map.get(row.term_id) ?? 0) + 1);
+        map.set(row.term_id, Number(row.products_count));
       }
       return map;
     },
@@ -251,7 +254,7 @@ function AdminFacetasPage() {
                         </span>
                       )}
                       <span>
-                        {productCount} produto{productCount === 1 ? "" : "s"}
+                        {productCount} publicado{productCount === 1 ? "" : "s"}
                       </span>
                     </div>
                     {t.description && (
