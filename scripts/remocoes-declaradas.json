@@ -5,6 +5,11 @@
       "caminho": ".impeccable/hook.cache.json",
       "em": "2026-12-27",
       "motivo": "Cache local da ferramenta impeccable: guarda caminho absoluto da maquina de quem rodou e muda a cada execucao. Foi removido do versionamento na PR #170 e passou a ser ignorado no .gitignore. Nao e codigo nem dado do produto."
+    },
+    {
+      "caminho": "tsconfig.tsbuildinfo",
+      "em": "2026-01-02",
+      "motivo": "Cache de compilacao incremental do TypeScript (tsc --incremental) gerado na maquina de quem rodou o typecheck na branch fix-e013-senha-seguranca; reproduz-se com tsc a partir do tsconfig.json e ja passou a ser ignorado no .gitignore (*.tsbuildinfo). Nao e codigo nem dado do produto; conteudo e apenas o grafo de arquivos/diagnosticos do build."
     }
   ]
 }
