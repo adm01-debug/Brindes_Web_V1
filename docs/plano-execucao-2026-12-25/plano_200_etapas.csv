@@ -104,7 +104,7 @@ E102,Travar a suíte de testes para não rodar contra o banco de produção fora
 E103,Criar o projeto Supabase de teste e montar o banco só com as migrations do repositório,Onda 5,INF-02,infra,R3,M,,E099; E102; E106; E107; E108; E109,D09,sim,pendente,,,,
 E104,Apontar as prévias de PR e o desenvolvimento da Vercel para o projeto Supabase de teste,Onda 5,INF-02,infra,R3,P,E103; E006,E099; E102; E106; E107; E108; E109,D09,sim,pendente,,,,
 E105,Aplicar o plano ou time de hospedagem escolhido e provar 7 dias sem publicação bloqueada,Onda 5,INF-04; CICD-01; RM-0.6; RM-10-PAUSA-2812,infra,R3,P,E006,E102; E106; E107; E108; E109; E110,D01,sim,pendente,,,,
-E106,Subir vite e vitest para a versão corrigida e rodar npm audit fix sem --force,Onda 5,SEG-04,ci,R2,M,,E102; E103; E104; E105; E107; E108,,não,pendente,,,,
+E106,Subir vite e vitest para a versão corrigida e rodar npm audit fix sem --force,Onda 5,SEG-04,ci,R2,M,,E102; E103; E104; E105; E107; E108,,não,concluida,copilot,PR #256,mergeada - deploy NAO VERIFICADO (Vercel pausado),2026-01-02
 E107,Versionar a consulta de privilégios por papel e comparar no CI com o resultado esperado,Onda 5,AUTZ-06,ci,R3,M,,E104; E105; E106; E108; E109; E110,,sim,pendente,,,,
 E108,"Trocar os console.* por log em JSON com rota, request_id e commit, travado por lint",Onda 5,LOG-04,servidor,R2,M,,E104; E105; E106; E107; E110; E111,,não,pendente,,,,
 E109,"Registrar o erro de SSR e encaminhar os erros do servidor ao coletor, com rota e commit",Onda 5,LOG-05; LOG-03,servidor,R2,P,E108; E057,E104; E105; E107; E110; E112; E113,D10,não,pendente,,,,
