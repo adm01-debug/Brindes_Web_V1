@@ -58,3 +58,6 @@ supabase/.branches/
 
 # Cache local de ferramenta: guarda caminho absoluto da maquina de quem rodou
 .impeccable/
+
+# Cache do TypeScript (tsc --incremental)
+*.tsbuildinfo
