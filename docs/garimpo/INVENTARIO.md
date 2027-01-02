@@ -210,10 +210,12 @@ a remoção declarada, com motivo escrito.
 
 Depois da #249 e da #250, `node scripts/vigia-refs.mjs` local e no GitHub (run 53306345239, `workflow_dispatch` sobre `4f5af26`) terminam com "Nada órfão" e exit 0. As refs de resgate permanecem intactas.
 
-## 1.4 PRs abertas ao fim da limpeza (02/01/2027)
+## 1.4 PRs abertas ao fim da limpeza (02/01/2027) — todas encerradas
 
 | PR | Branch | Estado |
 |---|---|---|
 | #218 | `copilot/infra-exclusao-recuperavel-311231-2340` | DDL (E126) — a `main` já tem a migration (`20261231233000_exclusao_recuperavel_de_produto.sql`, com o bloco `VOLTA` a mais) e os 4 arquivos do ensaio; a branch conflita apenas por conteúdo idêntico, fora comentários. Conteúdo conferido: nada falta. Fechar com tag `arquivo/02-01-2027/pr-218` (a migration aguarda o dono aplicar em produção). |
 | #220 | `copilot/fix-migration-311231-2355` | DDL (E124) — a `main` tinha o hook e o aviso (PR #217) mas **não** a migration `audiencia_historico_inicio()`: a RPC falhava e o aviso nunca aparecia. Conteúdo reaproveitado na PR #252 (mais o `-- VOLTA:` que a guarda E098 exige). Fila do dono. |
 | #236 | `copilot/feat-e160-contagem-categoria-010101-2330` | DDL (E160, `admin_category_product_counts`) — conteúdo reaproveitado na PR #252. Fila do dono. |
+
+**Desfecho (02/01/2027 12:12):** a #252 foi mergeada (`cc546de`). Tags `arquivo/02-01-2027/pr-220` (`3c91af3`) e `arquivo/02-01-2027/pr-236` (`0ba308f`) enviadas ao GitHub; as duas PRs fechadas e as branches apagadas. As migrations E124 e E160 seguem na `main` **aguardando o dono aplicar em produção** — sonda na API REST do Supabase (`POST /rest/v1/rpc/<nome>` com a chave de serviço) em 02/01 12:10: `audiencia_historico_inicio` e `admin_category_product_counts` retornam `PGRST202` (função não existe no banco): as duas ainda não foram aplicadas. A E126 (`produto_exclusao_volta`) também não. Nao existe caminho de DDL pela sessao: o host `db.<ref>.supabase.co` só resolve IPv6 e a rede da sessao nao tem IPv6; o pooler responde `ENOTFOUND tenant`; nao ha MCP Supabase na sessao. Aplicar pelo SQL Editor do painel do Supabase (projeto `styrwgbaiexckidrmnha`), na ordem: `20261231210001_audiencia_historico_inicio.sql`, `20261231233000_exclusao_recuperavel_de_produto.sql`, `20270101100000_admin_category_product_counts.sql`.
