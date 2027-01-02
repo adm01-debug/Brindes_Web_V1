@@ -96,4 +96,16 @@ describe("regra única do cartão de produto (E154/E155)", () => {
       expect(src, arquivo).not.toContain("product_price_tiers(min_qty");
     }
   });
+
+  it("consultas públicas de produto restantes delegam o filtro ao módulo único", () => {
+    const consumidores = [
+      "src/components/recently-viewed.tsx",
+      "src/routes/comparar.tsx",
+      "src/routes/datas-comemorativas.$slug.tsx",
+      "src/routes/produto.$id.tsx",
+    ];
+    for (const arquivo of consumidores) {
+      expect(read(arquivo), arquivo).toContain("aplicarFiltroPublico");
+    }
+  });
 });

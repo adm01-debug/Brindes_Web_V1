@@ -10,7 +10,11 @@ import { ProductCard } from "@/components/product-card";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { formatDateLabel, type CommemorativeDate } from "@/lib/commemorative-dates";
-import { PRODUCT_PRICE_TIERS_FIELDS, podeAparecerPublico } from "@/lib/product-queries";
+import {
+  PRODUCT_PRICE_TIERS_FIELDS,
+  aplicarFiltroPublico,
+  podeAparecerPublico,
+} from "@/lib/product-queries";
 
 const dateQO = (slug: string) =>
   queryOptions({
@@ -36,19 +40,24 @@ const dateProductsQO = (date: CommemorativeDate) =>
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       // 1) Produtos explicitamente marcados para esta data
-      const { data: tagged, error: taggedError } = await supabase
+      // Regra de visibilidade no servidor (E154/E155), no recurso embutido.
+      const consulta = supabase
         .from("product_commemorative_dates")
         .select(
           `product:products!inner(
-            id, name, price, price_on_request, short_description, is_active, deleted_at, moderation_status,
+            id, name, price, price_on_request, short_description,
             promo_price, is_clearance, is_unusual, video_url,
+            is_active, deleted_at, moderation_status,
             ${PRODUCT_PRICE_TIERS_FIELDS},
             company:companies!inner(id, slug, name, status, plan, featured_until),
             images:product_images(url, alt_text, sort_order)
           )`,
         )
         .eq("date_id", date.id)
+        .order("product.created_at", { referencedTable: "product", ascending: false })
+        .order("product.id", { referencedTable: "product", ascending: false })
         .limit(24);
+      const { data: tagged, error: taggedError } = await aplicarFiltroPublico(consulta, "product.");
       if (taggedError) throw taggedError;
 
       const explicit = (tagged ?? [])

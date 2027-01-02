@@ -5,6 +5,7 @@ import { GitCompare, X, Trash2, Package } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { mediaUrl, mediaSrcSet, formatBRL } from "@/lib/portal";
 import { useCompare } from "@/hooks/use-compare";
+import { aplicarFiltroPublico } from "@/lib/product-queries";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SiteHeader } from "@/components/site-header";
@@ -62,17 +63,16 @@ function ComparePage() {
     queryKey: ["compare", ids],
     enabled: hydrated && ids.length > 0,
     queryFn: async () => {
-      const { data, error } = await supabase
+      // SSOT: filtro público único de product-queries (E154/E155).
+      const consulta = supabase
         .from("products")
         .select(
           "id, name, slug, price, price_on_request, short_description, min_order_quantity, production_time_days, material, dimensions, company:companies!inner(id, slug, name, status), category:categories(name), images:product_images(url, is_primary, sort_order), variants:product_variants(id, name)",
         )
-        .in("id", ids)
-        .eq("is_active", true)
-        .eq("moderation_status", "approved")
-        .is("deleted_at", null);
+        .in("id", ids);
+      const { data, error } = await aplicarFiltroPublico(consulta);
       if (error) throw error;
-      const rows = (data ?? []).filter((p) => p.company?.status === "approved");
+      const rows = data ?? [];
       // preserve ordem dos ids selecionados
       return ids.map((id) => rows.find((r) => r.id === id)).filter(Boolean) as CompareProduct[];
     },
