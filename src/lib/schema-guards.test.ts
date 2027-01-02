@@ -114,8 +114,14 @@ describe("canal público de lead — INSERT de anon em leads sobrevive ao laço 
       grant,
       "nenhuma migration devolve INSERT em leads para anon: contato, amostra e orçamento voltam a dar 401",
     ).toBeGreaterThan(-1);
-    const revoga = SQL.lastIndexOf("FROM anon");
-    expect(grant).toBeGreaterThan(revoga);
+    // Só o laço que revoga em TABELA tira INSERT de anon de uma tabela. Revogar
+    // EXECUTE de FUNÇÃO (`REVOKE ALL ON FUNCTION ... FROM anon`) não mexe em leads —
+    // comparar com o último `FROM anon` do texto quebrava à toa quando uma migration
+    // nova revogava função, e é isso que apagava a guarda.
+    const lacoDeTabela = SQL.lastIndexOf(
+      "REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON public.%I FROM anon",
+    );
+    expect(grant).toBeGreaterThan(lacoDeTabela);
   });
 
   it("o laço que revoga escrita de anon não inclui leads", () => {

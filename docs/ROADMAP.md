@@ -185,3 +185,14 @@ e origem da confer?ncia**, mora em [`OPERACAO.md`](./OPERACAO.md), se??o
 "Ambientes e credenciais". Qualquer veredito sobre vari?vel dado antes de
 31/12/2026 sem essa fonte deve ser lido como n?o comprovado: status HTTP de
 `/api/public/health` ou de `sitemap` n?o prova que a vari?vel est? ativa.
+
+## Fila do dono — E160: contagem de produtos por categoria no banco
+
+A migration `supabase/migrations/20270101100000_admin_category_product_counts.sql`
+cria `public.admin_category_product_counts()` (STABLE, SECURITY INVOKER, EXECUTE
+só para `authenticated` e `service_role`). Ela é nova e só de leitura: o site no
+ar não a chama, então **aplicar antes de mergear a E161 é seguro**. Aplicar com
+`psql -v ON_ERROR_STOP=1 -f` pelo pooler e provar com
+`select pg_get_functiondef('admin_category_product_counts'::regproc)` e
+`select has_function_privilege('anon', 'admin_category_product_counts()', 'execute')` (false).
+Volta: `scripts/sql/contagem-categoria/volta.sql`. Produção: **NÃO VERIFICADO** (aguarda o dono testar/sim).

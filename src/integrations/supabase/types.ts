@@ -1509,6 +1509,13 @@ export type Database = {
       };
     };
     Functions: {
+      admin_category_product_counts: {
+        Args: never;
+        Returns: {
+          category_id: string;
+          total: number;
+        }[];
+      };
       admin_facet_counts_state: {
         Args: never;
         Returns: {
