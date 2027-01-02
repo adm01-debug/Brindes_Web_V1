@@ -73,7 +73,7 @@ E071,Levar para o CI a prova de que falha no meio do salvamento não apaga faixa
 E072,Regenerar types.ts para incluir a função save_product_with_tiers,Onda 4,TIP-01,código-front,R0,P,,E074; E075; E076; E077; E078; E079,,não,concluida,copilot,PR #255,mergeada - deploy NAO VERIFICADO (Vercel pausado),2026-01-02
 E073,Ligar o formulário de produto à função transacional e guardar o id devolvido,Onda 4,ARQ-01; DAD-06,código-front,R1,M,E070; E072,E074; E075; E076; E077; E078; E079,,não,pendente,,,,
 E074,Apagar os 25 componentes de interface sem uso e as 22 dependências que só serviam a eles,Onda 4,MAN-03,limpeza,R1,P,,E071; E072; E073; E075; E076; E077,,não,pendente,,,,
-E075,Ligar no-unused-vars como erro no ESLint e limpar os cerca de 20 símbolos sem uso,Onda 4,MAN-04,limpeza,R1,P,,E072; E073; E074; E076; E077; E078,,não,pendente,,,,
+E075,Ligar no-unused-vars como erro no ESLint e limpar os cerca de 20 símbolos sem uso,Onda 4,MAN-04,limpeza,R1,P,,E072; E073; E074; E076; E077; E078,,não,concluida,copilot,(ja na main),resolvido por terceiros (eslint.config.js:62),2026-01-02
 E076,Corrigir a invalidação de cache do kit e pôr espera na busca de produto do admin de kits,Onda 4,MAN-06; OBS-PERF-01,código-front,R1,P,,E073; E074; E075; E077; E078; E079,,não,concluida,copilot,PR #213,aguarda merge da PR #213,2026-12-31
 E077,Habilitar o provedor Google na Supabase com credencial do dono e provar o login nativo,Onda 4,RM-2.7,infra,R3,P,E006,E073; E074; E075; E076; E079; E080,,sim,pendente,,,,
 E078,Tirar os domínios do Lovable do connect-src da CSP depois que o Google nativo estiver ligado,Onda 4,RM-2.7,servidor,R2,P,E077,E073; E074; E075; E076; E079; E080,,não,pendente,,,,
@@ -96,7 +96,7 @@ E094,Instalar Playwright e cobrir as jornadas públicas: buscar produto e pedir 
 E095,"Cobrir em navegador as jornadas logadas: cadastro, publicar produto e conversar",Onda 5,TST-04; AUTN-06,teste,R1,M,E094,E090; E091; E092; E097; E098; E099,,não,pendente,,,,
 E096,Rodar as 5 jornadas de navegador no CI contra o servidor buildado,Onda 5,TST-04,ci,R3,P,E095; E082,E091; E092; E097; E098; E099; E100,,sim,pendente,,,,
 E097,Escrever o roteiro de volta de versão (com BLOCKED e pausa) e ensaiar a volta cronometrada,Onda 5,OPER-01; OBS-OPS-02,processo,R3,P,E055; E006,E092; E093; E094; E095; E096; E099,,sim,pendente,,,,
-E098,"Exigir em toda migration nova um cabeçalho com o SQL de volta ou a frase ""sem volta""",Onda 5,BD-03; OPER-02,teste,R1,P,,E092; E093; E094; E095; E096; E102,,não,pendente,,,,
+E098,"Exigir em toda migration nova um cabeçalho com o SQL de volta ou a frase ""sem volta""",Onda 5,BD-03; OPER-02,teste,R1,P,,E092; E093; E094; E095; E096; E102,,não,concluida,copilot,(ja na main),resolvido por terceiros (schema-guards.test.ts:1741),2026-01-02
 E099,"Exigir aprovação de outra conta em banco, CI e integrações, com roteiro fixo de revisão",Onda 5,OPS-01,processo,R3,P,,E095; E096; E097; E100; E101; E102,D13,sim,pendente,,,,
 E100,Agendar cópia diária cifrada do banco e dos 4 buckets em armazenamento privado fora da Supabase,Onda 5,INF-01,infra,R3,M,E002,E094; E095; E096; E099; E102; E106,D08,sim,pendente,,,,
 E101,Ensaiar a restauração do backup em projeto vazio e registrar a data em OPERACAO.md,Onda 5,INF-01,processo,R3,M,E002,E095; E096; E099; E102; E106; E107,,sim,pendente,,,,
@@ -154,22 +154,22 @@ E152,"Redirecionar com 301 a rota de datas que sair e apontar menu, rodapé e si
 E153,Verificar a onda 7 em produção: funcionalidades não iniciadas que dependem do dono,Onda 7,IDs tratados na onda 7 (9; ver matriz),verificação,R0,P,E145; E138; E139; E140; E141; E148; E150; E144; E146; E147; E142; E143; E149; E151; E152,,,não,pendente,,,,
 E154,Criar product-queries.ts com campos do cartão e filtro público e usar nas consultas de src/lib,Onda 8,ARQ-02,código-front,R1,M,,E156; E157; E158; E159; E160; E161,,não,pendente,,,,
 E155,Trocar as cópias do select de cartão nas rotas pelo módulo product-queries,Onda 8,ARQ-02,código-front,R1,M,E154,E156; E157; E158; E159; E160; E161,,não,pendente,,,,
-E156,Escrever os 4 registros de decisão de arquitetura e ligá-los no docs/README.md,Onda 8,ARQ-04,docs,R0,P,,E154; E155; E157; E158; E159; E160,,não,pendente,,,,
+E156,Escrever os 4 registros de decisão de arquitetura e ligá-los no docs/README.md,Onda 8,ARQ-04,docs,R0,P,,E154; E155; E157; E158; E159; E160,,não,concluida,copilot,(ja na main),resolvido por terceiros (docs/adr/0001-0004),2026-01-02
 E157,Extrair montagem e validação do produto para funções puras testadas em src/lib/product-form.ts,Onda 8,MAN-02,código-front,R1,M,E073,E154; E155; E156; E159; E160; E161,,não,pendente,,,,
 E158,Separar a carga do produto em hook e fatiar o formulário em subcomponentes,Onda 8,MAN-02,código-front,R1,M,E157,E154; E155; E156; E159; E160; E161,,não,pendente,,,,
-E159,"Carregar a conversa pelas mensagens mais recentes, com botão de carregar anteriores",Onda 8,PERF-03,código-front,R1,M,,E156; E157; E158; E160; E161; E162,,não,pendente,,,,
+E159,"Carregar a conversa pelas mensagens mais recentes, com botão de carregar anteriores",Onda 8,PERF-03,código-front,R1,M,,E156; E157; E158; E160; E161; E162,,não,concluida,copilot,(ja na main),resolvido por terceiros (painel.mensagens.$id.tsx:33),2026-01-02
 E160,Criar a função que conta produtos por categoria para o admin e aplicar em produção,Onda 8,PERF-03,banco,R3,P,E072,E156; E157; E158; E159; E162; E163,,sim,pendente,,,,
-E161,Trocar as contagens de categorias e de facetas do admin por chamadas às funções do banco,Onda 8,PERF-03,código-front,R1,P,E160,E157; E158; E159; E162; E163; E164,,não,pendente,,,,
-E162,Paginar as páginas Brindes de A a Z e Empresas de A a Z,Onda 8,PERF-03,código-front,R1,M,,E158; E159; E160; E161; E163; E166,,não,pendente,,,,
+E161,Trocar as contagens de categorias e de facetas do admin por chamadas às funções do banco,Onda 8,PERF-03,código-front,R1,P,E160,E157; E158; E159; E162; E163; E164,,não,concluida,copilot,PR #257,mergeada - deploy NAO VERIFICADO (Vercel pausado),2026-01-02
+E162,Paginar as páginas Brindes de A a Z e Empresas de A a Z,Onda 8,PERF-03,código-front,R1,M,,E158; E159; E160; E161; E163; E166,,não,concluida,copilot,(ja na main),resolvido por terceiros (a-z-pagination.ts),2026-01-02
 E163,Reduzir as fatias do sitemap de produtos para 1.000 URLs e paginar o sitemap de empresas,Onda 8,PERF-03,servidor,R2,P,,E159; E160; E161; E162; E164; E166,,não,concluida,copilot,PR #199,aguarda aplicação da PR na main,2026-12-31
 E164,Paginar a caixa de pedidos e a lista Meus produtos do painel do vendedor,Onda 8,PERF-03,código-front,R1,M,,E160; E161; E163; E165; E166; E167,,não,pendente,,,,
 E165,"Provar com 1.500 produtos no banco de teste que sitemap, A a Z e contagens batem",Onda 8,PERF-03,teste,R1,M,E162; E163; E161; E093,E159; E164; E167; E168; E169; E170,,não,pendente,,,,
 E166,Medir o JavaScript inicial da home no CI e falhar acima de 250 KB gz,Onda 8,PERF-06,ci,R3,P,E082,E162; E163; E164; E167; E168; E169,,sim,pendente,,,,
-E167,Selecionar só as colunas usadas na página de produto,Onda 8,PERF-07,código-front,R1,P,,E164; E165; E166; E168; E169; E170,,não,pendente,,,,
+E167,Selecionar só as colunas usadas na página de produto,Onda 8,PERF-07,código-front,R1,P,,E164; E165; E166; E168; E169; E170,,não,concluida,copilot,(ja na main),resolvido por terceiros (produto.$id.tsx, PR #222),2026-01-02
 E168,"Paginar as vitrines de categoria, ofertas e inusitados",Onda 8,PERF-09,código-front,R1,M,E155,E165; E166; E167; E169; E170; E171,,não,pendente,,,,
 E169,Servir a fonte Inter do próprio domínio e tirar o Google Fonts do carregamento,Onda 8,PERF-11,código-front,R2,P,,E166; E167; E168; E170; E171; E172,,não,pendente,,,,
-E170,Ligar no ESLint as regras que barram erro do banco descartado,Onda 8,QUAL-05,processo,R1,M,E075,E167; E168; E169; E171; E172; E173,,não,pendente,,,,
-E171,Criar o hook de pre-commit com lint e typecheck,Onda 8,QUAL-07,processo,R1,P,,E168; E169; E170; E172; E173; E174,,não,pendente,,,,
+E170,Ligar no ESLint as regras que barram erro do banco descartado,Onda 8,QUAL-05,processo,R1,M,E075,E167; E168; E169; E171; E172; E173,,não,concluida,copilot,(ja na main),resolvido (eslint.config.js:51 no-restricted-syntax),2026-01-02
+E171,Criar o hook de pre-commit com lint e typecheck,Onda 8,QUAL-07,processo,R1,P,,E168; E169; E170; E172; E173; E174,,não,concluida,copilot,(ja na main),resolvido por terceiros (.githooks/pre-commit, PR #225),2026-01-02
 E172,Trocar os casts duplos sobre respostas do banco por tipos inferidos da consulta,Onda 8,TIP-02,código-front,R1,M,E072,E169; E170; E171; E173; E174; E175,,não,pendente,,,,
 E173,Tipar os dados do cartão de produto e tirar o `p as never` das 4 vitrines,Onda 8,TIP-03,código-front,R1,P,E154,E170; E171; E172; E174; E175; E176,,não,pendente,,,,
 E174,Validar com zod o retorno da função que envia o carrinho de orçamento,Onda 8,TIP-04,código-front,R1,P,,E170; E171; E172; E173; E175; E176,,não,pendente,,,,

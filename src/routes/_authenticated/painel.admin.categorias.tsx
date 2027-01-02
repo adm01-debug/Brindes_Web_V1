@@ -84,15 +84,14 @@ function AdminCategoriasPage() {
     queryKey: ["admin-categories-counts"],
     enabled: !!isAdmin,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("products")
-        .select("category_id")
-        .is("deleted_at", null);
+      // E161 (PERF-03): a contagem vem do banco (E160). Antes a leitura de
+      // products.category_id parava no teto de 1.000 linhas do PostgREST e o
+      // numero saia errado, sem erro, em catalogo grande.
+      const { data, error } = await supabase.rpc("admin_category_product_counts");
       if (error) throw error;
       const map = new Map<string, number>();
       for (const row of data ?? []) {
-        if (!row.category_id) continue;
-        map.set(row.category_id, (map.get(row.category_id) ?? 0) + 1);
+        map.set(row.category_id, Number(row.total));
       }
       return map;
     },
